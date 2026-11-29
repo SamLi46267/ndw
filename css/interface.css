@@ -94,8 +94,8 @@ button, .btn { touch-action: manipulation; }
 .home-dashboard .lv-yellow .stat-label::before { background: var(--yellow); }
 .home-freshness { margin-top: 11px; font-size: .74rem; color: var(--text-dim); }
 
-/* The map spans the local warning and activity panels, reducing dead space. */
-.home-overview { grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr); grid-template-areas: 'local map' 'activity map'; gap: 18px; align-items: stretch; padding: 0; }
+/* The national map gets the full row, with local warnings and activity below. */
+.home-overview { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-areas: 'map map' 'local activity'; gap: 18px; align-items: start; padding: 0; }
 .local-panel { grid-area: local; }
 .national-panel { grid-area: map; }
 .activity-panel { grid-area: activity; }
@@ -131,7 +131,7 @@ button, .btn { touch-action: manipulation; }
 .map-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px 16px; margin-bottom: 16px; }
 .map-meta .map-hint { margin: 0; font-size: .72rem; }
 .map-meta #mapCoverage { font-variant-numeric: tabular-nums; color: var(--holo); }
-.national-panel .china-map-wrap { padding: 16px 8px; border: 1px solid var(--border); border-radius: 10px; background: radial-gradient(ellipse at 50% 45%, #172b31, #0e171e 75%); margin-block: auto; }
+.national-panel .china-map-wrap { padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: radial-gradient(ellipse at 50% 45%, #172b31, #0e171e 75%); }
 .ch-national { fill: rgba(160, 234, 212, .04); stroke: #79acaa; stroke-width: 1.4; filter: none; }
 .ch-provinces { stroke: rgba(160, 234, 212, .2); stroke-dasharray: none; }
 .ch-gridlines line { stroke: rgba(160, 234, 212, .04); }
@@ -144,7 +144,7 @@ button, .btn { touch-action: manipulation; }
 .national-panel .map-legend { margin-top: 16px; gap: 10px 18px; font-size: .7rem; }
 
 /* The China map preview opens the enlarged map from its background. */
-.map-preview { display: block; margin-block: auto; border-radius: 10px; }
+.map-preview { display: block; border-radius: 10px; }
 .map-preview .china-map-wrap { cursor: zoom-in; }
 .map-meta a.map-hint { text-decoration: underline; text-underline-offset: 3px; }
 .expanded-map-page { padding: 28px 0 36px; }
@@ -156,7 +156,7 @@ button, .btn { touch-action: manipulation; }
 .expanded-map-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 22px 0 16px; color: var(--holo); font-size: .8rem; }
 .expanded-map-meta .map-legend { margin: 0; gap: 12px 20px; font-size: .75rem; }
 .expanded-map-viewport { width: 100%; overflow: auto; border: 1px solid var(--border); border-radius: 14px; background: radial-gradient(ellipse at 50% 45%, #172b31, #0e171e 75%); }
-#expandedMap { min-width: 960px; padding: 20px; }
+#expandedMap { min-width: 960px; padding: 12px; }
 .expanded-map-page .ch-label { font-size: 13px; opacity: .9; }
 .expanded-map-page .ch-city:hover .ch-dot, .expanded-map-page .ch-city:focus-visible .ch-dot { stroke: var(--text); stroke-width: 2; }
 .ch-city.label-hidden .ch-label { opacity: 0; }
@@ -188,12 +188,10 @@ button, .btn { touch-action: manipulation; }
 .official-link { margin-top: 16px; font-size: .8rem; white-space: normal; }
 #connectionNotice:not([hidden]) { position: relative; z-index: 90; padding: 12px 18px; background: var(--yellow-soft); border-bottom: 1px solid var(--border); color: var(--yellow); font-size: .83rem; margin-top: var(--nav-h); }
 #app:has(#connectionNotice:not([hidden])) main { padding-top: 0; }
-@media (max-width: 1000px) {
-  .map-preview { width: 100%; max-width: 680px; align-self: center; }
-}
 @media (max-width: 760px) {
   .phone-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .expanded-map-page { padding: 20px 0 28px; }
+  .expanded-map-page > .container { padding-inline: 10px; }
   .expanded-map-heading { align-items: flex-start; flex-wrap: wrap; gap: 14px; }
   .expanded-map-heading p { font-size: .8rem; }
   .expanded-map-meta { font-size: .75rem; }
@@ -241,9 +239,10 @@ button, .btn { touch-action: manipulation; }
   .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 1000px) {
-  .home-overview { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'local' 'map' 'activity'; }
+  .home-overview { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'map' 'local' 'activity'; }
   .local-panel .alert-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .national-panel .china-map-wrap { width: 100%; max-width: 680px; align-self: center; }
+  .home-overview .national-panel { padding: 12px; }
+  .national-panel .china-map-wrap { padding: 4px; }
 }
 @media (max-width: 760px) {
   :root { --nav-h: 62px; }
@@ -267,6 +266,7 @@ button, .btn { touch-action: manipulation; }
   .home-freshness { font-size: .68rem; line-height: 1.7; }
   .home-overview, .home-analytics { gap: 14px; }
   .overview-panel, .home-analytics .panel-card { padding: 18px; border-radius: 12px; }
+  .national-panel { margin-inline: -8px; }
   .home-dashboard .section-head h2, .home-analytics .panel-card-title { font-size: .9rem; }
   .local-panel .alert-grid { grid-template-columns: minmax(0, 1fr); max-height: none; overflow: visible; }
   .local-panel .alert-card { padding: 16px; }

@@ -1294,7 +1294,7 @@
     '</section>';
 
     /* ---- 预警列表 ---- */
-    html += '<div class="container"><div class="home-overview">' +
+    html += '<div class="container"><div class="home-overview">' + nationalPanel +
       '<section class="overview-panel local-panel" aria-labelledby="localHeading">' +
       '<div class="section-head"><h2 id="localHeading"><span class="h2-ic">' + SVG.iBell + '</span>' + esc(safetyText('localNotices')) + '</h2>' +
       '<span class="head-hint">' + esc(dataReady ? i18n.tpl('total', { n: filteredAlerts.length }, l) : dataState) +
@@ -1361,7 +1361,7 @@
     } else {
       html += '<div class="state-box">' + esc(dataReady ? t.noTimeline : dataState) + '</div>';
     }
-    html += '</section>' + nationalPanel + '</div></div>';
+    html += '</section></div></div>';
 
     /* ---- 类型分布 + TOP 风险 ---- */
     var typeCount = {}, typeOrder = [];
