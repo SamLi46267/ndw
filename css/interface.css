@@ -410,9 +410,6 @@ body { background: var(--bg); }
 .history-notice { color: #f0f2ed; max-width: 65ch; }
 .map-scan-btn { scroll-margin-top: calc(var(--nav-h) + 20px); }
 .toast { pointer-events: none; max-width: calc(100vw - 36px); white-space: normal; }
-.manual-update { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 20px; padding: 4px 0; margin: 16px 0; border: 0; background: transparent; }
-.manual-update-btn { flex: 0 0 auto; white-space: normal; max-width: 100%; padding: 8px 0; border: 0; background: transparent; color: var(--holo); font: inherit; cursor: pointer; text-align: left; text-decoration: underline; text-underline-offset: 5px; }
-.manual-update-btn:hover { color: var(--holo-bright); background: transparent; text-decoration-thickness: 2px; }
 /* Decorative globe sits above the hero surface and beneath its controls. */
 .bg-globe { display: none; }
 .home-dashboard .hero > .bg-globe {
@@ -420,9 +417,7 @@ body { background: var(--bg); }
   opacity: .62; filter: saturate(.62); pointer-events: none;
 }
 .home-dashboard .hero > .container { position: relative; z-index: 1; }
-.home-dashboard .hero .manual-update { background: transparent; }
 .high-contrast .home-dashboard .hero > .bg-globe { display: none; }
-.high-contrast .home-dashboard .hero .manual-update { background: transparent; }
 @media (max-width: 760px) {
   .home-dashboard .hero > .bg-globe { opacity: .3; }
 }
@@ -898,9 +893,8 @@ body:not(.main-page) .bg-globe { opacity: 0; visibility: hidden; }
 .global-page .glegend, .global-page .gdacs-legend { font-size: .72rem; }
 .ch-national { stroke-width: .65; }
 .ch-provinces { stroke-width: .35; }
-.map-scan-btn, .national-panel .map-scan-btn, .expanded-map-heading .map-scan-btn,
-.manual-update-btn { border: 1px solid var(--border-strong); border-radius: 8px; padding: 9px 14px; background: var(--panel); text-decoration: none; cursor: pointer; }
-.map-scan-btn:hover, .manual-update-btn:hover { background: var(--holo-soft); border-color: var(--holo); }
+.map-scan-btn, .national-panel .map-scan-btn, .expanded-map-heading .map-scan-btn { border: 1px solid var(--border-strong); border-radius: 8px; padding: 9px 14px; background: var(--panel); text-decoration: none; cursor: pointer; }
+.map-scan-btn:hover { background: var(--holo-soft); border-color: var(--holo); }
 /* Pulses highlight the location symbol, with no geographic meaning. */
 .gmap-pulse {
   fill: none;
@@ -1424,9 +1418,7 @@ dialog.db-modal-card::backdrop { background: transparent; }
 }
 .global-refresh .btn { min-height: 32px; padding: 6px 10px; font-size: .8rem; }
 .global-refresh [aria-disabled="true"] { opacity: .65; cursor: wait; }
-.global-refresh :is([role="status"], a) { font-size: .82rem; }
-.global-refresh a { text-decoration: underline; }
-.global-refresh a[hidden] { display: none; }
+.global-refresh [role="status"] { font-size: .82rem; }
 
 @media (prefers-reduced-motion: no-preference) {
   :root:not(.reduce-motion) :is(

@@ -23,19 +23,6 @@
     toast: function (message) { wx.showToast({ title: message, icon: 'none' }); }
   });
   function safetyText(key) { return reliability.text(key, lang()); }
-  function updateRequestLink() {
-    return '<a class="btn manual-update-btn" href="https://github.com/geowarning/ndw/issues/new?template=data-update.yml&city=' +
-      encodeURIComponent(homeState.city || '') + '" target="_blank" rel="noopener noreferrer">' +
-      esc(safetyText('manualUpdate')) + '</a>';
-  }
-
-  function manualUpdateControl() {
-    return '<div class="manual-update">' + updateRequestLink() +
-      '<a href="https://github.com/geowarning/ndw/actions/workflows/deploy.yml" target="_blank" rel="noopener noreferrer">' +
-      esc(safetyText('updateProgress')) + '</a>' +
-      helpDisclosure('china-update', safetyText('manualUpdate'), [safetyText('manualUpdateHint')]) + '</div>';
-  }
-
   function refreshStatus() {
     return '<p class="warning-refresh-status" role="status">' + esc(warningRefreshText()) + '</p>';
   }
@@ -497,9 +484,8 @@
       var busy = warningRefreshPending || (map && loading);
       btn.disabled = busy;
       btn.classList.toggle('is-loading', busy);
-      var iconOnly = btn.classList.contains('icon-btn');
-      btn.innerHTML = (busy ? '<span class="map-scan-spin"></span>' : map || iconOnly ? SVG.refresh : '') +
-        (iconOnly ? '' : esc(busy ? safetyText('refreshingWarnings') : safetyText('refreshPublished')));
+      btn.innerHTML = (busy ? '<span class="map-scan-spin"></span>' : map ? SVG.refresh : '') +
+        esc(busy ? safetyText('refreshingWarnings') : safetyText('refreshPublished'));
     });
   }
 
@@ -1298,7 +1284,7 @@
                 esc(districtLabel) + ' <b>›</b></button>' +
               '<button class="btn btn-green btn-lg" data-action="open-picker"><span class="h2-ic btn-ic">' + SVG.iPin + '</span>' + esc(t.ctaChooseCity) + '</button>' +
               savedPlaces.markButton('cn-' + s.adcode) +
-              '<button class="btn btn-outline btn-lg icon-btn" data-action="refresh" aria-label="' + esc(t.refresh) + '">' + SVG.refresh + '</button>' +
+              '<button class="btn btn-outline btn-lg" data-action="refresh">' + esc(safetyText('refreshPublished')) + '</button>' +
             '</div>' +
           '</div>' +
           weatherCard +
@@ -1315,7 +1301,7 @@
           (s.checkedAt ? esc(window.NDAlertTools.t('checked', l) + ' · ' + window.NDCore.formatLocalDate(s.checkedAt, l)) : '') +
           (lastIssued ? ' / ' + esc(window.NDAlertTools.t('reported', l) + ' · ' + window.NDCore.formatLocalDate(lastIssued, l)) : '') +
           (changeObserved ? ' / ' + esc(window.NDAlertTools.t('observed', l) + ' · ' + window.NDCore.formatLocalDate(changeObserved, l)) : '') +
-          '</p>' + refreshStatus() + manualUpdateControl() +
+          '</p>' + refreshStatus() +
       '</div></section>';
 
     /* ---- 全国全息态势图 ---- */
@@ -1350,13 +1336,12 @@
       var expectedGap = s.errorCode === 'pending' || s.errorCode === 'outdated';
       html += '<div class="state-box' + (expectedGap ? '' : ' error') + '"><span class="state-icon">' + (expectedGap ? '…' : '!') + '</span>' +
         '<div>' + esc(expectedGap ? web(s.errorCode === 'pending' ? 'pendingData' : 'outdatedData') : t.fetchFailed) + '</div>' +
-        '<button class="btn btn-green" data-action="refresh">' + esc(safetyText('refreshPublished')) + '</button> ' + updateRequestLink() +
-        refreshStatus();
+        '<button class="btn btn-green" data-action="refresh">' + esc(safetyText('refreshPublished')) + '</button>' + refreshStatus();
     } else if (s.loading) {
       html += '<div class="state-box"><div class="spinner"></div>' + esc(t.loading) + '</div>';
     } else if (!dataReady) {
       html += '<div class="state-box">' + esc(dataState) +
-        '<button class="btn btn-green" data-action="refresh">' + esc(safetyText('refreshPublished')) + '</button> ' + updateRequestLink() + refreshStatus();
+        '<button class="btn btn-green" data-action="refresh">' + esc(safetyText('refreshPublished')) + '</button>' + refreshStatus();
     } else if (filteredAlerts.length === 0) {
       html += '<div class="state-box">' + esc(s.shownAlerts.length ? web('noMatch') : safetyText('lastNoAlerts')) + '</div>';
     }
@@ -1544,7 +1529,7 @@
           '<button class="map-scan-btn" data-action="refresh-map"' + (nationalSweeping ? ' disabled' : '') + '>' + SVG.refresh + esc(safetyText('refreshPublished')) + '</button>' +
         '</div>' +
       '</div>' +
-      manualUpdateControl() + window.NDRescue.button('China', '', lang()) +
+      window.NDRescue.button('China', '', lang()) +
       '<div class="expanded-map-meta"><span id="mapCoverage" role="status">' + esc(web('coverage')) + ': ' + info.checked + ' / ' + info.total + '</span>' +
         chinaMapLegend(t) +
       '</div>' +

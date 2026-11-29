@@ -82,9 +82,7 @@
     return '<div class="global-refresh"><button type="button" class="btn btn-outline" data-g="refresh"' +
       (dataRefresh ? ' aria-disabled="true"' : '') + '>' + esc(web('globalUpdate')) + '</button>' +
       '<span class="global-refresh-status" role="status">' +
-      (state.refreshStatus ? esc(state.refreshMessage || web(state.refreshStatus)) : '') + '</span>' +
-      ((state.refreshStatus === 'globalPartial' || state.refreshStatus === 'globalUpdateFailed') ?
-        '<a href="' + feeds.requestUrl + '" target="_blank" rel="noopener noreferrer">' + esc(web('globalRequest')) + '</a>' : '') +
+      esc(state.checking ? web('globalChecking') : state.refreshMessage || '') + '</span>' +
       '</div>';
   }
 
@@ -1163,10 +1161,10 @@
   function refreshData(manual) {
     if (!globalPageVisible() || state.loading || state.mode !== 'live') return;
     if (manual) {
-      state.refreshStatus = 'globalChecking';
+      state.checking = true;
       state.refreshMessage = '';
       var status = state.el.querySelector('.global-refresh-status');
-      if (status) status.textContent = web(state.refreshStatus);
+      if (status) status.textContent = web('globalChecking');
     }
     if (dataRefresh) return dataRefresh;
     var previous = [state.live, cache.gdacsRaw];
@@ -1179,8 +1177,8 @@
         var selectedId = state.selected.id;
         state.selected = currentQuakes().find(function (q) { return q.id === selectedId; }) || null;
       }
-      if (state.refreshStatus === 'globalChecking') {
-        state.refreshStatus = feeds.updateStatus(results, previous);
+      if (state.checking) {
+        state.checking = false;
         state.refreshMessage = feeds.summary(results, previous, attemptedAt, lang());
       }
     }).finally(function () {

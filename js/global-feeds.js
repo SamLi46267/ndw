@@ -134,22 +134,9 @@
     ].filter(Boolean).join(' · ');
   }
 
-  function updateStatus(results, previous) {
-    const [quake, gdacs] = results;
-    if (!quake.fetched && !gdacs.fetched) return 'globalUpdateFailed';
-    if (!quake.live || !gdacs.live) return 'globalPartial';
-    const now = Date.now();
-    const gdacsTime = Date.parse(gdacs.data?.checkedAt);
-    if (!root.GdacsStatus.quakeSnapshotFresh(quake.data, now) ||
-        !Number.isFinite(gdacsTime) || now - gdacsTime >= 1800000) return 'globalPartial';
-    return previous[0]?.fetchedAt !== quake.data?.fetchedAt || previous[1]?.checkedAt !== gdacs.data?.checkedAt ?
-      'globalUpdated' : 'globalUnchanged';
-  }
-
   root.NDGlobalFeeds = {
-    interval, updateStatus, summary,
+    interval, summary,
     latest: (data, index) => records(data, index).reduce((latest, row) => Math.max(latest, row.reported || 0), 0),
-    requestUrl: 'https://github.com/SamLi46267/ndw/issues/new?template=global-data-update.yml',
     quakes: loader(usgsUrl, 'json', 'public-data/global-earthquakes.json', readUsgs, 'earthquakes', 'fetchedAt', 0),
     gdacs: loader(gdacsUrl, 'text', 'public-data/gdacs-events.json', readGdacs, 'features', 'checkedAt', 1)
   };
