@@ -12,6 +12,7 @@
   var bound = false;
   var feeds = window.NDGlobalFeeds;
   var dataRefresh = null;
+  var updateMapSheet = function () {};
 
   function web(k) { return state.ctx.web(k); }
   function esc(v) { return state.ctx.esc(v); }
@@ -81,7 +82,7 @@
     return '<div class="global-refresh"><button type="button" class="btn btn-outline" data-g="refresh"' +
       (dataRefresh ? ' aria-disabled="true"' : '') + '>' + esc(web('globalUpdate')) + '</button>' +
       '<span class="global-refresh-status" role="status">' +
-      (state.refreshStatus ? esc(web(state.refreshStatus)) : '') + '</span>' +
+      (state.refreshStatus ? esc(state.refreshMessage || web(state.refreshStatus)) : '') + '</span>' +
       ((state.refreshStatus === 'globalPartial' || state.refreshStatus === 'globalUpdateFailed') ?
         '<a href="' + feeds.requestUrl + '" target="_blank" rel="noopener noreferrer">' + esc(web('globalRequest')) + '</a>' : '') +
       '</div>';
@@ -325,6 +326,13 @@
     ]);
   }
 
+  function sourceTimes(name, checked, latest, change) {
+    var tools = window.NDAlertTools;
+    return '<span>' + esc(name + ' · ' + tools.t('checked', lang()) + ' ' + fmt(checked)) +
+      ' · ' + esc(tools.t('reported', lang()) + ' ' + fmt(latest)) +
+      (change ? ' · ' + esc(tools.t('observed', lang()) + ' ' + fmt(change)) : '') + '</span>';
+  }
+
   function header(data, quakes) {
     var isLive = state.mode === 'live';
     var total = quakes.length;
@@ -412,8 +420,10 @@
         '</div>' +
         '<div class="global-layers"><span class="gfl">' + esc(web('layers')) + '</span>' + layers + '</div>' +
       '</div></details>' +
-      '<div class="global-meta"><span>' + esc(web('sourceLabel')) + ': ' + esc(source) + '</span><span>' + esc(isLive ? window.NDLocale.phrase('上次采集','Last checked',lang()) : web('dataTime')) + ': ' + esc(fmt(dataTime)) + '</span>' +
-        '<span>GDACS · ' + esc(window.NDLocale.phrase('上次采集','Last checked',lang())) + ': ' + esc(fmt(cache.gdacsRaw && (cache.gdacsRaw.checkedAt || cache.gdacsRaw.generatedAt))) + '</span>' +
+      '<div class="global-meta">' +
+        (isLive ? sourceTimes(source, dataTime, feeds.latest(data, 0), data.changeObservedAt) +
+          sourceTimes('GDACS', cache.gdacsRaw && (cache.gdacsRaw.checkedAt || cache.gdacsRaw.generatedAt), feeds.latest(cache.gdacsRaw, 1), cache.gdacsRaw?.changeObservedAt) :
+          '<span>' + esc(source + ' · ' + web('dataTime') + ' ' + fmt(dataTime)) + '</span>') +
         (state.layers.gdacs && state.gdacsType !== 'EQ' ? '<span>' + esc(hazardTypeLabel(state.gdacsType)) + ' · GDACS ' + (gdacsAvailable ? gdacs.length : '—') + '</span>' : '') +
         (isLive ? '' : '<span>' + esc(web('historyRange')) + ': ' + esc(fmt(data.range && data.range[0], true)) + ' → ' + esc(fmt(data.range && data.range[1], true)) + '</span>') +
         '</div>';
@@ -540,6 +550,7 @@
       cil.style.fontSize = (5 / state.zoom) + 'px';
     }
     positionMapSummary();
+    updateMapSheet();
     updateWms();
   }
 
@@ -926,6 +937,35 @@
       '<input type="search" name="region" value="' + esc(region) + '" placeholder="' + esc(window.NDLocale.phrase('中国、秘鲁…','China, Peru…',lang())) + '"></label>' +
       '<button class="btn btn-outline" type="submit">' + (window.NDLocale.phrase('搜索救援联系','Search rescue contacts',lang())) + '</button></form></section>';
   }
+  function mountMapSheet(quakes) {
+    var sheet = state.el.querySelector('.map-alert-sheet');
+    var wrap = state.el.querySelector('.global-map-wrap');
+    var events = [
+      ...quakes.map(event => [event, 'quake', quakeItem(event)]),
+      ...currentGdacs().map(event => [event, 'gdacs', gdacsItem(event)])
+    ];
+    var markers = new Map(Array.from(wrap.querySelectorAll('.gmarker, .gdacs-marker'), function (node) {
+      var key = node.dataset.quake ? 'quake:' + node.dataset.quake : 'gdacs:' + node.dataset.gdacs;
+      return [key, node.querySelector('.gmarker-inner')];
+    }));
+    var visibleRows = events.map(function ([event, kind, html]) {
+      var marker = markers.get(kind + ':' + event.id);
+      var selected = state.selected?.kind === kind && state.selected.id === event.id;
+      return { marker: marker, html: html.replace('<button ', '<button data-map-row="' + esc(kind + ':' + event.id) +
+        '" aria-pressed="' + Boolean(selected) + '" ') };
+    });
+    updateMapSheet = window.NDAlertTools.mountMapList(sheet, wrap, function (bounds) {
+      return visibleRows.filter(function (row) { return window.NDAlertTools.inView(row.marker, bounds); });
+    }, lang());
+  }
+
+  function centerSelected() {
+    if (!state.selected) return;
+    var point = proj(state.selected.lon, state.selected.lat);
+    var zoom = Math.max(2, state.zoom);
+    animateView(zoom, W / 2 - zoom * point.x, H / 2 - zoom * point.y);
+  }
+
   function paint() {
     if (state.ctx && !state.ctx.embedded && (location.hash || '#/home').split('?')[0] !== '#/global') return;
     if (state.mode === 'live' && state.selected && state.selected.kind === 'gdacs' &&
@@ -935,6 +975,10 @@
     if (gesture?.map.isConnected) { paintAfterGesture = true; return; }
     var focusedHelp = el.contains(document.activeElement) && document.activeElement.closest('details[data-help]');
     var refreshFocused = el.contains(document.activeElement) && document.activeElement.matches('[data-g="refresh"]');
+    var previousSheet = el.querySelector('.map-alert-sheet');
+    var focusedMapRow = previousSheet?.contains(document.activeElement) && document.activeElement.dataset.mapRow;
+    var sheetWasFocused = document.activeElement === previousSheet?.querySelector('summary');
+    var sheetWasOpen = previousSheet?.open;
     var compactOptions = el.querySelector('.global-map-options[data-compact]');
     if (compactOptions) state.mobileOptionsOpen = compactOptions.open;
     if (state.loading) {
@@ -972,7 +1016,8 @@
           return '<span style="color:' + window.NDCore.magnitudeColor(index + 3, true) + '">' + label + '</span>';
         }).join('') + '</div>' : '') +
         ((state.layers.gdacs && state.gdacsType !== 'EQ') ? '<div class="gdacs-legend"><span class="wf">WF</span><span class="fl">FL</span><span class="tc">TC</span><span class="dr">DR</span></div>' : '') +
-      '</div><aside class="global-side"><nav class="disaster-list-actions" aria-label="' + (window.NDLocale.phrase('灾害列表','Disaster lists',lang())) + '"><a class="btn btn-green" href="#/disasters?mode=' + state.mode + '">' + (state.mode === 'live' ? (window.NDLocale.phrase('查看全部当前灾害','View all live disasters',lang())) : (window.NDLocale.phrase('查看灾害历史','Browse disaster history',lang()))) + ' →</a></nav>' + sideHtml(quakes) + '</aside></div>' +
+        (state.fullscreen ? window.NDAlertTools.mapList(lang()) : '') +
+      '</div>' + (state.fullscreen ? '' : window.NDAlertTools.mapList(lang())) + '<aside class="global-side"><nav class="disaster-list-actions" aria-label="' + (window.NDLocale.phrase('灾害列表','Disaster lists',lang())) + '"><a class="btn btn-green" href="#/disasters?mode=' + state.mode + '">' + (state.mode === 'live' ? (window.NDLocale.phrase('查看全部当前灾害','View all live disasters',lang())) : (window.NDLocale.phrase('查看灾害历史','Browse disaster history',lang()))) + ' →</a></nav>' + sideHtml(quakes) + '</aside></div>' +
       rescueSection() +
       '<p class="global-foot global-credits">' + esc(web('credits')) + ': ' +
         '<a href="https://www.gdacs.org" target="_blank" rel="noopener noreferrer">GDACS</a> (EU JRC / UN OCHA) · ' +
@@ -985,6 +1030,14 @@
     state.ctx.explainView && state.ctx.explainView();
     if (focusedHelp) el.querySelector('details[data-help="' + CSS.escape(focusedHelp.dataset.help) + '"] summary')?.focus({ preventScroll: true });
     if (refreshFocused) el.querySelector('[data-g="refresh"]')?.focus({ preventScroll: true });
+    var sheet = el.querySelector('.map-alert-sheet');
+    sheet.open = Boolean(sheetWasOpen);
+    mountMapSheet(quakes);
+    if (focusedMapRow || sheetWasFocused) requestAnimationFrame(function () {
+      if (!sheet.isConnected) return;
+      var row = focusedMapRow && sheet.querySelector('[data-map-row="' + CSS.escape(focusedMapRow) + '"]');
+      (row || sheet.querySelector('summary')).focus({ preventScroll: true });
+    });
     wms.key = '';
     applyView();
     syncSideHeight();
@@ -1046,13 +1099,15 @@
     var d = e.target.closest('[data-gdacs]');
     if (d) {
       selectGdacs(d.getAttribute('data-gdacs'));
-      if (e.detail === 0) focusMapSummary();
+      if (d.closest('.map-alert-sheet')) centerSelected();
+      if (e.detail === 0 && !d.closest('.map-alert-sheet')) focusMapSummary();
       return;
     }
     var q = e.target.closest('[data-quake]');
     if (q) {
       selectQuake(q.getAttribute('data-quake'));
-      if (e.detail === 0) focusMapSummary();
+      if (q.closest('.map-alert-sheet')) centerSelected();
+      if (e.detail === 0 && !q.closest('.map-alert-sheet')) focusMapSummary();
       return;
     }
     var c = e.target.closest('[data-country]');
@@ -1109,11 +1164,13 @@
     if (!globalPageVisible() || state.loading || state.mode !== 'live') return;
     if (manual) {
       state.refreshStatus = 'globalChecking';
+      state.refreshMessage = '';
       var status = state.el.querySelector('.global-refresh-status');
       if (status) status.textContent = web(state.refreshStatus);
     }
     if (dataRefresh) return dataRefresh;
     var previous = [state.live, cache.gdacsRaw];
+    var attemptedAt = Date.now();
     state.el.querySelector('[data-g="refresh"]')?.setAttribute('aria-disabled', 'true');
     dataRefresh = Promise.all([feeds.quakes(), refreshGdacs()]).then(function (results) {
       var quake = results[0];
@@ -1124,8 +1181,7 @@
       }
       if (state.refreshStatus === 'globalChecking') {
         state.refreshStatus = feeds.updateStatus(results, previous);
-      } else {
-        state.refreshStatus = '';
+        state.refreshMessage = feeds.summary(results, previous, attemptedAt, lang());
       }
     }).finally(function () {
       dataRefresh = null;

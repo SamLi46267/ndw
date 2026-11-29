@@ -809,13 +809,14 @@
   }
 
   function beginRun(init) {
-    run = { time: 0, budget: 0, saved: 0, targets: 0, steps: 0, bestSteps: 0 };
+    run = { time: 0, budget: 0, saved: 0, targets: 0, steps: 0, bestSteps: 0, retries: 0 };
     state = init(1);
   }
 
   function recordAttempt(S, cleared) {
     run.time += S.cfg.time - Math.max(0, S.timeLeft);
     if (cleared) run.budget += S.cfg.time;
+    else run.retries++;
     if (S.type === 'aqua') {
       run.saved += S.saved;
       run.targets += S.cfg.targets;
@@ -837,10 +838,16 @@
       var efficiency = aqua ? run.saved / run.targets : Math.min(1, run.bestSteps / run.steps);
       var timeBonus = Math.max(0, 1 - run.time / run.budget);
       var points = Math.round(700 * efficiency + 300 * timeBonus * (aqua ? efficiency : 1));
+      var taskPoints = Math.round(700 * efficiency);
       var measure = aqua ? Math.round(efficiency * 100) : run.steps;
-      if (onResult) onResult({ points: points, time: run.time, measure: measure });
+      var best = onResult && onResult({ points: points, time: run.time, measure: measure });
       rows = resultRow(aqua ? L.progress : L.steps, measure + (aqua ? '%' : '')) +
-        resultRow(L.timeUsed, run.time.toFixed(1) + 's') + resultRow(L.gamePoints, points);
+        resultRow(aqua ? L.gameTargetsSaved : L.bestPath, aqua ? run.saved + '/' + run.targets : run.bestSteps) +
+        resultRow(L.timeUsed, run.time.toFixed(1) + 's') + resultRow(L.gameRetries, run.retries) +
+        resultRow(aqua ? L.gameRescuePoints : L.gameRoutePoints, taskPoints + '/700') +
+        resultRow(L.gameTimePoints, (points - taskPoints) + '/300') +
+        resultRow(L.gamePoints, points + '/1000') +
+        (best ? resultRow(best.newBest ? L.gameNewBest : L.gamePersonalBest, best.points) : '');
     }
     var panel = showPanel(
       '<div class="gp-icon">✓</div>' +

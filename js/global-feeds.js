@@ -76,7 +76,7 @@
     return { source: 'GDACS', checkedAt, features: Array.from(latest.values()) };
   }
 
-  function loader(url, format, path, convert, records, timestamp) {
+  function loader(url, format, path, convert, recordsKey, timestamp, index) {
     let pending;
     let cached;
     return () => {
@@ -88,22 +88,56 @@
         const now = Date.now();
         const valid = value => {
           const time = Date.parse(value?.[timestamp]);
-          return Array.isArray(value?.[records]) && Number.isFinite(time) && time <= now + 300000;
+          return Array.isArray(value?.[recordsKey]) && Number.isFinite(time) && time <= now + 300000;
         };
         const snapshot = valid(published) ? published : null;
         let live;
         try { if (raw) live = convert(raw, snapshot); } catch (_) { /* Keep usable published data. */ }
         const received = [live, snapshot].filter(valid).sort((a, b) => Date.parse(b[timestamp]) - Date.parse(a[timestamp]))[0];
-        if (received && (!cached || Date.parse(received[timestamp]) >= Date.parse(cached[timestamp]))) cached = received;
-        return { data: cached || null, fetched: Boolean(received) };
+        if (received && (!cached || Date.parse(received[timestamp]) >= Date.parse(cached[timestamp]))) {
+          const changeObservedAt = cached && root.NDAlertTools.compare(records(cached, index), records(received, index)).changed ?
+            now : cached?.changeObservedAt;
+          cached = { ...received, changeObservedAt };
+        }
+        return { data: cached || null, fetched: Boolean(received), live: Boolean(live) };
       }).finally(() => { pending = null; });
       return pending;
     };
   }
 
+  function records(data, index) {
+    if (index === 0) return (data?.earthquakes || []).map(quake => ({
+      id: 'usgs:' + quake.id,
+      revision: [quake.magnitude, quake.timestamp, quake.latitude, quake.longitude, quake.alert, quake.tsunami, quake.place].join('|'),
+      reported: quake.timestamp
+    }));
+    return (data?.features || []).map(feature => {
+      const p = feature.properties || {};
+      return {
+        id: 'gdacs:' + p.eventtype + ':' + p.eventid,
+        revision: [p.episodeid, p.datemodified, p.alertlevel, p.fromdate, p.todate, p.name].join('|'),
+        reported: root.GdacsStatus.reportTime(p)
+      };
+    });
+  }
+
+  function summary(results, previous, attemptedAt, lang) {
+    const tools = root.NDAlertTools;
+    const fallback = results.some(result => !result.live);
+    const known = previous.some(Boolean);
+    const next = results.flatMap((result, index) => records(result.data, index));
+    const before = known ? previous.flatMap(records) : null;
+    return [
+      fallback ? tools.t(results.some(result => result.data) ? 'fallback' : 'unavailable', lang) : '',
+      results.some(result => result.fetched) ? tools.feedback(lang, before, next) : '',
+      tools.t('attempt', lang) + ' · ' + root.NDCore.formatLocalDate(attemptedAt, lang)
+    ].filter(Boolean).join(' · ');
+  }
+
   function updateStatus(results, previous) {
     const [quake, gdacs] = results;
     if (!quake.fetched && !gdacs.fetched) return 'globalUpdateFailed';
+    if (!quake.live || !gdacs.live) return 'globalPartial';
     const now = Date.now();
     const gdacsTime = Date.parse(gdacs.data?.checkedAt);
     if (!root.GdacsStatus.quakeSnapshotFresh(quake.data, now) ||
@@ -113,9 +147,10 @@
   }
 
   root.NDGlobalFeeds = {
-    interval, updateStatus,
+    interval, updateStatus, summary,
+    latest: (data, index) => records(data, index).reduce((latest, row) => Math.max(latest, row.reported || 0), 0),
     requestUrl: 'https://github.com/SamLi46267/ndw/issues/new?template=global-data-update.yml',
-    quakes: loader(usgsUrl, 'json', 'public-data/global-earthquakes.json', readUsgs, 'earthquakes', 'fetchedAt'),
-    gdacs: loader(gdacsUrl, 'text', 'public-data/gdacs-events.json', readGdacs, 'features', 'checkedAt')
+    quakes: loader(usgsUrl, 'json', 'public-data/global-earthquakes.json', readUsgs, 'earthquakes', 'fetchedAt', 0),
+    gdacs: loader(gdacsUrl, 'text', 'public-data/gdacs-events.json', readGdacs, 'features', 'checkedAt', 1)
   };
 })(window);

@@ -2,6 +2,7 @@
 (function (root) {
   'use strict';
   const explanations = typeof module === 'object' && module.exports ? require('./explanations.js') : root.__modules.explanations;
+  const tools = typeof module === 'object' && module.exports ? require('./alert-tools.js') : root.NDAlertTools;
   const endpoint = 'https://api.weather.gov/alerts/active';
   const pollInterval = 10 * 60000;
   const mapPath = 'assets/us-states-map.json';
@@ -127,7 +128,9 @@
       const states = [...new Set(zones.filter(code => typeof code === 'string' && /^[A-Z]{2}[CZ]\d{3}$/.test(code))
         .map(code => code.slice(0, 2)).filter(code => Object.hasOwn(areas, code)))];
       const severity = typeof p.severity === 'string' ? p.severity.trim().toLowerCase() : '';
-      entries.set(p.id, { severity: severityLevels.includes(severity) ? severity : '', id: p.id, sent, expires, states, event: p.event, area: p.areaDesc, issuer: p.senderName,
+      const vtec = Array.isArray(p.parameters?.VTEC) && p.parameters.VTEC[0];
+      const incidentId = typeof vtec === 'string' && /\.[A-Z]{4}\.[A-Z]{2}\.[A-Z]\.[0-9]{4}\./.exec(vtec)?.[0];
+      entries.set(p.id, { severity: severityLevels.includes(severity) ? severity : '', id: p.id, incidentId: incidentId || p.id, sent, expires, states, event: p.event, area: p.areaDesc, issuer: p.senderName,
         headline: p.headline, description: p.description, instruction: p.instruction });
     }
     const allRows = Array.from(entries.values()).filter(row => !replaced.has(row.id)).sort((a, b) => b.sent - a.sent);
@@ -190,7 +193,7 @@
     return '<section class="bulletin-map-card" aria-labelledby="nwsMapTitle">' +
         '<h2 id="nwsMapTitle">' + t.mapTitle + '</h2>' +
         explanations.disclosure(lang, 'us-map-controls', t.mapTitle, [t.mapHelp, t.mapPan]) +
-        '<div class="bulletin-map-viewport" tabindex="0" role="region" aria-labelledby="nwsMapTitle"><div class="bulletin-map"></div></div>' +
+        '<div class="bulletin-map-viewport" tabindex="0" role="region" aria-labelledby="nwsMapTitle"><div class="bulletin-map"></div></div>' + tools.mapList(lang) +
         '<p class="bulletin-map-selection" role="status" hidden></p>' +
         '<div class="bulletin-map-legend"><strong>' + t.mapHighest + '</strong>' +
           severityLevels.map(level => '<span data-map-level="' + level + '">' + t.severity[level] + '</span>').join('') +
@@ -267,12 +270,19 @@
     if (dispose) dispose();
     dispose = undefined;
   }
-  function mount(container, lang) {
+  function mount(container, lang, query = {}) {
     unmount();
     const section = container.querySelector('[data-nws-bulletins]');
     if (!section) return;
     const t = messages[lang] || messages.en;
     const select = section.querySelector('select'), button = section.querySelector('button');
+    if (Object.hasOwn(areas, query.state)) select.value = query.state;
+    const saveSlot = document.createElement('span');
+    button.after(saveSlot);
+    const refreshStatus = document.createElement('p');
+    refreshStatus.className = 'feed-result';
+    refreshStatus.setAttribute('role', 'status');
+    section.querySelector('.bulletin-status').after(refreshStatus);
     const map = section.querySelector('.bulletin-map');
     const selection = section.querySelector('.bulletin-map-selection');
     const unknown = section.querySelector('.bulletin-map-unknown');
@@ -299,7 +309,24 @@
     function clock(ms) {
       return '<time datetime="' + new Date(ms).toISOString() + '">' + esc(formatter.format(ms)) + '</time>';
     }
-    let pending, expiryTimer, feed, attemptedAt, lastHtml;
+    let pending, expiryTimer, feed, attemptedAt, lastHtml, selectedAlert = query.alert;
+    let currentRows = [];
+    const viewport = map?.parentElement;
+    const mapSheet = section.querySelector('.map-alert-sheet');
+    const updateSheet = tools.mountMapList(mapSheet, viewport, bounds => {
+      const visible = new Set(Array.from(map.querySelectorAll('[data-state]')).filter(node => tools.inView(node, bounds)).map(node => node.dataset.state));
+      return currentRows.filter(row => row.states.some(code => visible.has(code))).map(row => {
+        const state = row.states.includes(select.value) && visible.has(select.value) ? select.value : row.states.find(code => visible.has(code));
+        return { html: '<button type="button" data-map-row="' + esc(row.id) + '" data-nws-area="' + state +
+          '" aria-pressed="' + (row.id === selectedAlert || (!selectedAlert && row.states.includes(select.value))) + '"><strong>' + esc(row.event) + '</strong><span>' +
+          esc(row.severity ? t.severity[row.severity] + ' · ' + areas[state] : areas[state]) + '</span></button>' };
+      });
+    }, lang);
+
+    function updateSave() {
+      saveSlot.innerHTML = select.value ? root.ndwPlaces?.markButton('us-' + select.value) || '' : '';
+    }
+    updateSave();
 
     function updateMap(valid) {
       if (!map) return;
@@ -325,10 +352,16 @@
     function updateRows() {
       clearTimeout(expiryTimer);
       const now = Date.now();
-      const tooOld = feed.published && now - feed.checkedAt >= maxSnapshotAge;
+      const tooOld = (feed.published || feed.retained) && now - feed.checkedAt >= maxSnapshotAge;
       const valid = tooOld ? [] : feed.allRows.filter(row => row.expires > now);
       const scoped = select.value ? valid.filter(row => row.states.includes(select.value)) : valid;
+      currentRows = valid;
+      updateSheet();
       const visible = map ? scoped.slice(0, pageSize) : scoped;
+      if (map && selectedAlert && !visible.some(row => row.id === selectedAlert)) {
+        const selected = scoped.find(row => row.id === selectedAlert);
+        if (selected) visible.splice(pageSize - 1, 1, selected);
+      }
       const html = visible.map(row => rowHtml(row, t, clock)).join('') ||
         (tooOld ? '' : '<p class="bulletin-list-empty">' + t.empty + '</p>');
       listTitle.textContent = select.value ? areas[select.value] : t.bulletinsTitle;
@@ -345,16 +378,22 @@
         });
         lastHtml = html;
       }
+      const selected = selectedAlert && list.querySelector('[data-id="' + CSS.escape(selectedAlert) + '"]');
+      if (selected) {
+        selected.open = true;
+        if (map) list.scrollTop = selected.offsetTop - list.firstElementChild.offsetTop;
+      }
       if (tooOld) {
         status.textContent = t.failed;
         return;
       }
-      const source = feed.published ? t.published + ' · ' : '';
-      const delayed = feed.published && now - feed.checkedAt >= 30 * 60000 ? ' · ' + t.overdue : '';
+      const source = feed.published && !feed.retained ? t.published + ' · ' : '';
+      const delayed = (feed.published || feed.retained) && now - feed.checkedAt >= 30 * 60000 ? ' · ' + t.overdue : '';
       status.innerHTML = source + t.checked + ' · ' + clock(feed.checkedAt) + delayed +
-        (feed.updated ? ' / ' + t.updated + ' · ' + clock(feed.updated) : '');
+        (feed.updated ? ' / ' + t.updated + ' · ' + clock(feed.updated) : '') +
+        (feed.changeObservedAt ? ' / ' + tools.t('observed', lang) + ' · ' + clock(feed.changeObservedAt) : '');
       const nextChanges = valid.map(row => row.expires);
-      if (feed.published) {
+      if (feed.published || feed.retained) {
         if (!delayed) nextChanges.push(feed.checkedAt + 30 * 60000);
         nextChanges.push(feed.checkedAt + maxSnapshotAge);
       }
@@ -369,23 +408,42 @@
       list.replaceChildren();
       listTotal.textContent = '';
       updateMap(null);
+      currentRows = [];
+      updateSheet();
     }
-    async function load() {
+    function versions(result) {
+      return result?.allRows.map(row => ({ id: row.id, revision: [row.sent, row.expires, row.severity, row.headline, row.description, row.instruction].join('|') }));
+    }
+    async function load(manual = false) {
       if (pending || document.hidden || !section.isConnected) return;
       const request = new AbortController();
       pending = request;
       button.disabled = true;
-      status.textContent = t.loading;
+      if (!feed) status.textContent = t.loading;
+      if (manual) refreshStatus.textContent = tools.t('checking', lang);
       attemptedAt = Date.now();
       try {
         const result = await loadBulletins('', request.signal);
         if (pending !== request) return;
-        feed = result;
+        const previous = feed;
+        const changeObservedAt = previous && tools.compare(versions(previous), versions(result)).changed ? Date.now() : previous?.changeObservedAt;
+        feed = { ...result, changeObservedAt };
         updateRows();
+        if (!manual && previous?.retained && !result.published) refreshStatus.textContent = '';
+        if (manual) refreshStatus.textContent = [result.published ? tools.t('fallback', lang) : '',
+          tools.feedback(lang, versions(previous), versions(result)),
+          tools.t('attempt', lang) + ' · ' + formatter.format(attemptedAt)].filter(Boolean).join(' · ');
       } catch (error) {
         if (pending !== request) return;
-        clearRows();
-        status.textContent = t.failed;
+        if (feed) {
+          feed = { ...feed, retained: true };
+          updateRows();
+          refreshStatus.textContent = tools.t('fallback', lang) + ' · ' + tools.t('attempt', lang) + ' · ' + formatter.format(attemptedAt);
+        } else {
+          clearRows();
+          status.textContent = t.failed;
+          if (manual) refreshStatus.textContent = tools.t('attempt', lang) + ' · ' + formatter.format(attemptedAt);
+        }
       } finally {
         if (pending === request) {
           pending = null;
@@ -394,27 +452,39 @@
       }
     }
     function changeArea() {
+      updateSave();
       if (feed) updateRows();
       else updateMap(null);
-      list.scrollTop = 0;
+      if (!selectedAlert) list.scrollTop = 0;
     }
     function selectState(event) {
       const path = event.target.closest('[data-state]');
       if (!path) return;
       select.value = select.value === path.dataset.state ? '' : path.dataset.state;
+      selectedAlert = '';
       changeArea();
+    }
+    function selectMapAlert(event) {
+      const row = event.target.closest('[data-nws-area]');
+      if (!row) return;
+      select.value = row.dataset.nwsArea;
+      selectedAlert = row.dataset.mapRow;
+      changeArea();
+      tools.centerInScroll(map.querySelector('.bulletin-state[data-state="' + select.value + '"]'), viewport);
     }
     function visibilityChanged() {
       if (!document.hidden && (!feed || Date.now() - attemptedAt >= pollInterval)) {
-        clearRows();
         load();
       }
     }
-    select.addEventListener('change', changeArea);
+    const selectArea = () => { selectedAlert = ''; changeArea(); };
+    select.addEventListener('change', selectArea);
     map?.addEventListener('click', selectState);
-    button.addEventListener('click', load);
+    const refresh = () => load(true);
+    button.addEventListener('click', refresh);
+    mapSheet?.addEventListener('click', selectMapAlert);
     document.addEventListener('visibilitychange', visibilityChanged);
-    const poll = setInterval(load, pollInterval);
+    const poll = setInterval(() => load(), pollInterval);
     dispose = function () {
       clearInterval(poll);
       mapRequest?.abort();
@@ -422,13 +492,18 @@
       clearTimeout(expiryTimer);
       if (pending) pending.abort();
       pending = null;
-      select.removeEventListener('change', changeArea);
-      button.removeEventListener('click', load);
+      select.removeEventListener('change', selectArea);
+      button.removeEventListener('click', refresh);
       document.removeEventListener('visibilitychange', visibilityChanged);
     };
     load();
   }
-  const api = { render, mount, unmount };
+  function severityLabels(lang) {
+    const labels = (messages[lang] || messages.en).severity;
+    return [labels.severe + ' / ' + labels.extreme, labels.extreme];
+  }
+
+  const api = { render, mount, unmount, loadBulletins, areas, severityLabels };
   if (typeof module === 'object' && module.exports) module.exports = { ...api, readFeed, loadBulletins, stateSummaries, mapHtml, rowHtml, messages };
   else root.NDLiveBulletins = api;
 })(typeof window === 'object' ? window : globalThis);

@@ -40,6 +40,7 @@
           return;
         }
         results.innerHTML =
+          '<p class="game-personal-best"><span>' + esc(t.gamePersonalBest) + '</span><strong>' + rows[0].points + '/1000</strong></p>' +
           '<table aria-labelledby="gameLeaderboardTitle"><thead><tr>' +
           [t.gameRank, t.gamePoints, aqua ? t.progress : t.steps, t.timeUsed].map(function (label) {
             return '<th scope="col">' + esc(label) + '</th>';
@@ -55,6 +56,7 @@
         element: section,
         record: function (result) {
           var rows = entries();
+          var newBest = !rows.length || result.points > rows[0].points;
           rows.push(result);
           rows.sort(function (a, b) {
             return b.points - a.points || (aqua ? b.measure - a.measure : a.measure - b.measure) || a.time - b.time;
@@ -67,6 +69,7 @@
             unsavedScores.set(key, rows);
           }
           renderScores();
+          return { points: rows[0].points, newBest: newBest };
         }
       };
     }

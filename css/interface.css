@@ -1492,3 +1492,108 @@ dialog.db-modal-card::backdrop { background: transparent; }
 .pyro-controls [data-pyro-move="left"] { grid-area: left; }
 .pyro-controls [data-pyro-move="down"] { grid-area: down; }
 .pyro-controls [data-pyro-move="right"] { grid-area: right; }
+
+/* Saved-place cards, source feedback, and lists beside each map. */
+.saved-places {
+  margin-block: 20px;
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--text);
+  background: var(--card-solid);
+}
+.saved-places > header, .saved-place > header, .saved-places-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.saved-places h2 { margin: 0; font-size: 1.2rem; }
+.saved-places p { margin: 8px 0; color: var(--text-mid); }
+.saved-places-actions { justify-content: flex-start; margin-top: 12px; }
+.saved-places-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 10px; margin-top: 12px; }
+.saved-place { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; overflow-wrap: anywhere; }
+.saved-place h3 { margin: 0; font-size: 1rem; }
+.saved-place :is(small, label, p span) { color: var(--text-mid); font-size: .81rem; }
+.saved-place label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.saved-place select { max-width: 100%; min-height: 36px; padding: 5px; color: var(--text); background: var(--card-solid); border: 1px solid var(--border); border-radius: 6px; }
+.saved-place ul { margin: 8px 0; padding: 0; list-style: none; }
+.saved-place li + li { margin-top: 6px; }
+.saved-place [data-alert-rank] { display: inline-block; width: .55em; height: .55em; margin-inline-end: 7px; border-radius: 50%; background: var(--text-mid); }
+.saved-place [data-alert-rank="4"] { background: #f15c60; }
+.saved-place [data-alert-rank="3"] { background: #e98a32; }
+.saved-place [data-alert-rank="2"] { background: #d6a923; }
+.saved-place [data-alert-rank="1"] { background: #5b9ae8; }
+.saved-places .saved-place-status:empty, .feed-result:empty, .bulletin-actions > span:empty { display: none; }
+.save-place-button[aria-pressed="true"] { border-color: var(--accent, currentColor); }
+.feed-result { margin-block: 0 10px; color: var(--text-mid); }
+
+.map-alert-sheet {
+  align-self: start;
+  min-width: 0;
+  margin-block: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  background: var(--card-solid);
+}
+.global-layout > .map-alert-sheet { grid-column: 1 / -1; margin-block: 0; }
+.map-alert-sheet > summary { padding: 12px; font-weight: 650; cursor: pointer; }
+.map-alert-sheet [data-map-count] { margin-inline-start: 5px; color: var(--text-mid); font-size: .85rem; }
+.map-alert-rows {
+  display: grid;
+  gap: 5px;
+  max-height: min(300px, 40dvh);
+  padding: 0 8px 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.map-alert-rows > p { margin: 8px; color: var(--text-mid); }
+.map-alert-rows > button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 44px;
+  padding: 6px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  color: var(--text);
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+.map-alert-rows > button > strong + span,
+.map-alert-rows > button > small { color: var(--text-mid); }
+.map-alert-rows > button[aria-pressed="true"] { border-color: var(--text-mid); background: var(--holo-soft); }
+.map-alert-rows .status-dot { display: inline-block; margin-inline-end: 5px; }
+.city-inspection ul { margin-block: 6px; padding-inline-start: 18px; }
+.game-personal-best { display: flex; justify-content: space-between; gap: 8px; padding: 8px 4px; }
+.game-personal-best strong { color: var(--text); }
+
+@media (max-width: 760px) {
+  .map-alert-sheet { border-radius: 14px 14px 8px 8px; }
+  .map-alert-sheet > summary { min-height: 44px; }
+  .map-alert-rows > button > small { flex-basis: 100%; }
+}
+
+.game-panel { overflow: auto; justify-content: safe center; }
+.game-panel > * { flex-shrink: 0; }
+@media (max-width: 480px) {
+  .game-panel { gap: 7px; padding: 12px; }
+  .game-panel .gp-rows { gap: 4px; margin-block: 2px 6px; }
+  .game-panel .gp-icon { font-size: 28px; }
+}
+
+.expanded-map-page .city-inspection { position: static; }
+.city-inspection-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+.global-map-wrap.gfull > .map-alert-sheet {
+  position: absolute;
+  z-index: 4;
+  inset: auto 12px calc(48px + env(safe-area-inset-bottom));
+  width: min(420px, calc(100% - 24px));
+  margin: 0;
+}
+.global-map-wrap.gfull .map-alert-rows { max-height: min(240px, 34dvh); }

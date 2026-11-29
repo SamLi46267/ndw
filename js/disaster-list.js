@@ -72,6 +72,7 @@
    clearTimeout(refreshTimer);
    if(!document.hidden||!snapshots.some(Boolean)){
     refreshing=true;
+    var attemptedAt=Date.now();
     if(refreshButton)refreshButton.setAttribute('aria-disabled','true');
     if(manual)refreshStatus.textContent=window.NDCore.web('globalChecking');
     var sources=mode==='live'
@@ -88,8 +89,10 @@
     if(refreshButton)refreshButton.removeAttribute('aria-disabled');
     if(refreshStatus){
      var statusKey=manual?NDGlobalFeeds.updateStatus(sources,snapshots):'';
-     refreshStatus.textContent=statusKey?window.NDCore.web(statusKey):'';
-     refreshRequest.hidden=statusKey!=='globalPartial'&&statusKey!=='globalUpdateFailed';
+     if(manual){
+      refreshStatus.textContent=NDGlobalFeeds.summary(sources,snapshots,attemptedAt,language);
+      refreshRequest.hidden=statusKey!=='globalPartial'&&statusKey!=='globalUpdateFailed';
+     }
     }
     var updates=sources.map(function(source){return source.data;});
     updates.forEach(function(update,index){
@@ -113,7 +116,12 @@
      if(!data)return '';
      var checked=index===0?data.fetchedAt:data.checkedAt;
      if(!checked)return '';
-     return (index===0?(data.source||'USGS'):'GDACS')+' · '+t('上次采集','Last checked')+' '+date(checked);
+     var source=(index===0?(data.source||'USGS'):'GDACS')+' · '+NDAlertTools.t('checked',language)+' '+date(checked);
+     if(mode==='live'){
+      source+=' · '+NDAlertTools.t('reported',language)+' '+date(NDGlobalFeeds.latest(data,index));
+      if(data.changeObservedAt)source+=' · '+NDAlertTools.t('observed',language)+' '+date(data.changeObservedAt);
+     }
+     return source;
     }).filter(Boolean).join('  /  ');
     rows=normalise(snapshots[0],0).concat(normalise(snapshots[1],1)).map(function(r){
      r.search=NDDirectorySearch.fold([r.id,r.name,r.country,r.summary,typeName(r.type),r.type].join(' '));

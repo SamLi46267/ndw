@@ -1,0 +1,408 @@
+/* Saved places and opt-in notices. All preferences and coordinates stay in this browser. */
+(function (root) {
+  'use strict';
+  const key = 'ndw-saved-places';
+  const seenKey = 'ndw-saved-alerts';
+  const radiusKm = 150;
+  const copy = {
+    title: ['关注地点', 'Saved places', 'Lugares guardados', 'Lieux enregistrés', 'Luoghi salvati'],
+    empty: ['添加地点，在首页查看当地预警。', 'Add a place to see its alerts here.', 'Añade un lugar para ver sus alertas.', 'Ajoutez un lieu pour voir ses alertes.', 'Aggiungi un luogo per vederne gli avvisi.'],
+    china: ['中国城市', 'China city', 'Ciudad de China', 'Ville chinoise', 'Città cinese'],
+    us: ['美国州或属地', 'US state or territory', 'Estado o territorio de EE. UU.', 'État ou territoire américain', 'Stato o territorio USA'],
+    save: ['保存地点', 'Save place', 'Guardar lugar', 'Enregistrer le lieu', 'Salva luogo'],
+    saved: ['已保存', 'Saved', 'Guardado', 'Enregistré', 'Salvato'],
+    remove: ['移除地点', 'Remove place', 'Quitar lugar', 'Retirer le lieu', 'Rimuovi luogo'],
+    locate: ['使用我的位置', 'Use my location', 'Usar mi ubicación', 'Utiliser ma position', 'Usa la mia posizione'],
+    locateError: ['无法获取位置。你仍可手动添加地点。', 'Location unavailable. You can still add a place manually.', 'Ubicación no disponible. Puedes añadir un lugar manualmente.', 'Position indisponible. Vous pouvez ajouter un lieu manuellement.', 'Posizione non disponibile. Puoi aggiungere un luogo manualmente.'],
+    locating: ['正在获取位置…', 'Finding your location…', 'Buscando tu ubicación…', 'Recherche de votre position…', 'Ricerca della posizione…'],
+    nearby: ['附近的全球灾害报告', 'Nearby global reports', 'Informes globales cercanos', 'Signalements mondiaux à proximité', 'Segnalazioni globali vicine'],
+    nearbyCity: ['附近的已覆盖城市', 'Closest covered city', 'Ciudad cubierta más cercana', 'Ville couverte la plus proche', 'Città coperta più vicina'],
+    radius: ['报告位置距你 150 公里内', 'Reported locations within 150 km', 'Ubicaciones notificadas a menos de 150 km', 'Positions signalées dans un rayon de 150 km', 'Posizioni segnalate entro 150 km'],
+    nearbyEmpty: ['范围内暂无报告', 'No reports in range', 'Sin informes en el área', 'Aucun signalement à proximité', 'Nessuna segnalazione nell’area'],
+    noAlerts: ['上次检查无有效预警', 'No active alerts at last check', 'Sin alertas activas en la última comprobación', 'Aucune alerte active à la dernière vérification', 'Nessun avviso attivo all’ultimo controllo'],
+    more: ['查看全部', 'View all', 'Ver todo', 'Tout afficher', 'Vedi tutti'],
+    threshold: ['通知级别', 'Notify me about', 'Notificarme sobre', 'Me notifier pour', 'Notificami per'],
+    all: ['所有级别', 'All levels', 'Todos los niveles', 'Tous les niveaux', 'Tutti i livelli'],
+    high: ['较高级别', 'Higher levels', 'Niveles altos', 'Niveaux élevés', 'Livelli elevati'],
+    highest: ['最高级别', 'Highest level', 'Nivel máximo', 'Niveau maximal', 'Livello massimo'],
+    muted: ['不通知', 'Muted', 'Silenciado', 'En sourdine', 'Disattivato'],
+    settings: ['通知设置', 'Notification settings', 'Ajustes de notificaciones', 'Paramètres de notification', 'Impostazioni notifiche'],
+    limit: ['最多保存 12 个地点。请先移除一个地点。', 'You can save up to 12 places. Remove a place to add another.', 'Puedes guardar hasta 12 lugares. Quita uno para añadir otro.', 'Vous pouvez enregistrer 12 lieux. Retirez-en un pour en ajouter.', 'Puoi salvare fino a 12 luoghi. Rimuovine uno per aggiungerne un altro.'],
+    escalation: ['预警升级', 'Alert escalated', 'Alerta agravada', 'Alerte aggravée', 'Livello di allerta aumentato']
+  };
+  const ranks = {
+    china: { blue: 1, yellow: 2, orange: 3, red: 4 },
+    us: { minor: 1, moderate: 2, severe: 3, extreme: 4 },
+    gdacs: { green: 1, orange: 3, red: 4 }
+  };
+  const thresholds = [0, 1, 3, 4];
+
+  function t(label, lang) {
+    return copy[label][Math.max(0, ['zh', 'en', 'es', 'fr', 'it'].indexOf(lang))];
+  }
+
+  function distanceKm(lat, lon, otherLat, otherLon) {
+    const radians = Math.PI / 180;
+    const a = Math.sin((otherLat - lat) * radians / 2) ** 2 +
+      Math.cos(lat * radians) * Math.cos(otherLat * radians) * Math.sin((otherLon - lon) * radians / 2) ** 2;
+    return 12742 * Math.asin(Math.sqrt(Math.min(1, a)));
+  }
+
+  async function deliver(title, options) {
+    if (root.Notification?.permission !== 'granted') throw Error('Notification permission');
+    const registration = await navigator.serviceWorker?.getRegistration().catch(() => null);
+    if (registration?.active) return registration.showNotification(title, options);
+    const notice = new Notification(title, options);
+    notice.onclick = () => {
+      root.focus();
+      if (options.data?.href) location.hash = options.data.href;
+      notice.close();
+    };
+  }
+
+  function start(ctx) {
+    const { esc, lang, api, reliability, i18n, districts } = ctx;
+    const results = new Map();
+    let locationStatus = '';
+    let temporary;
+    let temporarySeen;
+    let settingsRevision = 0;
+    let loadedRevision = -1;
+    let lastNotificationCheck = 0;
+
+    function read(storageKey, fallback) {
+      try { return JSON.parse(localStorage.getItem(storageKey)) ?? fallback; } catch (_) { return fallback; }
+    }
+
+    function places() {
+      const stored = temporary || read(key, []);
+      return Array.isArray(stored) ? stored.filter(place =>
+        place && typeof place.id === 'string' && thresholds.includes(place.threshold) &&
+        (place.id === 'nearby' ? Number.isFinite(place.lat) && Math.abs(place.lat) <= 90 &&
+          Number.isFinite(place.lon) && Math.abs(place.lon) <= 180 : Boolean(resolve(place.id)))) : [];
+    }
+
+    function resolve(id) {
+      if (id.startsWith('cn-')) {
+        const adcode = id.slice(3);
+        const city = districts.getCityGeo(adcode);
+        return city && { id, type: 'china', city: { ...city, adcode } };
+      }
+      const code = id.slice(3);
+      const areas = root.NDLiveBulletins.areas;
+      if (id.startsWith('us-') && Object.hasOwn(areas, code)) return { id, type: 'us', code };
+      return null;
+    }
+
+    function describe(place) {
+      if (place.id === 'nearby') return t('nearby', lang());
+      const resolved = resolve(place.id);
+      return resolved.type === 'china' ? i18n.placeName(resolved.city.name, lang()) : root.NDLiveBulletins.areas[resolved.code];
+    }
+
+    function label(place) {
+      return t(place.id === 'nearby' ? 'radius' : resolve(place.id).type === 'china' ? 'china' : 'us', lang());
+    }
+
+    function placeUrl(place) {
+      if (place.id === 'nearby') return '#/global?mode=live';
+      const resolved = resolve(place.id);
+      return resolved.type === 'china' ? '#/china?city=' + resolved.city.adcode + '&section=alerts' :
+        '#/bulletins/all?state=' + resolved.code;
+    }
+
+    function save(next) {
+      try { localStorage.setItem(key, JSON.stringify(next)); temporary = null; }
+      catch (_) { temporary = next; }
+      settingsRevision++;
+      render();
+    }
+
+    function add(place) {
+      const current = places();
+      const exists = current.some(existing => existing.id === place.id);
+      if (!exists) {
+        if (current.length >= 12) {
+          locationStatus = 'limit';
+          render();
+          ctx.toast(t('limit', lang()));
+          return;
+        }
+        save(current.concat({ ...place, threshold: 3 }));
+      } else if (place.id === 'nearby') {
+        results.delete(place.id);
+        save(current.map(existing => existing.id === place.id ? { ...existing, ...place } : existing));
+        resetSeen(place.id).then(() => check(place.id));
+        return;
+      }
+      check(exists ? null : place.id);
+    }
+
+    function markButton(id) {
+      if (!id || !resolve(id)) return '';
+      const saved = places().some(place => place.id === id);
+      return '<button type="button" class="btn btn-outline save-place-button" data-save-place="' + esc(id) +
+        '" aria-pressed="' + saved + '">' + esc(t(saved ? 'saved' : 'save', lang())) + '</button>';
+    }
+
+    function panel(manage = false) {
+      return '<section class="saved-places" data-saved-panel' + (manage ? ' data-manage' : '') +
+        ' aria-label="' + esc(t('title', lang())) + '"></section>';
+    }
+
+    function closestCoveredCity(place) {
+      let nearest = null;
+      let closest = 35;
+      for (const city of districts.allCityGeo()) {
+        const distance = distanceKm(place.lat, place.lon, city.lat, city.lng);
+        if (distance >= closest) continue;
+        closest = distance;
+        nearest = city;
+      }
+      if (!nearest || places().some(city => city.id === 'cn-' + nearest.adcode)) return '';
+      return '<p><a href="' + placeUrl({ id: 'cn-' + nearest.adcode }) + '">' +
+        esc(t('nearbyCity', lang()) + ' · ' + i18n.placeName(nearest.name, lang())) + '</a></p>';
+    }
+
+    function renderCard(place, manage) {
+      const result = results.get(place.id);
+      const l = lang();
+      const title = describe(place);
+      let summary = '';
+      if (!manage) {
+        summary = '<p>' + esc(result?.uncertain ? NDAlertTools.t(result.checkedAt ? 'fallback' : 'unavailable', l) :
+          !result ? NDAlertTools.t('checking', l) : result.fallback ? NDAlertTools.t('fallback', l) :
+            result.rows.length ? '' : t(place.id === 'nearby' ? 'nearbyEmpty' : 'noAlerts', l)) +
+          (result?.checkedAt ? ' <span>' + esc(NDAlertTools.t('checked', l) + ' · ' + NDCore.formatLocalDate(result.checkedAt, l)) + '</span>' : '') +
+          '</p>';
+        if (result?.rows.length) summary += '<ul>' + result.rows.slice(0, 3).map(row => '<li><a href="' +
+          esc(row.href || placeUrl(place)) + '"><span data-alert-rank="' + row.rank + '"></span>' + esc(row.title) + '</a></li>').join('') + '</ul>';
+        if (result?.rows.length > 3) summary += '<a href="' + esc(placeUrl(place)) + '">' + esc(t('more', l)) + ' (' + result.rows.length + ')</a>';
+      }
+      if (place.id === 'nearby' && !manage) summary += closestCoveredCity(place);
+      const labels = ['muted', 'all', 'high', 'highest'];
+      const severityNames = place.id.startsWith('cn-') ?
+        [i18n.t('orangeAlert', l) + ' / ' + i18n.t('redAlert', l), i18n.t('redAlert', l)] :
+        place.id.startsWith('us-') ? root.NDLiveBulletins.severityLabels(l) :
+          [NDCore.web('gdacsOrange') + ' / ' + NDCore.web('gdacsRed') + ' · M5.5+', NDCore.web('gdacsRed') + ' · M7+'];
+      return '<article class="saved-place"><header><div><h3><a href="' + esc(placeUrl(place)) + '">' + esc(title) +
+        '</a></h3><small>' + esc(label(place)) + '</small></div><button type="button" class="btn btn-outline" data-remove-place="' +
+        esc(place.id) + '" aria-label="' + esc(t('remove', l) + ' · ' + title) + '">' + esc(t('remove', l)) + '</button></header>' +
+        summary + '<label>' + esc(t('threshold', l)) + '<select data-watch-threshold="' + esc(place.id) + '" aria-label="' +
+        esc(t('threshold', l) + ' · ' + title) + '">' + thresholds.map((value, i) => '<option value="' + value +
+          '"' + (value === place.threshold ? ' selected' : '') + '>' + esc(i >= 2 ? t(labels[i], l) + ' · ' + severityNames[i - 2] : t(labels[i], l)) + '</option>').join('') + '</select></label></article>';
+    }
+
+    function render() {
+      const current = places();
+      const l = lang();
+      document.querySelectorAll('[data-saved-panel]').forEach(node => {
+        const manage = node.hasAttribute('data-manage');
+        const active = node.contains(document.activeElement) && document.activeElement;
+        const controls = Object.keys(active?.dataset || {});
+        const restore = controls.map(name => [name, active.dataset[name]]);
+        const html = '<header><h2>' + esc(t('title', l)) + '</h2>' +
+          (manage ? '' : '<a href="#/settings?notifications=1">' + esc(t('settings', l)) + '</a>') + '</header>' +
+          (current.length ? '<div class="saved-places-grid">' + current.map(place => renderCard(place, manage)).join('') + '</div>' :
+            '<p>' + esc(t('empty', l)) + '</p>') +
+          '<div class="saved-places-actions"><a class="btn btn-outline" href="#/china?choose=1">' + esc(t('china', l)) +
+          '</a><a class="btn btn-outline" href="#/bulletins">' + esc(t('us', l)) +
+          '</a><button type="button" class="btn btn-outline" data-locate-place' +
+          (locationStatus === 'locating' ? ' disabled' : '') + '>' + esc(t('locate', l)) + '</button></div>' +
+          '<p role="status" class="saved-place-status">' + esc(locationStatus ? t(locationStatus, l) : '') + '</p>';
+        if (node.ndPlacesHtml === html) return;
+        node.ndPlacesHtml = html;
+        node.innerHTML = html;
+        restore.some(([name, value]) => {
+          const attr = name.replace(/[A-Z]/g, char => '-' + char.toLowerCase());
+          const control = node.querySelector('[data-' + attr + '="' + CSS.escape(value) + '"]');
+          control?.focus({ preventScroll: true });
+          return Boolean(control);
+        });
+      });
+      document.querySelectorAll('[data-save-place]').forEach(button => {
+        const saved = current.some(place => place.id === button.dataset.savePlace);
+        button.setAttribute('aria-pressed', String(saved));
+        button.textContent = t(saved ? 'saved' : 'save', l);
+      });
+    }
+
+    function locate() {
+      if (!navigator.geolocation) { locationStatus = 'locateError'; render(); return; }
+      locationStatus = 'locating';
+      render();
+      navigator.geolocation.getCurrentPosition(({ coords }) => {
+        locationStatus = '';
+        const position = { id: 'nearby', lat: Math.round(coords.latitude * 100) / 100, lon: Math.round(coords.longitude * 100) / 100 };
+        add(position);
+      }, () => {
+        locationStatus = 'locateError';
+        render();
+      }, { maximumAge: 300000, timeout: 12000 });
+    }
+
+    function chinaReport(city) {
+      return api.fetchAlertsOnly({ province: city.province, city: city.name, adcode: city.adcode }).then(alerts => {
+        if (!alerts) return null;
+        const active = alerts.filter(alert => ['active', 'unknown'].includes(reliability.warningValidity(alert)));
+        return { checkedAt: alerts.fetchedAt || api.getCityFreshness({ city: city.name, adcode: city.adcode }).checkedAt,
+          uncertain: api.getSnapshotInfo().fromCache, rows: active.map(alert => ({
+            id: alert.id, rank: ranks.china[alert.level] || 0, notify: reliability.warningValidity(alert) === 'active',
+            title: i18n.alertTitle(alert.title, alert.type, alert.level, lang()), href: '#/detail?id=' + encodeURIComponent(alert.id)
+          })) };
+      });
+    }
+
+    function usReport(code, result) {
+      if (!result) return null;
+      const now = Date.now();
+      const tooOld = result.published && now - result.checkedAt >= 30 * 60000;
+      return { checkedAt: result.checkedAt, uncertain: tooOld, fallback: result.published, rows: result.allRows.filter(row => row.expires > now && row.states.includes(code)).map(row => ({
+        id: row.incidentId || row.id, rank: ranks.us[row.severity] || 0, notify: true, title: row.event,
+        href: '#/bulletins/all?state=' + code + '&alert=' + encodeURIComponent(row.id)
+      })) };
+    }
+
+    function nearbyReport(place, feeds) {
+      const [seismic, disasters] = feeds;
+      const now = Date.now();
+      const freshQuakes = GdacsStatus.quakeSnapshotFresh(seismic.data, now);
+      const disasterTime = Date.parse(disasters.data?.checkedAt);
+      const freshDisasters = Number.isFinite(disasterTime) && now - disasterTime < 30 * 60000;
+      if (!freshQuakes && !freshDisasters) return null;
+      const near = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) &&
+        distanceKm(place.lat, place.lon, lat, lon) <= radiusKm;
+      const quakes = freshQuakes ? GdacsStatus.recentQuakes(seismic.data, now).filter(quake => near(quake.latitude, quake.longitude)).map(quake => ({
+        id: 'quake:' + quake.id, rank: quake.magnitude >= 7 ? 4 : quake.magnitude >= 5.5 ? 3 : 1, notify: true, source: 'usgs',
+        title: 'M' + quake.magnitude + ' · ' + (quake.place || 'USGS'),
+        href: '#/disasters?mode=live&event=' + encodeURIComponent(quake.id)
+      })) : [];
+      const gdacs = freshDisasters ? (disasters.data.features || []).flatMap(feature => {
+        const p = feature.properties;
+        const [lon, lat] = feature.geometry?.coordinates || [];
+        if (!p || !GdacsStatus.active(p, now) || !GdacsStatus.fresh(p, now) || !near(lat, lon)) return [];
+        return [{
+          id: p.eventtype + ':' + p.eventid, rank: ranks.gdacs[String(p.alertlevel).toLowerCase()] || 0, notify: true, source: 'gdacs',
+          title: p.name || p.description || 'GDACS',
+          href: '#/disasters?mode=live&event=' + encodeURIComponent([p.eventtype, p.eventid, p.episodeid].join(':'))
+        }];
+      }) : [];
+      const checkedAt = Math.min(...[freshQuakes && Date.parse(seismic.data.fetchedAt), freshDisasters && disasterTime].filter(Boolean));
+      return { checkedAt, uncertain: !freshQuakes || !freshDisasters, fallback: !seismic.live || !disasters.live,
+        rows: quakes.concat(gdacs), sources: { usgs: freshQuakes, gdacs: freshDisasters } };
+    }
+
+    async function notify(place, report, revision, baselineOnly) {
+      if (!ctx.enabled() || !place.threshold || root.Notification?.permission !== 'granted' ||
+          !report || (report.uncertain && !report.sources)) return;
+      const update = async () => {
+        if (!ctx.enabled() || revision !== settingsRevision) return;
+        const seen = temporarySeen || read(seenKey, {});
+        const records = seen[place.id] || {};
+        const now = Date.now();
+        const sources = report.sources || { local: true };
+        for (const [source, ready] of Object.entries(sources)) {
+          if (!ready) continue;
+          const previous = records[source];
+          const history = Object.fromEntries(Object.entries(previous || {}).filter(([, entry]) => now - entry.at < 7 * 86400000));
+          const active = new Map();
+          report.rows.forEach(row => {
+            if (row.notify && (row.source || 'local') === source && row.rank > (active.get(row.id)?.rank ?? -1)) active.set(row.id, row);
+          });
+          for (const row of active.values()) {
+            if (!ctx.enabled() || revision !== settingsRevision) return;
+            const old = Object.hasOwn(history, row.id) ? history[row.id] : null;
+            if (previous && !baselineOnly && row.rank >= place.threshold && (!old || row.rank > old.rank)) {
+              try {
+                await deliver(row.title, { body: describe(place) + (old ? ' · ' + t('escalation', lang()) : ''),
+                  tag: 'ndw-' + row.id, data: { href: row.href || placeUrl(place) } });
+              } catch (_) { continue; }
+            }
+            Object.defineProperty(history, row.id, { value: { rank: row.rank, at: now }, enumerable: true, configurable: true });
+          }
+          records[source] = history;
+        }
+        seen[place.id] = records;
+        try { localStorage.setItem(seenKey, JSON.stringify(seen)); temporarySeen = null; }
+        catch (_) { temporarySeen = seen; }
+      };
+      return navigator.locks ? navigator.locks.request(seenKey, update) : update();
+    }
+
+    let pending;
+    function check(baselineId = null) {
+      if (pending) return pending.then(() => settingsRevision === loadedRevision && !baselineId ? undefined : check(baselineId));
+      const current = places();
+      if (!current.length) return Promise.resolve();
+      const revision = settingsRevision;
+      const now = Date.now();
+      const notifyThisCheck = ctx.enabled() && (baselineId === '*' || now - lastNotificationCheck >= ctx.interval() * 60000);
+      if (notifyThisCheck) lastNotificationCheck = now;
+      loadedRevision = revision;
+      const us = current.some(place => place.id.startsWith('us-')) ?
+        root.NDLiveBulletins.loadBulletins('', new AbortController().signal).catch(() => null) : null;
+      const global = current.some(place => place.id === 'nearby') ?
+        Promise.all([root.NDGlobalFeeds.quakes(), root.NDGlobalFeeds.gdacs()]) : null;
+      pending = Promise.allSettled(current.map(async place => {
+        const record = resolve(place.id);
+        const report = place.id === 'nearby' ? nearbyReport(place, await global) :
+          record.type === 'us' ? usReport(record.code, await us) : await chinaReport(record.city).catch(() => null);
+        if (revision !== settingsRevision) return;
+        const last = results.get(place.id);
+        if (report) report.rows.sort((a, b) => b.rank - a.rank || a.title.localeCompare(b.title));
+        results.set(place.id, report || { ...last, rows: last?.rows || [], uncertain: true });
+        const baselineOnly = baselineId === '*' || baselineId === place.id;
+        if (notifyThisCheck || baselineOnly) await notify(place, report, revision, baselineOnly);
+      })).finally(() => { pending = null; render(); });
+      return pending;
+    }
+
+    function resetSeen(id) {
+      const reset = () => {
+        const seen = temporarySeen || read(seenKey, {});
+        if (id) delete seen[id];
+        try { localStorage.setItem(seenKey, JSON.stringify(id ? seen : {})); temporarySeen = null; }
+        catch (_) { temporarySeen = id ? seen : {}; }
+      };
+      return navigator.locks ? navigator.locks.request(seenKey, reset) : Promise.resolve().then(reset);
+    }
+
+    document.addEventListener('click', async event => {
+      const target = event.target.closest('[data-save-place], [data-remove-place], [data-locate-place]');
+      if (!target) return;
+      if (target.hasAttribute('data-locate-place')) { locate(); return; }
+      const toggle = target.dataset.savePlace;
+      if (toggle && !places().some(place => place.id === toggle)) { add({ id: toggle }); return; }
+      const id = target.dataset.removePlace || toggle;
+      if (id) {
+        locationStatus = '';
+        results.delete(id);
+        save(places().filter(place => place.id !== id));
+        await resetSeen(id);
+        render();
+      }
+    });
+    document.addEventListener('change', async event => {
+      const id = event.target.dataset.watchThreshold;
+      const threshold = Number(event.target.value);
+      if (!id || !thresholds.includes(threshold)) return;
+      save(places().map(place => place.id === id ? { ...place, threshold } : place));
+      await resetSeen(id);
+      check(id);
+    });
+    root.addEventListener('storage', event => {
+      if (event.key !== key) return;
+      settingsRevision++;
+      render();
+      check();
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    root.addEventListener('online', () => check());
+    setInterval(() => { if (!document.hidden || ctx.enabled()) check(); }, 180000);
+
+    return { check, render, add, places, panel, markButton, resetSeen };
+  }
+  const api = { start, deliver, distanceKm };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.NDSavedPlaces = api;
+})(typeof window === 'object' ? window : globalThis);
