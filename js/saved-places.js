@@ -257,7 +257,7 @@
       if (!result) return null;
       const now = Date.now();
       const tooOld = result.published && now - result.checkedAt >= 30 * 60000;
-      return { checkedAt: result.checkedAt, uncertain: tooOld || result.retained, fallback: result.published || result.retained, rows: result.allRows.filter(row => row.expires > now && row.states.includes(code)).map(row => ({
+      return { checkedAt: result.checkedAt, uncertain: tooOld || result.retained, fallback: result.published || result.retained, rows: root.NDLiveBulletins.activeRows(result, now).filter(row => row.states.includes(code)).map(row => ({
         id: row.incidentId || row.id, rank: ranks.us[row.severity] || 0, notify: true, title: row.event,
         href: '#/bulletins/all?state=' + code + '&alert=' + encodeURIComponent(row.id)
       })) };

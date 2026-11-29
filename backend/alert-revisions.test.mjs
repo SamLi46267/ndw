@@ -18,3 +18,13 @@ test('GDACS compares the preceding episode of the same incident and labels repor
   assert.deepEqual(revisions.gdacsChanges(latest, index, gdacs.time), ['raised', 'areaChanged', 'periodChanged']);
   assert.deepEqual(revisions.gdacsChanges({ ...latest, eventid: '99' }, index, gdacs.time), []);
 });
+
+test('GDACS uses a newly observed preceding episode and avoids a specific claim across an archive gap', () => {
+  const earlier = { eventtype: 'FL', eventid: '101', episodeid: '2', alertlevel: 'Red' };
+  const previous = { ...earlier, episodeid: '3', alertlevel: 'Green' };
+  const latest = { ...earlier, episodeid: '4' };
+  const archive = new Map([['FL:101', [earlier]]]);
+  assert.deepEqual(revisions.gdacsChanges(latest, archive, gdacs.time), ['revised']);
+  revisions.rememberGdacsLive({ features: [{ properties: previous }, { properties: latest }] });
+  assert.deepEqual(revisions.gdacsChanges(latest, archive, gdacs.time), ['raised']);
+});

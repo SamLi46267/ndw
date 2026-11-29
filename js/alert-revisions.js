@@ -62,46 +62,76 @@
   }
 
   // Index the archive only when a GDACS report is opened.
+  const archiveMaxAge = 3 * 60000;
+  const gdacsLive = new Map();
   let gdacsArchive;
+  let gdacsArchiveAt = 0;
+
+  function gdacsKey(report) {
+    return report.eventtype + ':' + report.eventid;
+  }
+
   function indexGdacs(data) {
     const index = new Map();
     for (const feature of data.features || []) {
       const report = feature?.properties;
       if (!report || !report.eventtype || !report.eventid) continue;
-      const key = report.eventtype + ':' + report.eventid;
+      const key = gdacsKey(report);
       if (!index.has(key)) index.set(key, []);
       index.get(key).push(report);
     }
     return index;
   }
 
+  function refreshGdacsArchive() {
+    gdacsArchiveAt = 0;
+  }
+
   function rememberGdacs(data) {
-    if (!gdacsArchive && Array.isArray(data?.features)) gdacsArchive = Promise.resolve(indexGdacs(data));
+    if (!Array.isArray(data?.features)) return;
+    gdacsArchiveAt = Date.now();
+    gdacsArchive = Promise.resolve(indexGdacs(data));
+  }
+
+  function rememberGdacsLive(data) {
+    for (const [key, reports] of indexGdacs(data)) {
+      const recent = new Map((gdacsLive.get(key) || []).map(report => [Number(report.episodeid), report]));
+      for (const report of reports) {
+        const episode = Number(report.episodeid);
+        if (Number.isInteger(episode) && episode > 0) recent.set(episode, report);
+      }
+      gdacsLive.delete(key);
+      gdacsLive.set(key, Array.from(recent.values()).sort((a, b) => Number(b.episodeid) - Number(a.episodeid)).slice(0, 2));
+    }
+    while (gdacsLive.size > 300) gdacsLive.delete(gdacsLive.keys().next().value);
   }
 
   function gdacsIndex() {
-    if (!gdacsArchive) {
+    if (!gdacsArchive || Date.now() - gdacsArchiveAt >= archiveMaxAge) {
+      const previous = gdacsArchive;
+      gdacsArchiveAt = Date.now();
       gdacsArchive = fetch('public-data/gdacs-disaster-history.json', { cache: 'no-cache', signal: AbortSignal.timeout(12000) })
         .then(response => {
           if (!response.ok) throw Error('GDACS archive unavailable');
           return response.json();
-        }).then(indexGdacs).catch(() => { gdacsArchive = null; return new Map(); });
+        }).then(indexGdacs).catch(() => previous || new Map());
     }
     return gdacsArchive;
   }
 
   function gdacsChanges(report, index, time) {
     const episode = Number(report.episodeid);
-    if (!episode) return [];
-    const earlier = (index.get(report.eventtype + ':' + report.eventid) || []).filter(candidate =>
-      Number(candidate.episodeid) > 0 && Number(candidate.episodeid) < episode);
-    const previous = earlier.reduce((best, candidate) => !best || Number(candidate.episodeid) > Number(best.episodeid) ? candidate : best, null);
+    if (!Number.isInteger(episode) || episode <= 1) return [];
+    const key = gdacsKey(report);
+    const reports = (gdacsLive.get(key) || []).concat(index.get(key) || []);
+    const previous = reports.find(candidate => Number(candidate.episodeid) === episode - 1);
+    if (!previous) return reports.some(candidate => Number(candidate.episodeid) < episode) ? ['revised'] : [];
     const rank = { green: 1, orange: 2, red: 3 };
     const fields = value => ({
       rank: rank[String(value.alertlevel).toLowerCase()], areas: reportedArea(value.country),
       start: time(value.fromdate), end: time(value.todate)
     });
-    return previous ? compare(fields(previous), { ...fields(report), revised: true }, { reportPeriod: true }) : [];
+    return compare(fields(previous), { ...fields(report), revised: true }, { reportPeriod: true });
   }
 
   function showGdacs(target, report, lang) {
@@ -112,7 +142,7 @@
     });
   }
 
-  const api = { text, compare, html, reportedArea, gdacsChanges, rememberGdacs, showGdacs };
+  const api = { text, compare, html, reportedArea, gdacsChanges, rememberGdacs, rememberGdacsLive, refreshGdacsArchive, showGdacs };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NDAlertRevisions = api;
 })(typeof window === 'object' ? window : globalThis);

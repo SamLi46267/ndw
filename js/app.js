@@ -1802,17 +1802,17 @@
    * ================================================================ */
   var countdownTimer = null;
 
-  function startCountdown(end) {
+  function startCountdown(end, checkInstructions) {
     clearInterval(countdownTimer);
-    if (!end) { return; }
     function tick() {
       var el = document.getElementById('countdownBox');
-      if (!el) { clearInterval(countdownTimer); return; }
+      if (!el) return false;
+      var instructionsVisible = checkInstructions();
+      if (!end) return instructionsVisible;
       var ms = end.getTime() - Date.now();
       if (ms <= 0) {
         el.innerHTML = '<b>' + esc(T().countdownEnded) + '</b>';
-        clearInterval(countdownTimer);
-        return;
+        return instructionsVisible;
       }
       var d = Math.floor(ms / 86400000);
       var h = Math.floor(ms % 86400000 / 3600000);
@@ -1820,9 +1820,11 @@
       var ss = Math.floor(ms % 60000 / 1000);
       el.innerHTML = (d ? d + ' ' + T().dayShort + ' ' : '') +
         pad(h) + ':' + pad(mi) + ':' + pad(ss);
+      return true;
     }
-    tick();
-    countdownTimer = setInterval(tick, 1000);
+    if (tick()) countdownTimer = setInterval(function () {
+      if (!tick()) clearInterval(countdownTimer);
+    }, 1000);
   }
 
   /* 影响范围雷达图 */
@@ -1926,7 +1928,11 @@
     var revisions = window.NDAlertRevisions;
     var period = reliability.warningPeriod(alert);
     var instructions = api.officialInstructions(alert.content);
-    var validity = reliability.warningValidity(alert);
+    var outdated = historical || reliability.freshness(alert.checkedAt) === 'outdated';
+    function canShowInstructions() {
+      return !historical && navigator.onLine !== false && reliability.freshness(alert.checkedAt) === 'available' &&
+        ['active', 'upcoming', 'unknown'].includes(reliability.warningValidity(alert));
+    }
 
     var allChips = extractChips(alert.area);
     var focusChips = extractChips(alert.focusArea);
@@ -1942,9 +1948,9 @@
         '<a class="back-link" href="#/china">‹ ' + esc(web('chinaTab')) + '</a>' +
         '<div><span class="level-badge">' + esc(a.levelName) + '</span></div>' +
         '<h1>' + esc(a.title) + '</h1>' +
-        (historical ? helpDisclosure('china-detail-history', a.title, [safetyText('historyNotice')]) : '') +
+        (outdated ? helpDisclosure('china-detail-history', a.title, [safetyText('historyNotice')]) : '') +
         '<div class="detail-meta"><span>' + esc(i18n.disasterName(a.type, l)) + '</span>' +
-        '<span class="dot-sep">•</span><span>' + esc(a.source) + '</span><span class="dot-sep">•</span><span>' + esc(historical ? safetyText('outdated') : a.status) + '</span></div>' +
+        '<span class="dot-sep">•</span><span>' + esc(a.source) + '</span><span class="dot-sep">•</span><span data-warning-validity>' + esc(outdated ? safetyText('outdated') : a.status) + '</span></div>' +
         '<div class="detail-summary">' +
           '<div><span>' + esc(t.affectedArea) + '</span><b>' + esc(a.area) + '</b></div>' +
           '<div><span>' + esc(web('severity')) + '</span><b>' + esc(a.levelName) + '</b></div>' +
@@ -1952,7 +1958,7 @@
           '<div><span>' + revisions.text('expires', l) + '</span><b>' + esc(window.NDCore.formatLocalDate(period.end, l)) + '</b></div>' +
         '</div>' +
         '<div data-warning-changes>' + revisions.html(alert.cancelled ? ['cancelled'] : [], l) + '</div>' +
-        (!historical && ['active', 'upcoming', 'unknown'].includes(validity) && instructions ? '<div class="agency-instructions"><h2>' + revisions.text('instructions', l) +
+        (instructions && canShowInstructions() ? '<div class="agency-instructions"><h2>' + revisions.text('instructions', l) +
           '</h2><p lang="zh-CN">' + esc(instructions) + '</p></div>' : '') +
         (alert.sourceUrl ? '<a class="btn btn-outline official-link" href="' + esc(alert.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(safetyText('originalLink')) + ' ↗</a>' : '') +
         '<p class="home-freshness">' + esc(reliability.checkedAt(alert.checkedAt, l)) + '</p>' +
@@ -2033,7 +2039,16 @@
 
     document.title = l === 'zh' ? (a.type + '预警') : i18n.disasterName(a.type, l);
     explainView();
-    startCountdown(end);
+    var agencyInstructions = viewEl.querySelector('.detail-hero .agency-instructions');
+    startCountdown(end, function () {
+      if (!agencyInstructions?.isConnected) return false;
+      if (canShowInstructions()) return true;
+      agencyInstructions.remove();
+      var state = navigator.onLine === false ? 'unavailable' :
+        reliability.freshness(alert.checkedAt) !== 'available' ? 'outdated' : reliability.warningValidity(alert);
+      viewEl.querySelector('[data-warning-validity]').textContent = safetyText(state);
+      return false;
+    });
   }
 
   function infoRow(label, value) {

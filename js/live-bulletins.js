@@ -104,9 +104,19 @@
   function stamp(value) {
     return typeof value === 'string' && /(?:Z|[+-]\d\d:\d\d)$/i.test(value) ? Date.parse(value) : NaN;
   }
+  function activeRows(feed, now) {
+    const replaced = new Set();
+    for (const replacement of feed.replacements) {
+      if (replacement.at <= now) replacement.references.forEach(id => replaced.add(id));
+    }
+    return Array.from(feed.reports.values()).filter(row =>
+      row.effective <= now && row.expires > now && !replaced.has(row.id)
+    ).sort((a, b) => b.sent - a.sent);
+  }
+
   function readFeed(payload, now, area) {
     if (!payload || payload.type !== 'FeatureCollection' || !Array.isArray(payload.features)) throw Error('Invalid NWS response');
-    const replaced = new Set();
+    const replacements = [];
     const entries = new Map();
     const cancellations = new Map();
     for (const feature of payload.features) {
@@ -116,14 +126,15 @@
       const sent = stamp(p.sent);
       if (!Number.isFinite(sent)) throw Error('Invalid NWS issue time');
       if (sent > now) continue;
-      if ((p.messageType === 'Cancel' || p.messageType === 'Update') && Array.isArray(p.references)) {
-        for (const prior of p.references) if (prior && prior.identifier) replaced.add(prior.identifier);
-      }
       const cancelled = p.messageType === 'Cancel';
-      if (!cancelled && p.messageType !== 'Alert' && p.messageType !== 'Update') continue;
+      const revised = p.messageType === 'Update';
+      if (!cancelled && !revised && p.messageType !== 'Alert') continue;
       const expires = stamp(p.expires);
       const effective = stamp(p.effective);
       if (!cancelled && (!Number.isFinite(expires) || !Number.isFinite(effective))) throw Error('Invalid NWS validity period');
+      const references = Array.isArray(p.references) ? p.references.map(ref => ref?.identifier).filter(id => typeof id === 'string' && id) : [];
+      const at = Number.isFinite(effective) ? Math.max(sent, effective) : sent;
+      if ((cancelled || revised) && references.length) replacements.push({ at, references });
       if (typeof p.id !== 'string' || !p.id || typeof p.event !== 'string' || !p.event ||
           typeof p.areaDesc !== 'string' || !p.areaDesc) {
         if (cancelled || expires <= now || effective > now) continue;
@@ -134,32 +145,35 @@
       const severity = typeof p.severity === 'string' ? p.severity.trim().toLowerCase() : '';
       const vtec = Array.isArray(p.parameters?.VTEC) && p.parameters.VTEC[0];
       const incidentId = typeof vtec === 'string' && /\.[A-Z]{4}\.[A-Z]{2}\.[A-Z]\.[0-9]{4}\./.exec(vtec)?.[0];
-      const references = Array.isArray(p.references) ? p.references.map(ref => ref?.identifier).filter(id => typeof id === 'string') : [];
       const row = { severity: severityLevels.includes(severity) ? severity : '', id: p.id, incidentId: incidentId || p.id,
-        sent, effective, expires, states, zones, references, cancelled, revised: p.messageType === 'Update',
+        sent, effective: cancelled ? at : effective, expires, states, zones, references, cancelled, revised,
         event: p.event, area: p.areaDesc, issuer: p.senderName, headline: p.headline, description: p.description, instruction: p.instruction };
       if (cancelled) cancellations.set(p.id, row);
       else entries.set(p.id, row);
     }
-    const allRows = Array.from(entries.values()).filter(row => row.expires > now && row.effective <= now && !replaced.has(row.id)).sort((a, b) => b.sent - a.sent);
-    const rows = area ? allRows.filter(row => row.states.includes(area)) : allRows;
     const updated = stamp(payload.updated);
-    const result = { updated: updated <= now ? updated : null, rows: rows.slice(0, pageSize), allRows, reports: entries,
+    const result = { updated: updated <= now ? updated : null, reports: entries, replacements,
       cancellations: Array.from(cancellations.values()).filter(row => now - row.sent < maxSnapshotAge) };
+    result.allRows = activeRows(result, now);
+    result.rows = (area ? result.allRows.filter(row => row.states.includes(area)) : result.allRows).slice(0, pageSize);
     return withRevisions(result);
+  }
+
+  function bulletinAreas(area) {
+    return area.split(';').flatMap(revisions.reportedArea);
   }
 
   function withRevisions(result, previous) {
     const fields = row => {
       const index = severityLevels.indexOf(row.severity);
       return { rank: index < 0 ? 0 : severityLevels.length - index, end: row.expires,
-        areas: row.zones.length ? row.zones : revisions.reportedArea(row.area) };
+        areas: row.zones.length ? row.zones : bulletinAreas(row.area) };
     };
     for (const row of result.cancellations) {
       if (row.states.length) continue;
       row.states = [...new Set(row.references.flatMap(id => (result.reports.get(id) || previous?.reports.get(id))?.states || []))];
     }
-    for (const row of result.allRows) {
+    for (const row of result.reports.values()) {
       if (!row.revised) continue;
       const earlier = row.references.map(id => result.reports.get(id) || previous?.reports.get(id))
         .filter(report => report && report.sent <= row.sent)
@@ -171,10 +185,15 @@
       const zoned = earlier.zones.length && row.zones.length;
       const before = fields(earlier), after = fields(row);
       if (!zoned) {
-        before.areas = revisions.reportedArea(earlier.area);
-        after.areas = revisions.reportedArea(row.area);
+        before.areas = bulletinAreas(earlier.area);
+        after.areas = bulletinAreas(row.area);
       }
-      row.changes = revisions.compare(before, { ...after, revised: true }, { expansion: zoned });
+      row.changes = revisions.compare(before, after, { expansion: zoned });
+      if (zoned && !row.changes.some(change => change === 'expanded' || change === 'areaChanged') &&
+          revisions.compare({ areas: bulletinAreas(earlier.area) }, { areas: bulletinAreas(row.area) }).length) {
+        row.changes.push('areaChanged');
+      }
+      if (!row.changes.length) row.changes.push('revised');
     }
     return result;
   }
@@ -231,7 +250,18 @@
       throw error;
     }
     const result = newestBulletins(lastBulletins, received, Date.now());
-    if (!result.retained) lastBulletins = withRevisions(result, lastBulletins);
+    if (!result.retained) {
+      const now = Date.now();
+      const scheduled = new Set(result.replacements.filter(change => change.at > now).flatMap(change => change.references));
+      if (scheduled.size && lastBulletins && now - lastBulletins.checkedAt < maxSnapshotAge) {
+        for (const row of activeRows(lastBulletins, now)) {
+          if (scheduled.has(row.id) && !result.reports.has(row.id)) result.reports.set(row.id, row);
+        }
+        result.allRows = activeRows(result, now);
+        result.rows = result.allRows.slice(0, pageSize);
+      }
+      lastBulletins = withRevisions(result, lastBulletins);
+    }
     return result;
   }
 
@@ -425,7 +455,7 @@
       clearTimeout(expiryTimer);
       const now = Date.now();
       const tooOld = (feed.published || feed.retained) && now - feed.checkedAt >= maxSnapshotAge;
-      const valid = tooOld ? [] : feed.allRows.filter(row => row.expires > now);
+      const valid = tooOld ? [] : activeRows(feed, now);
       const scoped = select.value ? valid.filter(row => row.states.includes(select.value)) : valid;
       currentRows = valid;
       updateSheet();
@@ -435,7 +465,7 @@
         if (selected) visible.splice(pageSize - 1, 1, selected);
       }
       const canceledRows = tooOld ? [] : feed.cancellations.filter(row =>
-        now - row.sent < maxSnapshotAge && (!select.value || row.states.includes(select.value)));
+        row.effective <= now && now - row.sent < maxSnapshotAge && (!select.value || row.states.includes(select.value)));
       const canceledHtml = canceledRows.length ? '<details class="nws-cancellations"><summary>' + revisions.text('cancellations', lang) +
         ' · ' + canceledRows.length + '</summary>' + canceledRows.map(row => rowHtml(row, t, clock, lang)).join('') + '</details>' : '';
       if (cancellations.savedHtml !== canceledHtml) {
@@ -476,6 +506,15 @@
         (feed.updated ? ' / ' + t.updated + ' · ' + clock(feed.updated) : '') +
         (feed.changeObservedAt ? ' / ' + tools.t('observed', lang) + ' · ' + clock(feed.changeObservedAt) : '');
       const nextChanges = valid.map(row => row.expires).concat(canceledRows.map(row => row.sent + maxSnapshotAge));
+      for (const row of feed.reports.values()) {
+        if (row.effective > now && row.effective < row.expires) nextChanges.push(row.effective);
+      }
+      for (const row of feed.cancellations) {
+        if (row.effective > now) nextChanges.push(row.effective);
+      }
+      for (const replacement of feed.replacements) {
+        if (replacement.at > now) nextChanges.push(replacement.at);
+      }
       if (feed.published || feed.retained) {
         if (!delayed) nextChanges.push(feed.checkedAt + 30 * 60000);
         nextChanges.push(feed.checkedAt + maxSnapshotAge);
@@ -593,7 +632,7 @@
     return [labels.severe + ' / ' + labels.extreme, labels.extreme];
   }
 
-  const api = { render, mount, unmount, loadCurrentBulletins, areas, severityLabels };
+  const api = { render, mount, unmount, loadCurrentBulletins, activeRows, areas, severityLabels };
   if (typeof module === 'object' && module.exports) module.exports = { ...api, readFeed, loadBulletins, newestBulletins, stateSummaries, mapHtml, rowHtml, messages };
   else root.NDLiveBulletins = api;
 })(typeof window === 'object' ? window : globalThis);

@@ -81,7 +81,10 @@
     refreshing=true;
     var attemptedAt=Date.now();
     if(refreshButton)refreshButton.setAttribute('aria-disabled','true');
-    if(manual)refreshStatus.textContent=window.NDCore.web('globalChecking');
+    if(manual){
+     window.NDAlertRevisions.refreshGdacsArchive();
+     refreshStatus.textContent=window.NDCore.web('globalChecking');
+    }
     var sources=mode==='live'
      ? await Promise.all([NDGlobalFeeds.quakes(),NDGlobalFeeds.gdacs()])
      : await Promise.all(urls.map(async function(url){
@@ -130,7 +133,7 @@
      return r;
     }).sort(function(a,b){return b.time-a.time;});
     var signature=mode==='live'?JSON.stringify(rows):null;
-    if(signature!==renderedRows){
+    if(manual||signature!==renderedRows){
      renderedRows=signature;
      results();
     }

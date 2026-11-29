@@ -146,3 +146,24 @@ test('NWS compares identified updates and separates explicit cancellations from 
   assert.deepEqual(feed.cancellations.map(row => row.id), ['cancellation']);
   assert.deepEqual(bulletins.readFeed(collection([update]), now).rows[0].changes, ['revised']);
 });
+
+test('a scheduled NWS update supersedes the current warning only when effective', () => {
+  const before = feature('current', { expires: iso(60000) });
+  const update = feature('scheduled', {
+    messageType: 'Update', effective: iso(1000), expires: iso(120000), references: [{ identifier: 'current' }]
+  });
+  const feed = bulletins.readFeed(collection([before, update]), now);
+  assert.deepEqual(feed.allRows.map(row => row.id), ['current']);
+  assert.deepEqual(bulletins.activeRows(feed, now + 999).map(row => row.id), ['current']);
+  assert.deepEqual(bulletins.activeRows(feed, now + 1000).map(row => row.id), ['scheduled']);
+  assert.deepEqual(bulletins.activeRows(feed, now + 120000), []);
+});
+
+test('NWS detects a coverage description change within the same county code', () => {
+  const original = feature('north', { areaDesc: 'Northern part of Example County', geocode: { UGC: ['TXC001'] } });
+  const update = feature('all', {
+    messageType: 'Update', sent: iso(-1000), areaDesc: 'All of Example County', geocode: { UGC: ['TXC001'] },
+    references: [{ identifier: 'north' }]
+  });
+  assert.deepEqual(bulletins.readFeed(collection([original, update]), now).rows[0].changes, ['areaChanged']);
+});

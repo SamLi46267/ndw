@@ -98,6 +98,7 @@
           const changeObservedAt = cached && root.NDAlertTools.compare(records(cached, index), records(received, index)).changed ?
             now : cached?.changeObservedAt;
           cached = { ...received, changeObservedAt };
+          if (index === 1) root.NDAlertRevisions.rememberGdacsLive(cached);
         }
         return { data: cached || null, fetched: Boolean(received), live: Boolean(live) };
       }).finally(() => { pending = null; });

@@ -1174,6 +1174,7 @@
   function refreshData(manual) {
     if (!globalPageVisible() || state.loading || state.mode !== 'live') return;
     if (manual) {
+      window.NDAlertRevisions.refreshGdacsArchive();
       state.checking = true;
       state.refreshMessage = '';
       var status = state.el.querySelector('.global-refresh-status');
