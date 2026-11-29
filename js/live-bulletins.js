@@ -170,6 +170,31 @@
     }
   }
 
+  function newestBulletins(previous, received, now) {
+    if (!previous || now - previous.checkedAt >= maxSnapshotAge) return received;
+    if (!received || received.checkedAt < previous.checkedAt ||
+        (received.checkedAt === previous.checkedAt && received.published && !previous.published)) {
+      return { ...previous, retained: true };
+    }
+    return received;
+  }
+
+  let lastBulletins;
+  async function loadCurrentBulletins(signal) {
+    let received;
+    try {
+      received = await loadBulletins('', signal);
+    } catch (error) {
+      if (signal.aborted) throw error;
+      const retained = newestBulletins(lastBulletins, null, Date.now());
+      if (retained) return retained;
+      throw error;
+    }
+    const result = newestBulletins(lastBulletins, received, Date.now());
+    if (!result.retained) lastBulletins = result;
+    return result;
+  }
+
   function render(lang, listOnly = false) {
     const t = messages[lang] || messages.en;
     const options = Object.entries(areas).map(([key, name]) => '<option value="' + key + '">' + name + ' (' + key + ')</option>').join('');
@@ -310,6 +335,7 @@
       return '<time datetime="' + new Date(ms).toISOString() + '">' + esc(formatter.format(ms)) + '</time>';
     }
     let pending, expiryTimer, feed, attemptedAt, lastHtml, selectedAlert = query.alert;
+    let openSelected = Boolean(selectedAlert);
     let currentRows = [];
     const viewport = map?.parentElement;
     const mapSheet = section.querySelector('.map-alert-sheet');
@@ -378,8 +404,9 @@
         });
         lastHtml = html;
       }
-      const selected = selectedAlert && list.querySelector('[data-id="' + CSS.escape(selectedAlert) + '"]');
+      const selected = openSelected && selectedAlert && list.querySelector('[data-id="' + CSS.escape(selectedAlert) + '"]');
       if (selected) {
+        openSelected = false;
         selected.open = true;
         if (map) list.scrollTop = selected.offsetTop - list.firstElementChild.offsetTop;
       }
@@ -423,15 +450,18 @@
       if (manual) refreshStatus.textContent = tools.t('checking', lang);
       attemptedAt = Date.now();
       try {
-        const result = await loadBulletins('', request.signal);
+        const result = await loadCurrentBulletins(request.signal);
         if (pending !== request) return;
         const previous = feed;
         const changeObservedAt = previous && tools.compare(versions(previous), versions(result)).changed ? Date.now() : previous?.changeObservedAt;
         feed = { ...result, changeObservedAt };
         updateRows();
-        if (!manual && previous?.retained && !result.published) refreshStatus.textContent = '';
-        if (manual) refreshStatus.textContent = [result.published ? tools.t('fallback', lang) : '',
-          tools.feedback(lang, versions(previous), versions(result)),
+        const fallback = result.published || result.retained;
+        if (!manual && (fallback || previous?.retained || previous?.published)) {
+          refreshStatus.textContent = fallback ? tools.t('fallback', lang) : '';
+        }
+        if (manual) refreshStatus.textContent = [fallback ? tools.t('fallback', lang) : '',
+          result.retained ? '' : tools.feedback(lang, versions(previous), versions(result)),
           tools.t('attempt', lang) + ' · ' + formatter.format(attemptedAt)].filter(Boolean).join(' · ');
       } catch (error) {
         if (pending !== request) return;
@@ -462,6 +492,7 @@
       if (!path) return;
       select.value = select.value === path.dataset.state ? '' : path.dataset.state;
       selectedAlert = '';
+      openSelected = false;
       changeArea();
     }
     function selectMapAlert(event) {
@@ -469,6 +500,7 @@
       if (!row) return;
       select.value = row.dataset.nwsArea;
       selectedAlert = row.dataset.mapRow;
+      openSelected = true;
       changeArea();
       tools.centerInScroll(map.querySelector('.bulletin-state[data-state="' + select.value + '"]'), viewport);
     }
@@ -477,7 +509,7 @@
         load();
       }
     }
-    const selectArea = () => { selectedAlert = ''; changeArea(); };
+    const selectArea = () => { selectedAlert = ''; openSelected = false; changeArea(); };
     select.addEventListener('change', selectArea);
     map?.addEventListener('click', selectState);
     const refresh = () => load(true);
@@ -503,7 +535,7 @@
     return [labels.severe + ' / ' + labels.extreme, labels.extreme];
   }
 
-  const api = { render, mount, unmount, loadBulletins, areas, severityLabels };
-  if (typeof module === 'object' && module.exports) module.exports = { ...api, readFeed, loadBulletins, stateSummaries, mapHtml, rowHtml, messages };
+  const api = { render, mount, unmount, loadCurrentBulletins, areas, severityLabels };
+  if (typeof module === 'object' && module.exports) module.exports = { ...api, readFeed, loadBulletins, newestBulletins, stateSummaries, mapHtml, rowHtml, messages };
   else root.NDLiveBulletins = api;
 })(typeof window === 'object' ? window : globalThis);

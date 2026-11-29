@@ -104,6 +104,18 @@ test('the map keeps the highest reported severity and total count for each state
   });
 });
 
+test('NWS fallback retains newer bulletins and allows a newer collection to replace them', () => {
+  const live = { checkedAt: now, published: false, allRows: [{ id: 'new', severity: 'extreme' }] };
+  const older = { checkedAt: now - 60000, published: true, allRows: [{ id: 'old', severity: 'severe' }] };
+  const newer = { checkedAt: now + 60000, published: true, allRows: [] };
+  assert.deepEqual(bulletins.newestBulletins(live, older, now), { ...live, retained: true });
+  assert.deepEqual(bulletins.newestBulletins(live, null, now), { ...live, retained: true });
+  assert.deepEqual(bulletins.newestBulletins(live, { ...older, checkedAt: now }, now), { ...live, retained: true });
+  assert.equal(bulletins.newestBulletins(live, newer, now + 60000), newer);
+  assert.equal(bulletins.newestBulletins(live, newer, now + 6 * 3600000), newer);
+  assert.equal(bulletins.newestBulletins(live, null, now + 6 * 3600000), null);
+});
+
 test('collector validates all pages, preserves regional codes and accepts only NWS pagination', async () => {
   const { collectNws } = await import('./collect-nws.mjs');
   const page1 = collection([feature('tx')]);

@@ -257,7 +257,7 @@
       if (!result) return null;
       const now = Date.now();
       const tooOld = result.published && now - result.checkedAt >= 30 * 60000;
-      return { checkedAt: result.checkedAt, uncertain: tooOld, fallback: result.published, rows: result.allRows.filter(row => row.expires > now && row.states.includes(code)).map(row => ({
+      return { checkedAt: result.checkedAt, uncertain: tooOld || result.retained, fallback: result.published || result.retained, rows: result.allRows.filter(row => row.expires > now && row.states.includes(code)).map(row => ({
         id: row.incidentId || row.id, rank: ranks.us[row.severity] || 0, notify: true, title: row.event,
         href: '#/bulletins/all?state=' + code + '&alert=' + encodeURIComponent(row.id)
       })) };
@@ -299,6 +299,9 @@
         if (!ctx.enabled() || revision !== settingsRevision) return;
         const seen = temporarySeen || read(seenKey, {});
         const records = seen[place.id] || {};
+        const isNws = place.id.startsWith('us-');
+        // A separate tab or a reload may only have access to an older snapshot.
+        if (isNws && report.checkedAt < records.nwsCheckedAt) return;
         const now = Date.now();
         const sources = report.sources || { local: true };
         for (const [source, ready] of Object.entries(sources)) {
@@ -322,6 +325,7 @@
           }
           records[source] = history;
         }
+        if (isNws) records.nwsCheckedAt = report.checkedAt;
         seen[place.id] = records;
         try { localStorage.setItem(seenKey, JSON.stringify(seen)); temporarySeen = null; }
         catch (_) { temporarySeen = seen; }
@@ -340,7 +344,7 @@
       if (notifyThisCheck) lastNotificationCheck = now;
       loadedRevision = revision;
       const us = current.some(place => place.id.startsWith('us-')) ?
-        root.NDLiveBulletins.loadBulletins('', new AbortController().signal).catch(() => null) : null;
+        root.NDLiveBulletins.loadCurrentBulletins(new AbortController().signal).catch(() => null) : null;
       const global = current.some(place => place.id === 'nearby') ?
         Promise.all([root.NDGlobalFeeds.quakes(), root.NDGlobalFeeds.gdacs()]) : null;
       pending = Promise.allSettled(current.map(async place => {
