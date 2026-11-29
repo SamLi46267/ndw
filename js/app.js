@@ -663,7 +663,16 @@
       homeState.adcode = matched ? matched.cityAdcode : '';
       homeState.district = '';
     }
+    migrateSavedNotifications(homeState.adcode);
     loadHomeData();
+  }
+
+  function migrateSavedNotifications(adcode) {
+    if (!adcode || wx.getStorageSync('saved_notif_migrated')) return;
+    if (wx.getStorageSync('notif_enabled') === '1' && !savedPlaces.places().length) {
+      savedPlaces.add({ id: 'cn-' + adcode });
+    }
+    wx.setStorageSync('saved_notif_migrated', '1');
   }
 
   function applyRegion(r) {
@@ -1463,7 +1472,7 @@
 
     html += '</div>';
     var warningsFocused = document.activeElement.id === 'localHeading';
-    var focusedRefresh = viewEl.contains(document.activeElement) && document.activeElement.closest('[data-action="refresh"], [data-action="refresh-map"]');
+    var focusedRefresh = document.activeElement.closest('#view [data-action="refresh"], #view [data-action="refresh-map"]');
     var refreshParent = focusedRefresh?.closest('.hero, .national-panel, .local-panel');
     var previousSheet = viewEl.querySelector('.national-panel .map-alert-sheet');
     var focusedMapRow = previousSheet?.contains(document.activeElement) && document.activeElement.dataset.mapRow;
@@ -3038,10 +3047,6 @@
   window.addEventListener('hashchange', route);
   if (!location.hash) { location.hash = '#/home'; }
   route();
-  if (wx.getStorageSync('notif_enabled') === '1' && !savedPlaces.places().length &&
-      !wx.getStorageSync('saved_notif_migrated') && currentRegion().adcode) {
-    savedPlaces.add({ id: 'cn-' + currentRegion().adcode });
-  }
-  wx.setStorageSync('saved_notif_migrated', '1');
+  migrateSavedNotifications(homeState.adcode || wx.getStorageSync(REGION_KEY)?.adcode);
   savedPlaces.check();
 })();
