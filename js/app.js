@@ -927,15 +927,7 @@
   };
   function dbLabel(key) { return dbLabels[key][lang()] || dbLabels[key].en; }
   function dbFormat(value, dateOnly) {
-    var ms = typeof value === 'number' ? value : GdacsStatus.time(value);
-    if (!Number.isFinite(ms)) return '—';
-    var options = { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'UTC' };
-    if (!dateOnly) {
-      options.hour = '2-digit';
-      options.minute = '2-digit';
-      options.timeZoneName = 'short';
-    }
-    return new Intl.DateTimeFormat(lang(), options).format(ms);
+    return window.NDCore.formatLocalDate(value, lang(), dateOnly);
   }
   function dbDepth(depth) {
     return Number.isFinite(depth) ? depth.toFixed(1) + ' km' : '—';
@@ -1156,7 +1148,7 @@
         dbField(dbLabel('observed'), dbFormat(record.lastSeen)) +
         dbField(web('sourceLabel'), i18n.orgName(warning.Source, lang())) + '</div>' +
         (warning.Area || []).map(function (area) {
-          return '<h3>' + esc(i18n.placeName(area.Name, lang()) || '—') + '</h3><p>' + esc(dbFormat(area.StartTime)) + ' → ' + esc(dbFormat(area.EndTime)) + '</p><p>' + esc(area.Text || area.Summary || '') + '</p>';
+          return '<h3>' + esc(i18n.placeName(area.Name, lang()) || '—') + '</h3><p>' + esc(dbFormat(reliability.warningTime(area.StartTime))) + ' → ' + esc(dbFormat(reliability.warningTime(area.EndTime))) + '</p><p>' + esc(area.Text || area.Summary || '') + '</p>';
         }).join('');
     } else if (kind === 'earthquake') {
       var r = (dbState.eqRows || [])[idx];

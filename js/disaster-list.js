@@ -5,7 +5,7 @@
  var hazardTypes=['EQ','WF','FL','TC','DR','VO','TS'];
  function t(zh,en){return window.NDLocale.phrase(zh,en,language);}
  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
- function date(value){if(!value)return '—';var ms=typeof value==='number'?value:GdacsStatus.time(value);return isFinite(ms)?new Date(ms).toLocaleString(language==='zh'?'zh-CN':language,{timeZone:'UTC',timeZoneName:'short'}):'—';}
+ function date(value){return window.NDCore.formatLocalDate(value,language);}
  function typeName(k){return {EQ:t('地震','Earthquake'),WF:t('山火','Wildfire'),FL:t('洪水','Flood'),TC:t('热带气旋','Tropical cyclone'),DR:t('干旱','Drought'),VO:t('火山','Volcano'),TS:t('海啸','Tsunami')}[k]||k;}
  function sourceLink(raw){var url=GdacsStatus.reportUrl(raw);return url?'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+t('官方报告','Official report')+' ↗</a>':'';}
  function normalise(data,index){

@@ -33,6 +33,21 @@
     }
   }
 
+  function formatLocalDate(value, language, dateOnly) {
+    var time = typeof value === 'number' ? value : window.GdacsStatus.time(value);
+    if (!value || !Number.isFinite(time) || !Number.isFinite(new Date(time).getTime())) return '—';
+    var options = { year: 'numeric', month: '2-digit', day: '2-digit' };
+    if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      // A source calendar date has no time of day to convert.
+      options.timeZone = 'UTC';
+    } else if (!dateOnly) {
+      options.hour = '2-digit';
+      options.minute = '2-digit';
+      options.timeZoneName = 'short';
+    }
+    return new Intl.DateTimeFormat(language === 'zh' ? 'zh-CN' : language, options).format(time);
+  }
+
   /* ---------- 网页版特有文案（5 语言） ---------- */
   var WEB = {
     expandMap: {
@@ -239,6 +254,7 @@
     lang: lang,
     T: T,
     formatNow: formatNow,
+    formatLocalDate: formatLocalDate,
     WEB: WEB,
     web: web
   };

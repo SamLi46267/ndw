@@ -42,14 +42,8 @@
       return r.json();
     });
   }
-  function fmt(ms, dateOnly) {
-    if (!ms) { return '—'; }
-    try {
-      var opt = dateOnly
-        ? { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }
-        : { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' };
-      return new Intl.DateTimeFormat(lang() === 'zh' ? 'zh-CN' : lang(), opt).format(new Date(ms));
-    } catch (e) { return '—'; }
+  function fmt(value, dateOnly) {
+    return window.NDCore.formatLocalDate(value, lang(), dateOnly);
   }
   function proj(lon, lat) { return { x: (lon + 180) / 360 * W, y: (90 - lat) / 180 * H }; }
   function ringPath(ring) {
@@ -419,7 +413,7 @@
         '<div class="global-layers"><span class="gfl">' + esc(web('layers')) + '</span>' + layers + '</div>' +
       '</div></details>' +
       '<div class="global-meta"><span>' + esc(web('sourceLabel')) + ': ' + esc(source) + '</span><span>' + esc(isLive ? window.NDLocale.phrase('上次采集','Last checked',lang()) : web('dataTime')) + ': ' + esc(fmt(dataTime)) + '</span>' +
-        '<span>GDACS · ' + esc(window.NDLocale.phrase('上次采集','Last checked',lang())) + ': ' + esc(fmt(gdacsParse(cache.gdacsRaw && (cache.gdacsRaw.checkedAt || cache.gdacsRaw.generatedAt)))) + '</span>' +
+        '<span>GDACS · ' + esc(window.NDLocale.phrase('上次采集','Last checked',lang())) + ': ' + esc(fmt(cache.gdacsRaw && (cache.gdacsRaw.checkedAt || cache.gdacsRaw.generatedAt))) + '</span>' +
         (state.layers.gdacs && state.gdacsType !== 'EQ' ? '<span>' + esc(hazardTypeLabel(state.gdacsType)) + ' · GDACS ' + (gdacsAvailable ? gdacs.length : '—') + '</span>' : '') +
         (isLive ? '' : '<span>' + esc(web('historyRange')) + ': ' + esc(fmt(data.range && data.range[0], true)) + ' → ' + esc(fmt(data.range && data.range[1], true)) + '</span>') +
         '</div>';
@@ -861,8 +855,8 @@
         '<div><span>' + esc(web('countryLabel')) + '</span><b>' + esc(g.country || '—') + '</b></div>' +
       '</div>' +
       '<div class="grows">' +
-        '<div><span>' + esc(window.NDLocale.phrase('报告时间范围','Reported period',lang())) + '</span><b>' + esc(fmt(gdacsParse(g.from))) + ' → ' + esc(fmt(gdacsParse(g.to))) + '</b></div>' +
-        '<div><span>' + esc(web('gdacsUpdated')) + '</span><b>' + esc(fmt(gdacsParse(g.modified))) + '</b></div>' +
+        '<div><span>' + esc(window.NDLocale.phrase('报告时间范围','Reported period',lang())) + '</span><b>' + esc(fmt(g.from)) + ' → ' + esc(fmt(g.to)) + '</b></div>' +
+        '<div><span>' + esc(web('gdacsUpdated')) + '</span><b>' + esc(fmt(g.modified)) + '</b></div>' +
         '<div><span>' + esc(web('sourceLabel')) + '</span><b>' + esc(g.source) + '</b></div>' +
         (g.severity ? '<div><span>' + esc(window.NDLocale.text('Severity',lang())) + '</span><b>' + esc(g.severity) + '</b></div>' : '') +
       '</div>' +
