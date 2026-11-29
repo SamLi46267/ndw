@@ -383,6 +383,60 @@ function extractPublisher(text) {
   return m ? m[1] : '';
 }
 
+function officialInstructions(content) {
+  const text = String(content || '');
+  const heading = /防[御范]指南[：:\s]*/.exec(text);
+  return heading ? text.slice(heading.index + heading[0].length).trim() : '';
+}
+
+function reportedWarningAreas(area) {
+  const values = Array.isArray(area) ? area : [area];
+  return values.flatMap(value => {
+    const name = typeof value === 'string' ? value : value && (value.Name || value.name);
+    return typeof name === 'string' ? name.split(/[、；;]+/).map(part => part.trim()).filter(Boolean) : [];
+  });
+}
+
+function warningRevision(alert) {
+  const reliability = window.__modules.reliability;
+  const level = reliability.alertLevels.indexOf(alert.level);
+  return {
+    rank: level < 0 ? 0 : reliability.alertLevels.length - level,
+    areas: alert.reportedAreas,
+    end: reliability.warningPeriod(alert).end,
+    cancelled: alert.cancelled
+  };
+}
+
+let warningHistory;
+async function loadWarningChanges(alert) {
+  const revisions = window.NDAlertRevisions;
+  const current = warningRevision(alert);
+  if (current.cancelled) return ['cancelled'];
+  if (!alert.providerId || !alert.cityName || !Number.isFinite(alert.checkedAt)) return [];
+  const locationKey = cities.getLocationKey(alert.cityName);
+  if (!locationKey) return [];
+  if (!warningHistory) {
+    warningHistory = fetch('public-data/china-warning-history.json', { cache: 'no-cache', signal: AbortSignal.timeout(12000) })
+      .then(response => {
+        if (!response.ok) throw Error('Warning archive unavailable');
+        return response.json();
+      }).then(data => data.records || []).catch(() => { warningHistory = null; return []; });
+  }
+  const earlier = (await warningHistory).filter(record => {
+    const id = record.alert?.AlertID ?? record.alert?.alertId ?? record.alert?.id;
+    return record.route === '/alerts/v1/' + locationKey + '.json' && String(id) === alert.providerId &&
+      Number.isFinite(record.lastSeen) && record.lastSeen < alert.checkedAt;
+  }).sort((a, b) => b.lastSeen - a.lastSeen);
+  for (const record of earlier) {
+    const previous = normalizeAlert(record.alert, { city: alert.cityName, lang: 'zh' });
+    const changes = revisions.compare(warningRevision(previous), current, { expansion: true });
+    if (changes.length || previous.cancelled) return changes;
+    if (previous.content !== alert.content || previous.title !== alert.title) return ['revised'];
+  }
+  return [];
+}
+
 function normalizeAlert(item, opts) {
   if (!item) {
     return null;
@@ -413,6 +467,8 @@ function normalizeAlert(item, opts) {
   const publisher = extractPublisher(content) || pickSource(item);
   return {
     id: 'wc_' + String(rawId),
+    providerId: String(item.AlertID ?? item.alertId ?? item.id ?? ''),
+    reportedAreas: reportedWarningAreas(areaRaw),
     cityName: (opts && opts.city) || '',
     type: type,
     level: level,
@@ -858,6 +914,8 @@ function getCacheInfo() {
 }
 
 module.exports = {
+  officialInstructions: officialInstructions,
+  loadWarningChanges: loadWarningChanges,
   getLastKnownCityWarnings: lastKnownCityWarnings,
   getLastKnownCityStatus: lastKnownCityStatus,
   getCityFreshness: cityFreshness,

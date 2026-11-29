@@ -1,0 +1,118 @@
+/* Compare only identifiable reports. Missing fields carry no evidence of change. */
+(function (root) {
+  'use strict';
+
+  const labels = {
+    changes: ['预警更新', 'What changed', 'Qué cambió', 'Ce qui a changé', 'Che cosa è cambiato'],
+    raised: ['级别升高', 'Severity increased', 'Aumentó la gravedad', 'Gravité accrue', 'Gravità aumentata'],
+    lowered: ['级别降低', 'Severity decreased', 'Disminuyó la gravedad', 'Gravité réduite', 'Gravità diminuita'],
+    expanded: ['范围扩大', 'Area expanded', 'Se amplió el área', 'Zone élargie', 'Area estesa'],
+    areaChanged: ['范围变更', 'Area changed', 'Cambió el área', 'Zone modifiée', 'Area modificata'],
+    extended: ['有效期延长', 'Expiry extended', 'Se amplió la vigencia', 'Validité prolongée', 'Scadenza posticipata'],
+    shortened: ['有效期缩短', 'Expiry shortened', 'Se acortó la vigencia', 'Validité raccourcie', 'Scadenza anticipata'],
+    periodChanged: ['报告时段变更', 'Reported period changed', 'Cambió el período informado', 'Période signalée modifiée', 'Periodo segnalato modificato'],
+    cancelled: ['已取消', 'Canceled', 'Cancelado', 'Annulé', 'Annullato'],
+    cancellations: ['近期取消的预警', 'Recent cancellations', 'Cancelaciones recientes', 'Annulations récentes', 'Annullamenti recenti'],
+    revised: ['发布方已更新', 'Updated by issuer', 'Actualizado por el emisor', 'Mis à jour par l’émetteur', 'Aggiornato dall’ente'],
+    instructions: ['发布方指引', 'Instructions from the issuing agency', 'Indicaciones del organismo emisor', 'Consignes de l’organisme émetteur', 'Istruzioni dell’ente emittente'],
+    guidance: ['一般防护建议', 'General safety guidance', 'Consejos generales de seguridad', 'Conseils généraux de sécurité', 'Consigli generali di sicurezza'],
+    starts: ['生效时间', 'Effective from', 'Vigente desde', 'En vigueur à partir de', 'In vigore da'],
+    expires: ['失效时间', 'Expires', 'Vence', 'Expire', 'Scade'],
+    area: ['影响区域', 'Affected area', 'Zona afectada', 'Zone touchée', 'Area interessata']
+  };
+  const languages = ['zh', 'en', 'es', 'fr', 'it'];
+
+  function text(key, lang) {
+    return labels[key][Math.max(0, languages.indexOf(lang))];
+  }
+
+  function compare(previous, current, options = {}) {
+    if (current.cancelled) return ['cancelled'];
+    if (!previous || previous.cancelled) return current.revised ? ['revised'] : [];
+    const changes = [];
+    if (previous.rank > 0 && current.rank > 0 && previous.rank !== current.rank) {
+      changes.push(current.rank > previous.rank ? 'raised' : 'lowered');
+    }
+    if (previous.areas?.length && current.areas?.length) {
+      const before = new Set(previous.areas), after = new Set(current.areas);
+      if (before.size !== after.size || [...before].some(area => !after.has(area))) {
+        changes.push(options.expansion && after.size > before.size && [...before].every(area => after.has(area)) ?
+          'expanded' : 'areaChanged');
+      }
+    }
+    const endChanged = Number.isFinite(previous.end) && Number.isFinite(current.end) && previous.end !== current.end;
+    if (options.reportPeriod) {
+      const startChanged = Number.isFinite(previous.start) && Number.isFinite(current.start) && previous.start !== current.start;
+      if (startChanged || endChanged) changes.push('periodChanged');
+    } else if (endChanged) {
+      changes.push(current.end > previous.end ? 'extended' : 'shortened');
+    }
+    return changes.length || !current.revised ? changes : ['revised'];
+  }
+
+  function html(changes, lang) {
+    if (!changes?.length) return '';
+    return '<div class="alert-changes"><strong>' + text('changes', lang) + '</strong><ul>' +
+      changes.map(change => '<li data-alert-change="' + change + '">' + text(change, lang) + '</li>').join('') + '</ul></div>';
+  }
+
+  function reportedArea(value) {
+    const area = typeof value === 'string' && value.trim().replace(/\s+/g, ' ').toLowerCase();
+    return area ? [area] : [];
+  }
+
+  // Index the archive only when a GDACS report is opened.
+  let gdacsArchive;
+  function indexGdacs(data) {
+    const index = new Map();
+    for (const feature of data.features || []) {
+      const report = feature?.properties;
+      if (!report || !report.eventtype || !report.eventid) continue;
+      const key = report.eventtype + ':' + report.eventid;
+      if (!index.has(key)) index.set(key, []);
+      index.get(key).push(report);
+    }
+    return index;
+  }
+
+  function rememberGdacs(data) {
+    if (!gdacsArchive && Array.isArray(data?.features)) gdacsArchive = Promise.resolve(indexGdacs(data));
+  }
+
+  function gdacsIndex() {
+    if (!gdacsArchive) {
+      gdacsArchive = fetch('public-data/gdacs-disaster-history.json', { cache: 'no-cache', signal: AbortSignal.timeout(12000) })
+        .then(response => {
+          if (!response.ok) throw Error('GDACS archive unavailable');
+          return response.json();
+        }).then(indexGdacs).catch(() => { gdacsArchive = null; return new Map(); });
+    }
+    return gdacsArchive;
+  }
+
+  function gdacsChanges(report, index, time) {
+    const episode = Number(report.episodeid);
+    if (!episode) return [];
+    const earlier = (index.get(report.eventtype + ':' + report.eventid) || []).filter(candidate =>
+      Number(candidate.episodeid) > 0 && Number(candidate.episodeid) < episode);
+    const previous = earlier.reduce((best, candidate) => !best || Number(candidate.episodeid) > Number(best.episodeid) ? candidate : best, null);
+    const rank = { green: 1, orange: 2, red: 3 };
+    const fields = value => ({
+      rank: rank[String(value.alertlevel).toLowerCase()], areas: reportedArea(value.country),
+      start: time(value.fromdate), end: time(value.todate)
+    });
+    return previous ? compare(fields(previous), { ...fields(report), revised: true }, { reportPeriod: true }) : [];
+  }
+
+  function showGdacs(target, report, lang) {
+    if (!target || target.dataset.revisionsLoaded) return;
+    target.dataset.revisionsLoaded = 'true';
+    gdacsIndex().then(index => {
+      if (target.isConnected) target.innerHTML = html(gdacsChanges(report, index, root.GdacsStatus.time), lang);
+    });
+  }
+
+  const api = { text, compare, html, reportedArea, gdacsChanges, rememberGdacs, showGdacs };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.NDAlertRevisions = api;
+})(typeof window === 'object' ? window : globalThis);

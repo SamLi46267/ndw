@@ -1923,6 +1923,10 @@
       return;
     }
     var a = localizeAlert(alert);
+    var revisions = window.NDAlertRevisions;
+    var period = reliability.warningPeriod(alert);
+    var instructions = api.officialInstructions(alert.content);
+    var validity = reliability.warningValidity(alert);
 
     var allChips = extractChips(alert.area);
     var focusChips = extractChips(alert.focusArea);
@@ -1942,20 +1946,22 @@
         '<div class="detail-meta"><span>' + esc(i18n.disasterName(a.type, l)) + '</span>' +
         '<span class="dot-sep">•</span><span>' + esc(a.source) + '</span><span class="dot-sep">•</span><span>' + esc(historical ? safetyText('outdated') : a.status) + '</span></div>' +
         '<div class="detail-summary">' +
-          '<div><span>' + esc(web('disasterType')) + '</span><b>' + esc(i18n.disasterName(a.type, l)) + '</b></div>' +
-          '<div><span>' + esc(web('severity')) + '</span><b>' + esc(a.levelName) + '</b></div>' +
           '<div><span>' + esc(t.affectedArea) + '</span><b>' + esc(a.area) + '</b></div>' +
-          '<div><span>' + esc(t.issueTime) + '</span><b>' + esc(a.time || '—') + '</b></div>' +
-          '<div><span>' + esc(t.validPeriod) + '</span><b>' + esc(a.duration || '—') + '</b></div>' +
-          '<div><span>' + esc(t.issueBy) + '</span><b>' + esc(a.source) + '</b></div>' +
+          '<div><span>' + esc(web('severity')) + '</span><b>' + esc(a.levelName) + '</b></div>' +
+          '<div><span>' + revisions.text('starts', l) + '</span><b>' + esc(window.NDCore.formatLocalDate(period.start, l)) + '</b></div>' +
+          '<div><span>' + revisions.text('expires', l) + '</span><b>' + esc(window.NDCore.formatLocalDate(period.end, l)) + '</b></div>' +
         '</div>' +
-        '<div class="detail-overview info-rows">' + infoRow(t.affectedArea, a.area) + infoRow(t.issueTime, a.time) +
-          infoRow(safetyText('checked'), alert.checkedAt ? new Date(alert.checkedAt).toLocaleString(l, {dateStyle:'medium', timeStyle:'long'}) : '—') + '</div>' +
+        '<div data-warning-changes>' + revisions.html(alert.cancelled ? ['cancelled'] : [], l) + '</div>' +
+        (!historical && ['active', 'upcoming', 'unknown'].includes(validity) && instructions ? '<div class="agency-instructions"><h2>' + revisions.text('instructions', l) +
+          '</h2><p lang="zh-CN">' + esc(instructions) + '</p></div>' : '') +
+        (alert.sourceUrl ? '<a class="btn btn-outline official-link" href="' + esc(alert.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(safetyText('originalLink')) + ' ↗</a>' : '') +
+        '<p class="home-freshness">' + esc(reliability.checkedAt(alert.checkedAt, l)) + '</p>' +
       '</div></section>';
 
     html += '<section class="section"><div class="container detail-grid">' +
       '<div class="detail-main">' +
-        (a.defense && a.defense.length ? '<div class="dcard priority-actions"><h2 class="dcard-title">' + esc(t.defensePoints) + '</h2><ul class="defense-list">' + a.defense.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul></div>' : '') +
+        '<div class="dcard priority-actions"><h2 class="dcard-title">' + revisions.text('guidance', l) + '</h2><ul class="defense-list">' +
+          i18n.defenseByType(alert.type, l).map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul></div>' +
 
         /* 正文 */
         '<div class="dcard"><div class="dcard-title"><span class="title-bar"></span>' + esc(safetyText('noticeSummary')) + '</div>' +
@@ -1964,7 +1970,6 @@
           '<div class="source-line"><span>' + esc(t.affectedArea) + '：</span><span class="source-tag">' + esc(a.area) + '</span></div>' +
           (a.focusArea ? '<div class="source-line"><span>' + esc(t.focusArea) + '：</span><span class="source-tag">' + esc(a.focusArea) + '</span></div>' : '') +
           '<details class="official-notice"><summary>' + esc(safetyText('original')) + '</summary><div lang="zh-CN"><h3>' + esc(alert.title) + '</h3><p class="alert-body">' + esc(alert.content) + '</p></div></details>' +
-          (alert.sourceUrl ? '<a class="btn btn-outline official-link" href="' + esc(alert.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(safetyText('originalLink')) + ' ↗</a>' : '') +
         '</div>';
 
     /* 影响范围图 */
@@ -2021,6 +2026,11 @@
     '</div></aside></div></section>';
 
     viewEl.innerHTML = html;
+    var changes = viewEl.querySelector('[data-warning-changes]');
+    api.loadWarningChanges(alert).then(function (items) {
+      if (changes.isConnected) changes.innerHTML = revisions.html(items, l);
+    }).catch(function () {});
+
     document.title = l === 'zh' ? (a.type + '预警') : i18n.disasterName(a.type, l);
     explainView();
     startCountdown(end);

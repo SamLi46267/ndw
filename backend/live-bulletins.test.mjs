@@ -130,3 +130,19 @@ test('collector validates all pages, preserves regional codes and accepts only N
   page1.pagination.next = 'https://example.org/alerts/active';
   await assert.rejects(collectNws(async () => Response.json(page1), () => now), /pagination/);
 });
+
+test('NWS compares identified updates and separates explicit cancellations from active alerts', () => {
+  const before = feature('previous', { severity: 'Moderate', geocode: { UGC: ['TXC001'] } });
+  const update = feature('updated', {
+    messageType: 'Update', sent: iso(-1000), expires: iso(7200000), severity: 'Severe',
+    geocode: { UGC: ['TXC001', 'TXC003'] }, references: [{ identifier: 'previous' }]
+  });
+  const canceled = feature('cancellation', {
+    messageType: 'Cancel', sent: iso(-1000), references: [{ identifier: 'closed' }]
+  });
+  const feed = bulletins.readFeed(collection([before, update, feature('closed'), canceled]), now);
+  assert.deepEqual(feed.allRows.map(row => row.id), ['updated']);
+  assert.deepEqual(feed.allRows[0].changes, ['raised', 'expanded', 'extended']);
+  assert.deepEqual(feed.cancellations.map(row => row.id), ['cancellation']);
+  assert.deepEqual(bulletins.readFeed(collection([update]), now).rows[0].changes, ['revised']);
+});

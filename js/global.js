@@ -837,10 +837,10 @@
         '<div><span>' + esc(label('significance')) + '</span><b>' + esc(q.significance == null ? '—' : q.significance) + '</b></div>' +
         '<div><span>PAGER</span><b>' + (alertBadge || '—') + '</b></div>' +
       '</div>' +
-      '<div class="gactions"><b>' + esc(web('recommended')) + '</b><ul>' + actions.map(function (a) { return '<li>' + esc(window.NDLocale.text(a,lang())) + '</li>'; }).join('') + '</ul></div>' +
+      (q.url ? '<a class="btn btn-outline" href="' + esc(q.url) + '" target="_blank" rel="noopener noreferrer">' + esc(window.NDLocale.phrase('官方报告','Official report',lang())) + ' ↗</a>' : '') +
+      '<div class="gactions"><b>' + window.NDAlertRevisions.text('guidance', lang()) + '</b><ul>' + actions.map(function (a) { return '<li>' + esc(window.NDLocale.text(a,lang())) + '</li>'; }).join('') + '</ul></div>' +
       help('global-tsunami', label('flag'), [label('flagMeaning')]) + '<p><a href="https://www.tsunami.gov/" target="_blank" rel="noopener noreferrer">' + esc(label('tsunamiCentre')) + ' ↗</a> · ' +
       '<a href="https://earthquake.usgs.gov/data/comcat/data-eventterms.php#tsunami" target="_blank" rel="noopener noreferrer">' + esc(label('glossary')) + ' ↗</a></p>' +
-      (q.url ? '<a class="btn btn-outline" href="' + esc(q.url) + '" target="_blank" rel="noopener noreferrer">' + esc(window.NDLocale.phrase('官方报告','Official report',lang())) + ' ↗</a>' : '') +
       '</div>';
   }
 
@@ -869,9 +869,10 @@
         '<div><span>' + esc(web('sourceLabel')) + '</span><b>' + esc(g.source) + '</b></div>' +
         (g.severity ? '<div><span>' + esc(window.NDLocale.text('Severity',lang())) + '</span><b>' + esc(g.severity) + '</b></div>' : '') +
       '</div>' +
-      (g.description ? '<p class="rescue-type">' + esc(window.NDLocale.text('Original source text',lang())) + '</p><p class="gdacs-desc">' + esc(g.description) + '</p>' : '') +
-      (actions.length ? '<div class="gactions"><b>' + esc(web('recommended')) + '</b><ul>' + actions.map(function (a) { return '<li>' + esc(window.NDLocale.text(a,lang())) + '</li>'; }).join('') + '</ul></div>' : '') +
+      '<div data-gdacs-revisions></div>' +
       (g.url ? '<a class="btn btn-outline" href="' + esc(g.url) + '" target="_blank" rel="noopener noreferrer">' + esc(web('gdacsReport')) + ' ↗</a>' : '') +
+      (g.description ? '<p class="rescue-type">' + esc(window.NDLocale.text('Original source text',lang())) + '</p><p class="gdacs-desc">' + esc(g.description) + '</p>' : '') +
+      (actions.length ? '<div class="gactions"><b>' + window.NDAlertRevisions.text('guidance', lang()) + '</b><ul>' + actions.map(function (a) { return '<li>' + esc(window.NDLocale.text(a,lang())) + '</li>'; }).join('') + '</ul></div>' : '') +
       '</div>';
   }
 
@@ -897,7 +898,9 @@
       '<div id="gmap-summary-details"><div class="gkicker">' + esc(type) + ' <span class="gmap-summary-status">' + esc(status) + '</span></div>' +
       '<h3>' + esc((gdacs ? event.name : event.place) || '—') + '</h3>' +
       '<p>' + (location ? esc(location) + ' · ' : '') + esc(fmt(time)) + '</p>' +
-      (overdue ? '<p>' + esc(label('lastListed')) + '</p>' : '') + '</div></div>';
+      (overdue ? '<p>' + esc(label('lastListed')) + '</p>' : '') +
+      (event.url ? '<p><a href="' + esc(event.url) + '" target="_blank" rel="noopener noreferrer">' +
+        esc(window.NDLocale.phrase('官方报告','Official report',lang())) + ' ↗</a></p>' : '') + '</div></div>';
   }
 
   function sideHtml(quakes) {
@@ -1029,6 +1032,9 @@
     if (window.NDUnits) window.NDUnits.enhance(el);
     state.ctx.explainView && state.ctx.explainView();
     if (focusedHelp) el.querySelector('details[data-help="' + CSS.escape(focusedHelp.dataset.help) + '"] summary')?.focus({ preventScroll: true });
+    if (state.selected?.kind === 'gdacs') {
+      window.NDAlertRevisions.showGdacs(el.querySelector('[data-gdacs-revisions]'), state.selected.status, lang());
+    }
     window.NDAlertTools.restoreMapControls(el.querySelector('#globalMapControls'));
     if (focusedControls) el.querySelector('[data-map-toggle]')?.focus({ preventScroll: true });
     if (refreshFocused) el.querySelector('[data-g="refresh"]')?.focus({ preventScroll: true });
@@ -1077,7 +1083,10 @@
           ]).then(function (res) {
             cache.history = res[0];
             state.history = res[0];
-            if (res[1]) { cache.gdacsHistory = normalizeGdacs(res[1]); }
+            if (res[1]) {
+              window.NDAlertRevisions.rememberGdacs(res[1]);
+              cache.gdacsHistory = normalizeGdacs(res[1]);
+            }
             state.loading = false;
             paint();
           }).catch(function (err) { state.loading = false; state.error = String(err); paint(); });
@@ -1272,7 +1281,12 @@
       ]) : Promise.resolve(null)
     ]).then(function(res) {
       state.live = res[0].data; cache.live = state.live;
-      if(res[3]) { state.history = res[3][0]; cache.history = res[3][0]; cache.gdacsHistory = normalizeGdacs(res[3][1]); }
+      if (res[3]) {
+        state.history = res[3][0];
+        cache.history = state.history;
+        window.NDAlertRevisions.rememberGdacs(res[3][1]);
+        cache.gdacsHistory = normalizeGdacs(res[3][1]);
+      }
       state.loading = false; paint();
     }).catch(function(err) { state.loading = false; state.error = String(err.message || err); paint(); });
   }

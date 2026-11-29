@@ -1602,3 +1602,38 @@ dialog.db-modal-card::backdrop { background: transparent; }
 .gmap-help .map-control-toggle { background: var(--card-solid); }
 .expanded-map-page > .container > .map-control-toggle,
 .bulletin-map-card > .map-control-toggle { margin-block: 4px 8px; }
+
+.alert-changes:not(:empty), .agency-instructions, .nws-cancellations {
+  margin-block: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card-solid);
+  color: var(--text);
+}
+.alert-changes ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 7px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.alert-changes li {
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-size: .82rem;
+}
+.alert-changes li:is([data-alert-change="raised"], [data-alert-change="cancelled"]) {
+  border-inline-start: 3px solid var(--yellow);
+}
+.agency-instructions h2 { margin: 0 0 4px; font-size: 1rem; }
+.agency-instructions p { margin: 4px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.alert-facts { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-block: 0 8px; }
+.alert-facts div:first-child { flex-basis: 100%; }
+.alert-facts dt { font-size: .8rem; color: var(--text-mid); }
+.alert-facts dd { margin: 0; }
+.nws-cancellations > summary { cursor: pointer; font-weight: 600; }
+.nws-cancellations .bulletin-row { margin-top: 5px; }
+.bulletin-change { font-size: .78rem; color: var(--text-mid); }
