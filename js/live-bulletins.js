@@ -217,8 +217,9 @@
   function mapPanel(t, lang) {
     return '<section class="bulletin-map-card" aria-labelledby="nwsMapTitle">' +
         '<h2 id="nwsMapTitle">' + t.mapTitle + '</h2>' +
-        explanations.disclosure(lang, 'us-map-controls', t.mapTitle, [t.mapHelp, t.mapPan]) +
-        '<div class="bulletin-map-viewport" tabindex="0" role="region" aria-labelledby="nwsMapTitle"><div class="bulletin-map"></div></div>' + tools.mapList(lang) +
+        explanations.disclosure(lang, 'us-map-controls', t.mapTitle, [tools.t('activateHint', lang), t.mapHelp, t.mapPan]) +
+        tools.mapControlButton('nwsMapViewport', lang) +
+        '<div class="bulletin-map-viewport" id="nwsMapViewport" data-map-control data-map-surface tabindex="0" role="region" aria-labelledby="nwsMapTitle"><div class="bulletin-map"></div></div>' + tools.mapList(lang) +
         '<p class="bulletin-map-selection" role="status" hidden></p>' +
         '<div class="bulletin-map-legend"><strong>' + t.mapHighest + '</strong>' +
           severityLevels.map(level => '<span data-map-level="' + level + '">' + t.severity[level] + '</span>').join('') +

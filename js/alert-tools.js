@@ -1,4 +1,4 @@
-/* Shared refresh feedback and map lists. */
+/* Shared refresh feedback, map lists, and map controls. */
 (function (root) {
   'use strict';
   const copy = {
@@ -14,6 +14,9 @@
     unchanged: ['已检查 · 记录无变化', 'Checked · records unchanged', 'Comprobado · sin cambios', 'Vérifié · aucun changement', 'Controllato · nessuna modifica'],
     fallback: ['实时来源不可用 · 使用最近发布或已知数据', 'Live source unavailable · showing published or last known data', 'Fuente en directo no disponible · se muestran los últimos datos', 'Source en direct indisponible · dernières données affichées', 'Fonte in tempo reale non disponibile · ultimi dati visualizzati'],
     unavailable: ['暂不可用', 'Unavailable', 'No disponible', 'Indisponible', 'Non disponibile'],
+    controls: ['地图操作', 'Control map', 'Controlar mapa', 'Contrôler la carte', 'Controlla la mappa'],
+    release: ['退出地图操作', 'Release map', 'Soltar mapa', 'Libérer la carte', 'Rilascia la mappa'],
+    activateHint: ['点击或轻触地图后可操作。点击地图外部或按 Esc 退出。', 'Click or tap the map to control it. Click outside it or press Escape to return to the page.', 'Pulsa el mapa para controlarlo. Pulsa fuera o presiona Escape para volver a la página.', 'Cliquez ou touchez la carte pour la contrôler. Cliquez en dehors ou appuyez sur Échap pour revenir à la page.', 'Tocca o fai clic sulla mappa per controllarla. Tocca fuori o premi Esc per tornare alla pagina.'],
     inView: ['地图范围内的预警', 'Alerts in this map view', 'Alertas en esta vista', 'Alertes dans cette vue', 'Avvisi in questa vista'],
     emptyView: ['当前地图范围内无可列出的记录', 'No alert records to show in this view', 'No hay registros en esta vista', 'Aucun signalement à afficher dans cette vue', 'Nessuna segnalazione in questa vista']
   };
@@ -95,7 +98,62 @@
     });
   }
 
-  const api = { t, compare, feedback, inView, mapList, mountMapList, centerInScroll };
+  let activeMap;
+
+  function mapControlButton(id, lang) {
+    return '<button type="button" class="btn btn-outline map-control-toggle" aria-controls="' + id +
+      '" data-map-toggle="' + lang + '">' +
+      t('controls', lang) + '</button>';
+  }
+
+  function setMapActive(map, active) {
+    map.toggleAttribute('data-map-active', active);
+    const button = document.querySelector('[data-map-toggle][aria-controls="' + map.id + '"]');
+    if (button) {
+      button.classList.toggle('is-active', active);
+      button.textContent = t(active ? 'release' : 'controls', button.dataset.mapToggle);
+    }
+  }
+
+  function releaseMapControls() {
+    if (!activeMap) return;
+    setMapActive(activeMap, false);
+    activeMap = null;
+  }
+
+  function restoreMapControls(map) {
+    if (activeMap && !activeMap.isConnected && activeMap.id === map.id) {
+      activeMap = map;
+      setMapActive(map, true);
+    }
+  }
+
+  function mapForEvent(event) {
+    const button = event.target.closest('[data-map-toggle]');
+    return button ? document.getElementById(button.getAttribute('aria-controls')) : event.target.closest('[data-map-control]');
+  }
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('pointerdown', event => {
+      if (activeMap && mapForEvent(event) !== activeMap) releaseMapControls();
+    }, true);
+    document.addEventListener('click', event => {
+      if (!event.target.closest('[data-map-surface], [data-map-toggle], [data-map-engage]')) return;
+      const map = mapForEvent(event);
+      if (!map) return;
+      if (event.target.closest('[data-map-toggle]') && activeMap === map) releaseMapControls();
+      else if (activeMap !== map) {
+        releaseMapControls();
+        activeMap = map;
+        setMapActive(map, true);
+      }
+    }, true);
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') releaseMapControls();
+    });
+  }
+
+  const api = { t, compare, feedback, inView, mapList, mountMapList, centerInScroll, mapControlButton, restoreMapControls, releaseMapControls };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NDAlertTools = api;
 })(typeof window === 'object' ? window : globalThis);

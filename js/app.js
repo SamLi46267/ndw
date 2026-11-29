@@ -1521,7 +1521,7 @@
       '<a class="back-link" href="#/china">← ' + esc(web('backToWarnings')) + '</a>' +
       '<div class="expanded-map-heading"><div><h1 id="expandedMapHeading">' + esc(t.nationalSituation) + '</h1>' +
         helpDisclosure('china-map-expanded', t.nationalSituation, [
-          web('expandedMapHint'), safetyText('selectCity'), explanations.get('freshness', lang()), explanations.get('refresh', lang())
+          window.NDAlertTools.t('activateHint', l), web('expandedMapHint'), safetyText('selectCity'), explanations.get('freshness', lang()), explanations.get('refresh', lang())
         ]) + '</div>' +
         '<div class="expanded-map-actions">' +
           '<button class="map-scan-btn" data-action="toggle-china-base" aria-pressed="false">' + esc(web('chinaSatellite')) + '</button>' +
@@ -1533,7 +1533,8 @@
       '<div class="expanded-map-meta"><span id="mapCoverage" role="status">' + esc(web('coverage')) + ': ' + info.checked + ' / ' + info.total + '</span>' +
         chinaMapLegend(t) +
       '</div>' +
-      refreshStatus() + '<div class="expanded-map-viewport" id="expandedMapViewport" role="region" tabindex="0" aria-labelledby="expandedMapHeading">' +
+      refreshStatus() + window.NDAlertTools.mapControlButton('expandedMapViewport', l) +
+      '<div class="expanded-map-viewport" id="expandedMapViewport" data-map-control data-map-surface role="region" tabindex="0" aria-labelledby="expandedMapHeading">' +
         '<div id="expandedMap"></div>' +
       '</div>' + window.NDAlertTools.mapList(l) + '<div id="cityInspection" class="city-inspection" role="status"></div>' +
     '</div></section>';
@@ -2657,6 +2658,7 @@
     preservePosition = preservePosition === true;
     var raw = location.hash || '#/home';
     var entering = raw !== previousRoute;
+    if (entering) window.NDAlertTools.releaseMapControls();
     previousRoute = raw;
     var parts = raw.replace(/^#/, '').split('?');
     var path = parts[0] || '/home';

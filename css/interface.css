@@ -441,7 +441,7 @@ body { background: var(--bg); }
 
 /* Mobile: keep the expanded map readable without excessive horizontal scroll. */
 @media (max-width: 760px) {
-  .expanded-map-viewport { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-x pan-y pinch-zoom; }
+  .expanded-map-viewport[data-map-active] { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-x pan-y pinch-zoom; }
   #expandedMap { min-width: 720px; }
 }
 
@@ -485,7 +485,7 @@ body { background: var(--bg); }
 .global-layers .glayer.active, .gchip.active { border-color: var(--holo); color: var(--holo-bright); background: rgba(126, 240, 255, .1); }
 .global-meta { display: flex; flex-wrap: wrap; gap: 16px; color: var(--text-dim); font-size: .74rem; margin: 6px 0 14px; }
 .global-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
-.global-map-wrap { position: relative; background: #03080d; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; touch-action: none; }
+.global-map-wrap { position: relative; background: #03080d; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
 .gmap-summary {
   position: absolute;
   z-index: 5;
@@ -616,8 +616,8 @@ a.ops-kpi:focus-visible { outline: 2px solid var(--holo); outline-offset: 3px; }
 
 /* Global map zoom / pan */
 .global-map-wrap { position: relative; }
-.gmap { touch-action: none; cursor: grab; }
-.gmap:active { cursor: grabbing; }
+.global-map-wrap[data-map-active] .gmap { touch-action: none; cursor: grab; }
+.global-map-wrap[data-map-active] .gmap:active { cursor: grabbing; }
 .gzoom { position: absolute; right: 12px; top: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 6; }
 .gzoom button { width: 34px; height: 34px; border: 1px solid var(--border-strong); border-radius: 9px; background: rgba(10, 15, 20, .82); color: #fff; font: 600 18px/1 sans-serif; cursor: pointer; }
 .gzoom button:hover { background: rgba(126, 240, 255, .16); color: var(--holo-bright); }
@@ -1589,3 +1589,16 @@ dialog.db-modal-card::backdrop { background: transparent; }
   margin: 0;
 }
 .global-map-wrap.gfull .map-alert-rows { max-height: min(240px, 34dvh); }
+
+
+:is(.expanded-map-viewport, .bulletin-map-viewport):not([data-map-active]) { overflow: hidden; }
+.map-control-toggle {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: .8rem;
+}
+.map-control-toggle.is-active { border-color: var(--holo); }
+.gmap-help { display: flex; align-items: flex-start; gap: 6px; }
+.gmap-help .map-control-toggle { background: var(--card-solid); }
+.expanded-map-page > .container > .map-control-toggle,
+.bulletin-map-card > .map-control-toggle { margin-block: 4px 8px; }

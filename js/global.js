@@ -510,7 +510,7 @@
       parts.push('</g>');
     }
     parts.push('</g>');
-    return '<svg class="gmap" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(web('globalTitle')) + '">' + parts.join('') + '</svg>';
+    return '<svg class="gmap" data-map-surface viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(web('globalTitle')) + '">' + parts.join('') + '</svg>';
   }
 
   function applyView() {
@@ -721,7 +721,7 @@
 
   function onWheel(e) {
     var map = e.target.closest('.gmap');
-    if (!map) return;
+    if (!map?.closest('[data-map-active]')) return;
     e.preventDefault();
     var point = mapPoint(map, e.clientX, e.clientY);
     if (point) zoomAt(point.x, point.y, Math.exp(-e.deltaY * 0.0015));
@@ -755,7 +755,7 @@
 
   function onPointerDown(e) {
     var map = e.target.closest('.gmap');
-    if (!map || e.button !== 0) return;
+    if (!map?.closest('[data-map-active]') || e.button !== 0) return;
     if (gesture && (gesture.map !== map || gesture.type !== 'touch' || e.pointerType !== 'touch' ||
         gesture.pointers.size >= 2)) return;
     if (zoomAnimation) { cancelAnimationFrame(zoomAnimation); zoomAnimation = null; }
@@ -971,6 +971,7 @@
     var el = state.el;
     if (!el) { return; }
     if (gesture?.map.isConnected) { paintAfterGesture = true; return; }
+    var focusedControls = el.contains(document.activeElement) && document.activeElement.matches('[data-map-toggle]');
     var focusedHelp = el.contains(document.activeElement) && document.activeElement.closest('details[data-help]');
     var refreshFocused = el.contains(document.activeElement) && document.activeElement.matches('[data-g="refresh"]');
     var previousSheet = el.querySelector('.map-alert-sheet');
@@ -1001,15 +1002,16 @@
       (state.layers.gdacs && (state.mode === 'live' ? !cache.gdacsRaw : !cache.gdacsHistory) ? '<p class="history-notice" role="status">GDACS · ' + esc(web('dataUnavailable')) + '</p>' : '') +
       (gdacsOverdue ? '<p class="history-notice" role="status">GDACS · ' + esc(outdated) + '</p>' +
         help('global-gdacs-status', 'GDACS', [window.NDLocale.phrase('GDACS 更新已延迟。虚线标记为上次报告的位置，当前状态尚未确认；这不代表灾害已结束。', 'GDACS updates are overdue. Dashed markers show last-reported locations; current status is unconfirmed. A delayed update does not mean the disasters have ended.', lang())]) : '') +
-      '<div class="global-layout"><div class="global-map-wrap' + (state.fullscreen ? ' gfull' : '') + '">' + mapSvg(quakes) +
+      '<div class="global-layout"><div id="globalMapControls" data-map-control class="global-map-wrap' + (state.fullscreen ? ' gfull' : '') + '">' + mapSvg(quakes) +
         mapSummary(state.selected) +
-        '<div class="gzoom">' +
+        '<div class="gzoom" data-map-engage>' +
           '<button type="button" data-g="zoom" data-v="in" aria-label="' + esc(web('zoomIn')) + '" title="' + esc(web('zoomIn')) + '">+</button>' +
           '<button type="button" data-g="zoom" data-v="out" aria-label="' + esc(web('zoomOut')) + '" title="' + esc(web('zoomOut')) + '">−</button>' +
           '<button type="button" data-g="zoom" data-v="reset" aria-label="' + esc(web('resetView')) + '" title="' + esc(web('resetView')) + '">⟲</button>' +
           '<button type="button" data-g="zoom" data-v="fullscreen" aria-label="' + esc(web('fullscreen')) + '" title="' + esc(web('fullscreen')) + '">⛶</button>' +
         '</div>' +
-        '<div class="gmap-help">' + help('global-map-controls', label('controls'), [web('zoomHint')]) + '</div>' +
+        '<div class="gmap-help">' + window.NDAlertTools.mapControlButton('globalMapControls', lang()) +
+          help('global-map-controls', label('controls'), [window.NDAlertTools.t('activateHint', lang()), web('zoomHint')]) + '</div>' +
         ((state.gdacsType === 'all' || state.gdacsType === 'EQ') ? '<div class="glegend">' + ['M&lt;4', 'M4', 'M5', 'M6', 'M7+'].map(function (label, index) {
           return '<span style="color:' + window.NDCore.magnitudeColor(index + 3, true) + '">' + label + '</span>';
         }).join('') + '</div>' : '') +
@@ -1027,6 +1029,8 @@
     if (window.NDUnits) window.NDUnits.enhance(el);
     state.ctx.explainView && state.ctx.explainView();
     if (focusedHelp) el.querySelector('details[data-help="' + CSS.escape(focusedHelp.dataset.help) + '"] summary')?.focus({ preventScroll: true });
+    window.NDAlertTools.restoreMapControls(el.querySelector('#globalMapControls'));
+    if (focusedControls) el.querySelector('[data-map-toggle]')?.focus({ preventScroll: true });
     if (refreshFocused) el.querySelector('[data-g="refresh"]')?.focus({ preventScroll: true });
     var sheet = el.querySelector('.map-alert-sheet');
     sheet.open = Boolean(sheetWasOpen);
