@@ -657,32 +657,54 @@
     state.panY = Math.min(0, Math.max(minY, state.panY));
   }
   var zoomAnimation = null;
-  function animateView(z, x, y) {
-    if (zoomAnimation) cancelAnimationFrame(zoomAnimation);
+  var zoomDestination = null;
+  function stopMapAnimation() {
+    if (zoomAnimation !== null) cancelAnimationFrame(zoomAnimation);
+    zoomAnimation = null;
+    zoomDestination = null;
+  }
+  function setView(z, x, y) {
+    state.zoom = z;
+    state.panX = x;
+    state.panY = y;
+    clampPan();
+    applyView();
+  }
+  function animateView(z, x, y, duration) {
+    stopMapAnimation();
+    x = Math.min(0, Math.max(W * (1 - z), x));
+    y = Math.min(0, Math.max(H * (1 - z), y));
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        document.documentElement.classList.contains('reduce-motion') ||
+        (state.zoom === z && state.panX === x && state.panY === y)) {
+      setView(z, x, y);
+      return;
+    }
     var from = { z: state.zoom, x: state.panX, y: state.panY }, started = null;
-    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('reduce-motion');
+    zoomDestination = { z: z, x: x, y: y };
     function frame(time) {
       if (started === null) started = time;
-      var t = reduced ? 1 : Math.min(1, (time - started) / 490);
+      var t = Math.min(1, (time - started) / (duration || 370));
       var ease = 1 - Math.pow(1 - t, 3);
-      state.zoom = from.z + (z - from.z) * ease;
-      state.panX = from.x + (x - from.x) * ease;
-      state.panY = from.y + (y - from.y) * ease;
-      clampPan(); applyView();
-      zoomAnimation = t < 1 ? requestAnimationFrame(frame) : null;
+      setView(from.z + (z - from.z) * ease, from.x + (x - from.x) * ease, from.y + (y - from.y) * ease);
+      if (t < 1) zoomAnimation = requestAnimationFrame(frame);
+      else stopMapAnimation();
     }
     zoomAnimation = requestAnimationFrame(frame);
   }
-  function zoomAt(px, py, factor) {
-    if (zoomAnimation) { cancelAnimationFrame(zoomAnimation); zoomAnimation = null; }
-    var z = Math.max(1, Math.min(96, state.zoom * factor));
-    if (Math.abs(z - state.zoom) < 0.001) { return; }
-    var k = z / state.zoom;
-    state.panX = px - (px - state.panX) * k;
-    state.panY = py - (py - state.panY) * k;
-    state.zoom = z;
-    clampPan();
-    applyView();
+  function zoomAt(px, py, factor, animated) {
+    var from = (animated && zoomDestination) || { z: state.zoom, x: state.panX, y: state.panY };
+    var z = Math.max(1, Math.min(96, from.z * factor));
+    if (Math.abs(z - from.z) < 0.001) return;
+    var k = z / from.z;
+    var x = px - (px - from.x) * k;
+    var y = py - (py - from.y) * k;
+    if (animated) {
+      animateView(z, x, y, 220);
+    } else {
+      stopMapAnimation();
+      setView(z, x, y);
+    }
   }
   function zoomToCountry(c) {
     if (!c || !c.bbox) { return; }
@@ -770,7 +792,7 @@
     if (!map?.closest('[data-map-active]') || e.button !== 0) return;
     if (gesture && (gesture.map !== map || gesture.type !== 'touch' || e.pointerType !== 'touch' ||
         gesture.pointers.size >= 2)) return;
-    if (zoomAnimation) { cancelAnimationFrame(zoomAnimation); zoomAnimation = null; }
+    stopMapAnimation();
     if (!gesture) gesture = { map: map, type: e.pointerType, target: e.target, pointers: new Map(), moved: false };
     gesture.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     beginGestureSegment();
@@ -905,7 +927,7 @@
     var location = gdacs ? event.country : Number.isFinite(event.depth) && web('depth') + ' ' + event.depth.toFixed(1) + ' km';
     var time = gdacs ? GdacsStatus.reportTime(event.status) : event.time;
     var overdue = gdacs && state.mode === 'live' && !GdacsStatus.fresh(event.status, Date.now());
-    return '<div class="gmap-summary" style="--summary-accent:' + accent + ';--summary-status:' + statusColor + '" hidden>' +
+    return '<div class="gmap-summary" data-event="' + esc(event.kind + ':' + event.id) + '" style="--summary-accent:' + accent + ';--summary-status:' + statusColor + '" hidden>' +
       '<button type="button" class="gmap-summary-close" data-g="close-summary" aria-describedby="gmap-summary-details" aria-label="' + esc(window.NDCore.T().close) + '">×</button>' +
       '<div id="gmap-summary-details"><div class="gkicker">' + esc(type) + ' <span class="gmap-summary-status">' + esc(status) + '</span></div>' +
       '<h3>' + esc((gdacs ? event.name : event.place) || '—') + '</h3>' +
@@ -991,6 +1013,7 @@
     var focusedPlace = el.contains(document.activeElement) && document.activeElement.matches('[data-g="saved-place"]') &&
       document.activeElement.dataset.v;
     var refreshFocused = el.contains(document.activeElement) && document.activeElement.matches('[data-g="refresh"]');
+    var visibleSummary = el.querySelector('.gmap-summary:not([hidden])')?.dataset.event;
     var previousSheet = el.querySelector('.map-alert-sheet');
     var focusedMapRow = previousSheet?.contains(document.activeElement) && document.activeElement.dataset.mapRow;
     var sheetWasFocused = document.activeElement === previousSheet?.querySelector('summary');
@@ -1064,6 +1087,8 @@
       var row = focusedMapRow && sheet.querySelector('[data-map-row="' + CSS.escape(focusedMapRow) + '"]');
       (row || sheet.querySelector('summary')).focus({ preventScroll: true });
     });
+    var summary = el.querySelector('.gmap-summary');
+    if (summary && summary.dataset.event === visibleSummary) summary.setAttribute('data-keep-visible', '');
     wms.key = '';
     applyView();
     syncSideHeight();
@@ -1086,8 +1111,8 @@
       if (k === 'refresh') { refreshData(true); return; }
       if (k === 'close-summary') { closeMapSummary(); return; }
       if (k === 'zoom') {
-        if (v === 'in') { zoomAt(W / 2, H / 2, 1.6); }
-        else if (v === 'out') { zoomAt(W / 2, H / 2, 1 / 1.6); }
+        if (v === 'in') { zoomAt(W / 2, H / 2, 1.6, true); }
+        else if (v === 'out') { zoomAt(W / 2, H / 2, 1 / 1.6, true); }
         else if (v === 'fullscreen') {
           var wrap = state.el.querySelector('.global-map-wrap');
           if (wrap) {
@@ -1097,7 +1122,7 @@
             if (on) applyView();
             else paint();
           }
-        } else { state.zoom = 1; state.panX = 0; state.panY = 0; applyView(); }
+        } else { animateView(1, 0, 0, 280); }
         return;
       }
       if (k === 'mode' && v && v !== state.mode) {
@@ -1181,9 +1206,7 @@
         var entry = (cache.paths || []).filter(function (p) { return p.name === s.value; })[0];
         zoomToCountry(entry);
       } else {
-        state.zoom = 1;
-        state.panX = 0;
-        state.panY = 0;
+        animateView(1, 0, 0, 280);
       }
       paint();
     }
@@ -1275,6 +1298,7 @@
       });
       window.addEventListener('hashchange', function () {
         if ((location.hash || '').split('?')[0] !== '#/global') {
+          stopMapAnimation();
           gesture = null;
           paintAfterGesture = false;
           updateMapSheet.dispose?.();

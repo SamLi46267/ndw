@@ -186,23 +186,23 @@
       '<button class="nav-search-btn" data-action="open-search" aria-label="' + esc(web('searchTitle')) + '">' + SVG.iSearch + '<span class="nav-search-text">' + esc(web('searchTitle')) + '</span></button>' +
       '<button class="nav-toggle" data-action="toggle-drawer" aria-controls="navDrawer" aria-expanded="false" aria-label="' + esc(i18n.t('menu', l)) + '">' + SVG.menu + '</button>' +
       '</div></nav>' +
-      '<div class="nav-drawer" id="navDrawer" role="navigation">' + links + '</div>';
+      '<div class="nav-drawer" id="navDrawer" role="navigation" inert>' + links + '</div>';
+  }
+
+  function setDrawer(expanded) {
+    var drawer = document.getElementById('navDrawer');
+    var toggle = document.querySelector('.nav-toggle');
+    if (!drawer || !toggle) return;
+    if (!expanded && drawer.contains(document.activeElement)) toggle.focus({ preventScroll: true });
+    drawer.classList.toggle('open', expanded);
+    drawer.toggleAttribute('inert', !expanded);
+    toggle.setAttribute('aria-expanded', String(expanded));
   }
 
   function toggleDrawer() {
-    var d = document.getElementById('navDrawer');
-    if (d) {
-      var expanded = d.classList.toggle('open');
-      document.querySelector('.nav-toggle').setAttribute('aria-expanded', String(expanded));
-    }
+    setDrawer(!document.getElementById('navDrawer')?.classList.contains('open'));
   }
-  function closeDrawer() {
-    var d = document.getElementById('navDrawer');
-    if (d) {
-      d.classList.remove('open');
-      document.querySelector('.nav-toggle').setAttribute('aria-expanded', 'false');
-    }
-  }
+  function closeDrawer() { setDrawer(false); }
 
   /* ================================================================
    * 页脚
@@ -2721,11 +2721,11 @@
   function animateRoute() {
     if (!viewEl.animate || document.documentElement.classList.contains('reduce-motion') ||
         !window.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
-    var timing = { duration: 220, easing: 'cubic-bezier(.2, .65, .35, 1)' };
+    var timing = { duration: 220, easing: 'cubic-bezier(.22, 1, .36, 1)' };
     routeAnimation?.cancel();
-    routeAnimation = viewEl.animate([{ opacity: .92 }, { opacity: 1 }], timing);
+    routeAnimation = viewEl.animate([{ opacity: .87 }, { opacity: 1 }], timing);
     viewEl.querySelector('h1')?.animate([
-      { transform: 'translateY(6px)' },
+      { transform: 'translateY(4px)' },
       { transform: 'translateY(0)' }
     ], timing);
   }
@@ -2734,6 +2734,8 @@
     preservePosition = preservePosition === true;
     var raw = location.hash || '#/home';
     var entering = raw !== previousRoute;
+    // Keep alerts and controls steady while changing filters on the current page.
+    var changedPage = previousRoute && raw.split('?')[0] !== previousRoute.split('?')[0];
     if (entering) window.NDAlertTools.releaseMapControls();
     previousRoute = raw;
     var parts = raw.replace(/^#/, '').split('?');
@@ -2837,7 +2839,7 @@
     }
     renderFooter(['/china', '/map', '/detail', '/global', '/disasters', '/bulletins', '/bulletins/all'].includes(path));
     updateConnectionNotice();
-    if (entering && !preservePosition) animateRoute();
+    if (changedPage && !preservePosition) animateRoute();
   }
 
   /* 保持滚动位置的重绘（答题/勾选时） */
