@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import bulletins from '../js/live-bulletins.js';
 
 const now = Date.parse('2026-11-20T10:00:00Z');
@@ -15,6 +16,17 @@ function feature(id, changes) {
 function collection(features) {
   return { type: 'FeatureCollection', features, updated: iso(-1000) };
 }
+
+test('the U.S. alert map renders all selectable states and territories', () => {
+  const data = JSON.parse(readFileSync(new URL('../assets/us-states-map.json', import.meta.url), 'utf8'));
+  const html = bulletins.mapHtml(data);
+  const mapped = new Set(Array.from(html.matchAll(/data-state="([A-Z]{2})"/g), match => match[1]));
+  assert.deepEqual(mapped, new Set(Object.keys(bulletins.areas)));
+  for (const code of ['AS', 'GU', 'PR', 'VI']) {
+    const inset = html.match(new RegExp(`<g class="bulletin-territory" data-state="${code}">(.+?)</g>`));
+    assert.match(inset[1], /<path class="bulletin-state" d="M[^"]+Z"/);
+  }
+});
 
 test('NWS shows unexpired, effective actual bulletins and removes superseded and canceled IDs', () => {
   const payload = collection([

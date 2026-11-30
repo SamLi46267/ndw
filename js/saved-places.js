@@ -156,7 +156,7 @@
 
     function warningBadge(row, place, l) {
       if (place.id.startsWith('cn-')) {
-        return ranks.china[row.level] ? [row.level, i18n.t(row.level + 'Alert', l)] : [];
+        return [ranks.china[row.level] ? row.level : 'unknown', i18n.levelName(row.level, l)];
       }
       if (place.id.startsWith('us-')) {
         return [warningColors[row.level] || 'unknown', root.NDLiveBulletins.severityLabel(row.level, l)];
@@ -250,7 +250,7 @@
         [i18n.t('orangeAlert', l) + ' / ' + i18n.t('redAlert', l), i18n.t('redAlert', l)] :
         place.id.startsWith('us-') ? root.NDLiveBulletins.severityLabels(l) :
           [NDCore.web('gdacsOrange') + ' / ' + NDCore.web('gdacsRed') + ' · M5.5+', NDCore.web('gdacsRed') + ' · M7+'];
-      return '<article class="saved-place"><header><div><h3><a href="' + esc(placeUrl(place)) + '">' + esc(title) +
+      return '<article class="saved-place" data-saved-id="' + esc(place.id) + '"><header><div><h3><a href="' + esc(placeUrl(place)) + '">' + esc(title) +
         '</a></h3><small>' + esc(label(place)) + '</small></div><button type="button" class="btn btn-outline" data-remove-place="' +
         esc(place.id) + '" aria-label="' + esc(t('remove', l) + ' · ' + title) + '">' + esc(t('remove', l)) + '</button></header>' +
         summary + '<label>' + esc(t('threshold', l)) + '<select data-watch-threshold="' + esc(place.id) + '" aria-label="' +
@@ -264,6 +264,8 @@
       document.querySelectorAll('[data-saved-panel]').forEach(node => {
         const manage = node.hasAttribute('data-manage');
         const active = node.contains(document.activeElement) && document.activeElement;
+        const href = active?.getAttribute?.('href');
+        const savedId = href && active.closest('[data-saved-id]')?.dataset.savedId;
         const controls = Object.keys(active?.dataset || {});
         const restore = controls.map(name => [name, active.dataset[name]]);
         const html = '<header><h2>' + esc(t('title', l)) + '</h2>' +
@@ -278,6 +280,11 @@
         if (node.ndPlacesHtml === html) return;
         node.ndPlacesHtml = html;
         node.innerHTML = html;
+        if (href) {
+          const scope = savedId ? node.querySelector('[data-saved-id="' + CSS.escape(savedId) + '"]') : node;
+          const link = scope?.querySelector('a[href="' + CSS.escape(href) + '"]');
+          (link || scope?.querySelector('h3 a'))?.focus({ preventScroll: true });
+        }
         restore.some(([name, value]) => {
           const attr = name.replace(/[A-Z]/g, char => '-' + char.toLowerCase());
           const control = node.querySelector('[data-' + attr + '="' + CSS.escape(value) + '"]');

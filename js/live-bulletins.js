@@ -6,7 +6,7 @@
   const revisions = typeof module === 'object' && module.exports ? require('./alert-revisions.js') : root.NDAlertRevisions;
   const endpoint = 'https://api.weather.gov/alerts/active';
   const pollInterval = 10 * 60000;
-  const mapPath = 'assets/us-states-map.json';
+  const mapPath = 'assets/us-states-map.json?v=5ba72d7f1080';
   const pageSize = 40;
   const snapshotPath = 'public-data/nws-active-alerts.json';
   const maxSnapshotAge = 6 * 3600000;
@@ -321,10 +321,19 @@
       }
     }
     const [left, top, width, height] = data.viewBox;
-    return '<svg viewBox="' + esc([left, top, width + 58, height].join(' ')) + '" class="bulletin-state-map" aria-hidden="true">' +
+    const territories = Object.entries(data.territories || {});
+    const bottom = Math.max(top + height, ...territories.map(([, [, y, , h]]) => y + h + 8));
+    const territoryHtml = territories.map(([code, [x, y, w, h, path]]) =>
+      '<g class="bulletin-territory" data-state="' + esc(code) + '"><title>' + esc(areas[code]) + '</title>' +
+      '<rect class="bulletin-territory-frame" x="' + Number(x) + '" y="' + Number(y) + '" width="' + Number(w) +
+      '" height="' + Number(h) + '" rx="8"/><path class="bulletin-state" d="' + esc(path) + '"/>' +
+      '<text x="' + (Number(x) + Number(w) / 2) + '" y="' + (Number(y) + Number(h) - 16) + '">' + esc(areas[code]) + '</text></g>'
+    ).join('');
+    return '<svg viewBox="' + esc([left, top, width + 58, bottom - top].join(' ')) + '" class="bulletin-state-map" aria-hidden="true">' +
       '<g class="bulletin-map-insets"><path d="M-64 445H162L211 516V612H-64Z"/><rect x="215" y="520" width="128" height="92" rx="8"/></g>' +
       '<g>' + paths.join('') + '</g><g class="bulletin-state-labels">' + labels.join('') + '</g>' +
-      '<g class="bulletin-state-callouts">' + callouts.join('') + '</g></svg>';
+      '<g class="bulletin-state-callouts">' + callouts.join('') + '</g>' +
+      '<g class="bulletin-state-labels">' + territoryHtml + '</g></svg>';
   }
 
   function stateSummaries(rows) {
@@ -607,14 +616,18 @@
       selectedAlert = row.dataset.mapRow;
       openSelected = true;
       changeArea();
-      tools.centerInScroll(map.querySelector('.bulletin-state[data-state="' + select.value + '"]'), viewport);
+      tools.centerInScroll(map.querySelector('[data-state="' + select.value + '"]'), viewport);
     }
     function selectSaved(event) {
       const place = event.target.closest('[data-nws-saved]');
       if (!place) return;
       select.value = place.dataset.nwsSaved;
       selectArea();
-      tools.centerInScroll(map.querySelector('.bulletin-state[data-state="' + select.value + '"]'), viewport);
+      const region = map.querySelector('[data-state="' + select.value + '"]');
+      tools.centerInScroll(region, viewport);
+      if (region?.classList.contains('bulletin-territory')) {
+        region.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
     }
     function updateSavedPlaces() {
       savedCodes = new Set(root.ndwPlaces?.mapPlaces('us').map(place => place.code));

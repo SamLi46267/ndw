@@ -1245,6 +1245,19 @@ a.potential-hazard:hover b { text-decoration: underline; }
 .bulletin-state-labels, .bulletin-state-callouts {
   font-size: 19px; font-weight: 750; text-anchor: middle; dominant-baseline: central;
 }
+.bulletin-territory-frame {
+  fill: var(--nws-grid);
+  stroke: var(--nws-outline);
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+}
+.bulletin-territory:is(:hover, .is-selected) .bulletin-territory-frame { stroke: var(--nws-selection); stroke-width: 2; }
+.bulletin-territory.is-saved .bulletin-territory-frame {
+  stroke: var(--holo);
+  stroke-width: 2.5;
+  stroke-dasharray: 4 2;
+}
+.bulletin-territory.is-saved.is-selected .bulletin-territory-frame { stroke-width: 3.5; }
 .bulletin-state-map text {
   pointer-events: none; fill: var(--nws-label);
   paint-order: stroke; stroke: var(--nws-label-outline); stroke-width: 3px; stroke-linejoin: round;

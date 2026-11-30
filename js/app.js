@@ -788,8 +788,9 @@
       opsKpi(web('activeQuakes'), '—', web('last24h'), '#/disasters?mode=live&type=EQ&source=quake') +
       opsKpi(web('maxMagnitude'), '—', web('last24h'), '#/disasters?mode=live&type=EQ&source=quake&sort=magnitude');
     if (!window.NDGlobal) return;
+    var firstKpi = kpis.firstElementChild;
     window.NDGlobal.loadLive().then(function (data) {
-      if (!kpis.isConnected) return;
+      if (!firstKpi.isConnected) return;
       var report = GdacsStatus.quakeWindow(data, Date.now());
       var timeEl = document.getElementById('opsGlobalTime');
       if (timeEl) timeEl.textContent = report ? formatNow(report.checkedAt) : '—';
@@ -809,7 +810,7 @@
       magnitude.textContent = 'M' + maximum.toFixed(1);
       magnitude.style.color = window.NDCore.magnitudeColor(maximum, true);
     }).catch(function () {
-      if (!kpis.isConnected) return;
+      if (!firstKpi.isConnected) return;
       Array.from(kpis.querySelectorAll('.ops-kpi small')).slice(2).forEach(function (el) { el.textContent = safetyText('unavailable'); });
     });
   }
@@ -923,7 +924,7 @@
     var html = '<div class="main-landing">' +
       '<div class="main-landing-inner">' +
         '<section class="main-copy">' +
-          '<div class="eyebrow"><span class="pulse-dot"></span>' + esc(s.dataSource || web('mainEyebrow')) + '</div>' +
+          '<div class="eyebrow"><span class="pulse-dot"></span><span data-main-source>' + esc(s.dataSource || web('mainEyebrow')) + '</span></div>' +
             '<div class="home-lang">' +
               i18n.LANGUAGES.map(function (lg) {
                 var shortName = lg.code === 'zh' ? '中文' : lg.code.toUpperCase();
@@ -955,7 +956,13 @@
   function renderHomeRoute() {
     var path = (location.hash || '#/home').split('?')[0];
     if (path === '#/china') { renderHome(); }
-    else if (path === '#/home') { renderMainPage(); }
+    else if (path === '#/home') {
+      var source = viewEl.querySelector('[data-main-source]');
+      if (!source) { renderMainPage(); return; }
+      source.textContent = homeState.dataSource || web('mainEyebrow');
+      renderMainGlobe();
+      hydrateHomeDashboard();
+    }
   }
 
   var dbState = { category: 'earthquake', page: 1, minMag: 0, q: '', eq: null, gdacs: null, china: null, loading: false, error: '', eqRows: null, gdacsRows: null };
@@ -1502,6 +1509,8 @@
     var focusedMapRow = previousSheet?.contains(document.activeElement) && document.activeElement.dataset.mapRow;
     var sheetWasFocused = document.activeElement === previousSheet?.querySelector('summary');
     var focusedHelp = viewEl.contains(document.activeElement) && document.activeElement.closest('details[data-help]');
+    var focusedSavedCity = viewEl.contains(document.activeElement) &&
+      document.activeElement.matches('[data-action="focus-saved-city"]') && document.activeElement.dataset.city;
     viewEl.innerHTML = html;
     if (warningsFocused) {
       var heading = document.getElementById('localHeading');
@@ -1528,6 +1537,9 @@
       hydrateNationalStatus();   /* 立即显示上次扫描结果 */
       sweepNationalStatus();     /* 后台刷新全国城市状态 */
       mountChinaMapSheet(wrap, wrap);
+      if (focusedSavedCity) {
+        viewEl.querySelector('[data-action="focus-saved-city"][data-city="' + CSS.escape(focusedSavedCity) + '"]')?.focus({ preventScroll: true });
+      }
       if (focusedMapRow || sheetWasFocused) requestAnimationFrame(function () {
         if (!wrap.isConnected) return;
         var sheet = viewEl.querySelector('.national-panel .map-alert-sheet');
