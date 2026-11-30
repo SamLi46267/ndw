@@ -693,6 +693,7 @@
     zoomAnimation = requestAnimationFrame(frame);
   }
   function zoomAt(px, py, factor, animated) {
+    if (!animated) stopMapAnimation();
     var from = (animated && zoomDestination) || { z: state.zoom, x: state.panX, y: state.panY };
     var z = Math.max(1, Math.min(96, from.z * factor));
     if (Math.abs(z - from.z) < 0.001) return;
@@ -702,7 +703,6 @@
     if (animated) {
       animateView(z, x, y, 220);
     } else {
-      stopMapAnimation();
       setView(z, x, y);
     }
   }
@@ -1013,7 +1013,10 @@
     var focusedPlace = el.contains(document.activeElement) && document.activeElement.matches('[data-g="saved-place"]') &&
       document.activeElement.dataset.v;
     var refreshFocused = el.contains(document.activeElement) && document.activeElement.matches('[data-g="refresh"]');
-    var visibleSummary = el.querySelector('.gmap-summary:not([hidden])')?.dataset.event;
+    var previousSummary = el.querySelector('.gmap-summary:not([hidden])');
+    var visibleSummary = previousSummary?.dataset.event;
+    var focusedSummary = previousSummary?.contains(document.activeElement);
+    var focusedReport = focusedSummary && document.activeElement.getAttribute('href');
     var previousSheet = el.querySelector('.map-alert-sheet');
     var focusedMapRow = previousSheet?.contains(document.activeElement) && document.activeElement.dataset.mapRow;
     var sheetWasFocused = document.activeElement === previousSheet?.querySelector('summary');
@@ -1088,9 +1091,18 @@
       (row || sheet.querySelector('summary')).focus({ preventScroll: true });
     });
     var summary = el.querySelector('.gmap-summary');
-    if (summary && summary.dataset.event === visibleSummary) summary.setAttribute('data-keep-visible', '');
+    var sameSummary = summary && summary.dataset.event === visibleSummary;
+    if (sameSummary) summary.setAttribute('data-keep-visible', '');
     wms.key = '';
     applyView();
+    if (focusedSummary) {
+      if (sameSummary && !summary.hidden) {
+        var report = focusedReport && summary.querySelector('a[href="' + CSS.escape(focusedReport) + '"]');
+        (report || summary.querySelector('.gmap-summary-close')).focus({ preventScroll: true });
+      } else {
+        el.querySelector('[data-map-toggle]')?.focus({ preventScroll: true });
+      }
+    }
     syncSideHeight();
   }
 
