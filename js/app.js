@@ -343,10 +343,24 @@
 
   /* ---------- 全息地图/地球状态 ---------- */
   function refreshMaps() {
-    if (chinaMap) { chinaMap.setStatus(sessionStatus); }
+    updateChinaMapStatus();
     if (selectedMapCity && document.getElementById('cityInspection')) { inspectMapCity(selectedMapCity); }
     updateChinaMapSheet();
   }
+
+  function updateChinaMapStatus() {
+    var savedNav = viewEl.querySelector('[data-china-saved]');
+    if (!savedNav || !chinaMap) return;
+    var html = savedPlaces.mapNav('china');
+    if (savedNav.savedHtml !== html) {
+      savedNav.innerHTML = html;
+      savedNav.savedHtml = html;
+    }
+    var codes = new Set(savedPlaces.mapPlaces('china').map(function (place) { return place.code; }));
+    chinaMap.setStatus(sessionStatus, codes, savedPlaces.savedLabel());
+  }
+
+  window.addEventListener('ndw-saved-places-changed', refreshMaps);
 
   /* ---------- 全国态势扫描（打开网站即给所有城市上色） ---------- */
   var NATIONAL_STATUS_KEY = 'national_status';
@@ -1340,7 +1354,7 @@
       '<div class="map-meta"><a class="map-hint" href="#/map">' + esc(web('expandMap')) + ' ↗</a>' +
       '<p class="map-hint" id="mapCoverage" role="status">' + esc(web('coverage')) + ': ' + api.getSnapshotInfo().checked + ' / ' + api.getSnapshotInfo().total + '</p>' +
       '</div>' +
-      refreshStatus() + '<div class="map-preview"><div class="china-map-wrap" id="chinaMapWrap"></div></div>' +
+      refreshStatus() + '<div data-china-saved></div><div class="map-preview"><div class="china-map-wrap" id="chinaMapWrap"></div></div>' +
       window.NDAlertTools.mapList(l) + '<div id="cityInspection" class="city-inspection" role="status"></div>' +
       chinaMapLegend(t) +
       helpDisclosure('china-map-preview', t.nationalSituation, [explanations.get('map', l), explanations.get('freshness', l)]) +
@@ -1509,7 +1523,7 @@
       wrap.addEventListener('click', function (event) {
         if (!event.defaultPrevented && !event.target.closest('.ch-city')) location.hash = '#/map';
       });
-      chinaMap.setStatus(sessionStatus);
+      updateChinaMapStatus();
       setChinaBase(chinaBase);
       hydrateNationalStatus();   /* 立即显示上次扫描结果 */
       sweepNationalStatus();     /* 后台刷新全国城市状态 */
@@ -1558,7 +1572,7 @@
       '<div class="expanded-map-meta"><span id="mapCoverage" role="status">' + esc(web('coverage')) + ': ' + info.checked + ' / ' + info.total + '</span>' +
         chinaMapLegend(t) +
       '</div>' +
-      refreshStatus() + window.NDAlertTools.mapControlButton('expandedMapViewport', l) +
+      refreshStatus() + '<div data-china-saved></div>' + window.NDAlertTools.mapControlButton('expandedMapViewport', l) +
       '<div class="expanded-map-viewport" id="expandedMapViewport" data-map-control data-map-surface role="region" tabindex="0" aria-labelledby="expandedMapHeading">' +
         '<div id="expandedMap"></div>' +
       '</div>' + window.NDAlertTools.mapList(l) + '<div id="cityInspection" class="city-inspection" role="status"></div>' +
@@ -1567,7 +1581,7 @@
     explainView();
     var map = document.getElementById('expandedMap');
     chinaMap = __require('china-holo').create(map, inspectMapCity);
-    chinaMap.setStatus(sessionStatus);
+    updateChinaMapStatus();
     setChinaBase(chinaBase);
     hydrateNationalStatus();
     sweepNationalStatus();
@@ -1590,7 +1604,8 @@
         return marker.matches('.st-red,.st-orange,.st-yellow,.st-blue') &&
           window.NDAlertTools.inView(marker.querySelector('.ch-dot'), bounds);
       }).sort(function (a, b) {
-        return reliability.alertLevels.indexOf(sessionStatus[a.dataset.city].level) -
+        return Number(b.classList.contains('is-saved')) - Number(a.classList.contains('is-saved')) ||
+          reliability.alertLevels.indexOf(sessionStatus[a.dataset.city].level) -
           reliability.alertLevels.indexOf(sessionStatus[b.dataset.city].level);
       }).map(function (marker) {
         var adcode = marker.dataset.city;
@@ -2868,6 +2883,13 @@
       case 'refresh-map':
         refreshPublishedWarnings();
         break;
+      case 'focus-saved-city': {
+        var marker = viewEl.querySelector('.ch-city[data-city="' + CSS.escape(d.city) + '"] .ch-dot');
+        var viewport = document.getElementById('expandedMapViewport');
+        if (marker && viewport) window.NDAlertTools.centerInScroll(marker, viewport);
+        inspectMapCity(d.city);
+        break;
+      }
       case 'toggle-map-fit': {
         var fitViewport = document.getElementById('expandedMapViewport');
         if (fitViewport) {

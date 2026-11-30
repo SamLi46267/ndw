@@ -35,6 +35,24 @@
     us: { minor: 1, moderate: 2, severe: 3, extreme: 4 },
     gdacs: { green: 1, orange: 3, red: 4 }
   };
+  // Representative points from the US Census boundaries in us-atlas@3 (states-10m).
+  const usPoints = {
+    AK: [64.99, -153.85], AL: [32.26, -86.66], AR: [35.36, -92.26], AS: [-14.27, -170.64],
+    AZ: [33.32, -111.89], CA: [34.67, -117.53], CO: [38.70, -105.55], CT: [41.44, -72.67],
+    DC: [38.89, -76.99], DE: [38.66, -75.39], FL: [30.24, -83.65], GA: [31.98, -82.96],
+    GU: [13.46, 144.74], HI: [19.52, -155.39], IA: [42.02, -93.19], ID: [44.27, -114.07],
+    IL: [40.15, -89.52], IN: [39.17, -86.23], KS: [38.50, -98.33], KY: [37.76, -85.19],
+    LA: [30.16, -91.64], MA: [42.11, -72.08], MD: [39.36, -77.05], ME: [44.82, -69.01],
+    MI: [43.54, -84.54], MN: [47.77, -93.60], MO: [37.38, -92.02], MS: [31.14, -90.03],
+    MT: [46.68, -109.34], NC: [35.22, -80.39], ND: [47.47, -100.45], NE: [41.50, -100.03],
+    NH: [43.22, -71.63], NJ: [39.66, -74.85], NM: [35.44, -106.04], NV: [39.20, -117.03],
+    NY: [42.22, -76.61], OH: [40.73, -82.66], OK: [35.39, -97.22], OR: [44.13, -120.52],
+    PA: [41.00, -77.82], PR: [18.21, -66.40], RI: [41.79, -71.56], SC: [33.94, -80.59],
+    SD: [44.21, -100.25], TN: [35.83, -86.32], TX: [31.97, -100.31], UT: [39.00, -111.55],
+    VA: [37.56, -78.32], VI: [17.73, -64.76], VT: [44.56, -72.47], WA: [47.10, -120.61],
+    WI: [45.06, -90.21], WV: [39.18, -80.09], WY: [42.70, -107.55]
+  };
+  const warningColors = { minor: 'blue', moderate: 'yellow', severe: 'orange', extreme: 'red' };
   const thresholds = [0, 1, 3, 4];
 
   function t(label, lang) {
@@ -111,11 +129,59 @@
         '#/bulletins/all?state=' + resolved.code;
     }
 
-    function save(next) {
+    function mapPlaces(scope) {
+      return places().flatMap(place => {
+        const resolved = place.id === 'nearby' ? place : resolve(place.id);
+        if (scope !== 'global' && scope !== resolved.type) return [];
+        const { city, code } = resolved;
+        const [lat, lon] = city ? [city.lat, city.lng] : code ? usPoints[code] : [place.lat, place.lon];
+        return [{ id: place.id, name: describe(place), code: city ? city.adcode : code, lat, lon }];
+      });
+    }
+
+    function mapNav(scope) {
+      const saved = mapPlaces(scope);
+      if (!saved.length) return '';
+      const title = esc(t('title', lang()));
+      return '<nav class="map-saved-places" aria-label="' + title + '"><strong>' + title + '</strong>' +
+        saved.map(place => {
+          const action = scope === 'china' ? 'data-action="focus-saved-city" data-city="' + esc(place.code) + '"' :
+            scope === 'us' ? 'data-nws-saved="' + esc(place.code) + '"' :
+              'data-g="saved-place" data-v="' + esc(place.id) + '"';
+          return '<button type="button" ' + action + '>' + esc(place.name) + '</button>';
+        }).join('') + '</nav>';
+    }
+
+    function savedLabel() { return t('saved', lang()); }
+
+    function warningBadge(row, place, l) {
+      if (place.id.startsWith('cn-')) {
+        return ranks.china[row.level] ? [row.level, i18n.t(row.level + 'Alert', l)] : [];
+      }
+      if (place.id.startsWith('us-')) {
+        return [warningColors[row.level] || 'unknown', root.NDLiveBulletins.severityLabel(row.level, l)];
+      }
+      if (row.source === 'usgs') {
+        return ['magnitude', 'M' + row.magnitude, NDCore.magnitudeColor(row.magnitude, true)];
+      }
+      return ranks.gdacs[row.level] ? [row.level, 'GDACS · ' + NDCore.web('gdacs' + row.level[0].toUpperCase() + row.level.slice(1))] : [];
+    }
+
+    function renderWarning(row, place, l) {
+      const [color, label, accent] = warningBadge(row, place, l);
+      return '<li><a class="saved-warning" href="' + esc(row.href || placeUrl(place)) + '"' +
+        (color ? ' data-warning-color="' + color + '"' : '') +
+        (accent ? ' style="--warning-accent:' + esc(accent) + '"' : '') + '>' +
+        (label ? '<span class="saved-warning-badge">' + esc(label) + '</span>' : '') +
+        '<span>' + esc(row.source === 'usgs' ? row.location : row.title) + '</span></a></li>';
+    }
+
+    function save(next, placesChanged = true) {
       try { localStorage.setItem(key, JSON.stringify(next)); temporary = null; }
       catch (_) { temporary = next; }
       settingsRevision++;
       render();
+      if (placesChanged) root.dispatchEvent(new Event('ndw-saved-places-changed'));
     }
 
     function add(place) {
@@ -175,8 +241,7 @@
             result.rows.length ? '' : t(place.id === 'nearby' ? 'nearbyEmpty' : 'noAlerts', l)) +
           (result?.checkedAt ? ' <span>' + esc(NDAlertTools.t('checked', l) + ' · ' + NDCore.formatLocalDate(result.checkedAt, l)) + '</span>' : '') +
           '</p>';
-        if (result?.rows.length) summary += '<ul>' + result.rows.slice(0, 3).map(row => '<li><a href="' +
-          esc(row.href || placeUrl(place)) + '"><span data-alert-rank="' + row.rank + '"></span>' + esc(row.title) + '</a></li>').join('') + '</ul>';
+        if (result?.rows.length) summary += '<ul>' + result.rows.slice(0, 3).map(row => renderWarning(row, place, l)).join('') + '</ul>';
         if (result?.rows.length > 3) summary += '<a href="' + esc(placeUrl(place)) + '">' + esc(t('more', l)) + ' (' + result.rows.length + ')</a>';
       }
       if (place.id === 'nearby' && !manage) summary += closestCoveredCity(place);
@@ -247,7 +312,7 @@
         const active = alerts.filter(alert => ['active', 'unknown'].includes(reliability.warningValidity(alert)));
         return { checkedAt: alerts.fetchedAt || api.getCityFreshness({ city: city.name, adcode: city.adcode }).checkedAt,
           uncertain: api.getSnapshotInfo().fromCache, rows: active.map(alert => ({
-            id: alert.id, rank: ranks.china[alert.level] || 0, notify: reliability.warningValidity(alert) === 'active',
+            id: alert.id, rank: ranks.china[alert.level] || 0, level: alert.level, notify: reliability.warningValidity(alert) === 'active',
             title: i18n.alertTitle(alert.title, alert.type, alert.level, lang()), href: '#/detail?id=' + encodeURIComponent(alert.id)
           })) };
       });
@@ -258,7 +323,7 @@
       const now = Date.now();
       const tooOld = result.published && now - result.checkedAt >= 30 * 60000;
       return { checkedAt: result.checkedAt, uncertain: tooOld || result.retained, fallback: result.published || result.retained, rows: root.NDLiveBulletins.activeRows(result, now).filter(row => row.states.includes(code)).map(row => ({
-        id: row.incidentId || row.id, rank: ranks.us[row.severity] || 0, notify: true, title: row.event,
+        id: row.incidentId || row.id, rank: ranks.us[row.severity] || 0, level: row.severity, notify: true, title: row.event,
         href: '#/bulletins/all?state=' + code + '&alert=' + encodeURIComponent(row.id)
       })) };
     }
@@ -273,16 +338,17 @@
       const near = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) &&
         distanceKm(place.lat, place.lon, lat, lon) <= radiusKm;
       const quakes = freshQuakes ? GdacsStatus.recentQuakes(seismic.data, now).filter(quake => near(quake.latitude, quake.longitude)).map(quake => ({
-        id: 'quake:' + quake.id, rank: quake.magnitude >= 7 ? 4 : quake.magnitude >= 5.5 ? 3 : 1, notify: true, source: 'usgs',
-        title: 'M' + quake.magnitude + ' · ' + (quake.place || 'USGS'),
+        id: 'quake:' + quake.id, rank: quake.magnitude >= 7 ? 4 : quake.magnitude >= 5.5 ? 3 : 1, notify: true, source: 'usgs', magnitude: quake.magnitude,
+        title: 'M' + quake.magnitude + ' · ' + (quake.place || 'USGS'), location: quake.place || 'USGS',
         href: '#/disasters?mode=live&event=' + encodeURIComponent(quake.id)
       })) : [];
       const gdacs = freshDisasters ? (disasters.data.features || []).flatMap(feature => {
         const p = feature.properties;
         const [lon, lat] = feature.geometry?.coordinates || [];
         if (!p || !GdacsStatus.active(p, now) || !GdacsStatus.fresh(p, now) || !near(lat, lon)) return [];
+        const level = String(p.alertlevel).toLowerCase();
         return [{
-          id: p.eventtype + ':' + p.eventid, rank: ranks.gdacs[String(p.alertlevel).toLowerCase()] || 0, notify: true, source: 'gdacs',
+          id: p.eventtype + ':' + p.eventid, rank: ranks.gdacs[level] || 0, level, notify: true, source: 'gdacs',
           title: p.name || p.description || 'GDACS',
           href: '#/disasters?mode=live&event=' + encodeURIComponent([p.eventtype, p.eventid, p.episodeid].join(':'))
         }];
@@ -390,7 +456,7 @@
       const id = event.target.dataset.watchThreshold;
       const threshold = Number(event.target.value);
       if (!id || !thresholds.includes(threshold)) return;
-      save(places().map(place => place.id === id ? { ...place, threshold } : place));
+      save(places().map(place => place.id === id ? { ...place, threshold } : place), false);
       await resetSeen(id);
       check(id);
     });
@@ -398,13 +464,14 @@
       if (event.key !== key) return;
       settingsRevision++;
       render();
+      root.dispatchEvent(new Event('ndw-saved-places-changed'));
       check();
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
     root.addEventListener('online', () => check());
     setInterval(() => { if (!document.hidden || ctx.enabled()) check(); }, 180000);
 
-    return { check, render, add, places, panel, markButton, resetSeen };
+    return { check, render, add, places, panel, markButton, resetSeen, mapPlaces, mapNav, savedLabel };
   }
   const api = { start, deliver, distanceKm };
   if (typeof module === 'object' && module.exports) module.exports = api;

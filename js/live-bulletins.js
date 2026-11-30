@@ -288,7 +288,7 @@
     return '<section class="bulletin-map-card" aria-labelledby="nwsMapTitle">' +
         '<h2 id="nwsMapTitle">' + t.mapTitle + '</h2>' +
         explanations.disclosure(lang, 'us-map-controls', t.mapTitle, [tools.t('activateHint', lang), t.mapHelp, t.mapPan]) +
-        tools.mapControlButton('nwsMapViewport', lang) +
+        '<div data-nws-saved-places></div>' + tools.mapControlButton('nwsMapViewport', lang) +
         '<div class="bulletin-map-viewport" id="nwsMapViewport" data-map-control data-map-surface tabindex="0" role="region" aria-labelledby="nwsMapTitle"><div class="bulletin-map"></div></div>' + tools.mapList(lang) +
         '<p class="bulletin-map-selection" role="status" hidden></p>' +
         '<div class="bulletin-map-legend"><strong>' + t.mapHighest + '</strong>' +
@@ -386,6 +386,8 @@
     const map = section.querySelector('.bulletin-map');
     const selection = section.querySelector('.bulletin-map-selection');
     const unknown = section.querySelector('.bulletin-map-unknown');
+    const savedNav = section.querySelector('[data-nws-saved-places]');
+    let savedCodes = new Set();
     const listTitle = section.querySelector('#nwsRecordsTitle');
     const listTotal = section.querySelector('.bulletin-total');
     const mapRequest = map ? new AbortController() : null;
@@ -417,8 +419,12 @@
     const mapSheet = section.querySelector('.map-alert-sheet');
     const updateSheet = tools.mountMapList(mapSheet, viewport, bounds => {
       const visible = new Set(Array.from(map.querySelectorAll('[data-state]')).filter(node => tools.inView(node, bounds)).map(node => node.dataset.state));
-      return currentRows.filter(row => row.states.some(code => visible.has(code))).map(row => {
-        const state = row.states.includes(select.value) && visible.has(select.value) ? select.value : row.states.find(code => visible.has(code));
+      return currentRows.filter(row => row.states.some(code => visible.has(code))).sort((a, b) =>
+        Number(b.states.some(code => savedCodes.has(code) && visible.has(code))) -
+        Number(a.states.some(code => savedCodes.has(code) && visible.has(code)))
+      ).map(row => {
+        const state = row.states.includes(select.value) && visible.has(select.value) ? select.value :
+          row.states.find(code => savedCodes.has(code) && visible.has(code)) || row.states.find(code => visible.has(code));
         return { html: '<button type="button" data-map-row="' + esc(row.id) + '" data-nws-area="' + state +
           '" aria-pressed="' + (row.id === selectedAlert || (!selectedAlert && row.states.includes(select.value))) + '"><strong>' + esc(row.event) + '</strong><span>' +
           esc(row.severity ? t.severity[row.severity] + ' · ' + areas[state] : areas[state]) + '</span></button>' };
@@ -435,10 +441,11 @@
       const summaries = stateSummaries(valid || []);
       unknown.hidden = Boolean(valid);
       function stateDescription(state) {
-        if (!valid) return areas[state] + ' · ' + t.mapUnknown;
+        const place = areas[state] + (savedCodes.has(state) ? ' · ' + root.ndwPlaces.savedLabel() : '');
+        if (!valid) return place + ' · ' + t.mapUnknown;
         const summary = summaries[state];
         const level = summary ? (t.severity[summary.severity] || t.mapSeverityUnknown) : t.mapClear;
-        return areas[state] + ' · ' + level + ' · ' + t.mapCount + ' ' + (summary?.count || 0);
+        return place + ' · ' + level + ' · ' + t.mapCount + ' ' + (summary?.count || 0);
       }
       selection.hidden = !select.value;
       selection.textContent = select.value ? stateDescription(select.value) : '';
@@ -447,6 +454,7 @@
         const summary = summaries[state];
         node.dataset.mapLevel = !valid ? 'unavailable' : summary ? (summary.severity || 'unspecified') : 'clear';
         node.classList.toggle('is-selected', select.value === state);
+        node.classList.toggle('is-saved', savedCodes.has(state));
         node.querySelector('title').textContent = stateDescription(state);
       });
     }
@@ -601,6 +609,23 @@
       changeArea();
       tools.centerInScroll(map.querySelector('.bulletin-state[data-state="' + select.value + '"]'), viewport);
     }
+    function selectSaved(event) {
+      const place = event.target.closest('[data-nws-saved]');
+      if (!place) return;
+      select.value = place.dataset.nwsSaved;
+      selectArea();
+      tools.centerInScroll(map.querySelector('.bulletin-state[data-state="' + select.value + '"]'), viewport);
+    }
+    function updateSavedPlaces() {
+      savedCodes = new Set(root.ndwPlaces?.mapPlaces('us').map(place => place.code));
+      const html = root.ndwPlaces?.mapNav('us') || '';
+      if (savedNav.savedHtml !== html) {
+        savedNav.innerHTML = html;
+        savedNav.savedHtml = html;
+      }
+      if (feed) updateRows();
+      else updateMap(null);
+    }
     function visibilityChanged() {
       if (!document.hidden && (!feed || Date.now() - attemptedAt >= pollInterval)) {
         load();
@@ -613,6 +638,11 @@
     button.addEventListener('click', refresh);
     mapSheet?.addEventListener('click', selectMapAlert);
     document.addEventListener('visibilitychange', visibilityChanged);
+    if (savedNav) {
+      savedNav.addEventListener('click', selectSaved);
+      root.addEventListener('ndw-saved-places-changed', updateSavedPlaces);
+      updateSavedPlaces();
+    }
     const poll = setInterval(() => load(), pollInterval);
     dispose = function () {
       updateSheet.dispose?.();
@@ -625,6 +655,8 @@
       select.removeEventListener('change', selectArea);
       button.removeEventListener('click', refresh);
       document.removeEventListener('visibilitychange', visibilityChanged);
+      savedNav?.removeEventListener('click', selectSaved);
+      if (savedNav) root.removeEventListener('ndw-saved-places-changed', updateSavedPlaces);
     };
     load();
   }
@@ -633,7 +665,12 @@
     return [labels.severe + ' / ' + labels.extreme, labels.extreme];
   }
 
-  const api = { render, mount, unmount, loadCurrentBulletins, activeRows, areas, severityLabels };
+  function severityLabel(level, lang) {
+    const t = messages[lang] || messages.en;
+    return severityLevels.includes(level) ? t.severity[level] : t.mapSeverityUnknown;
+  }
+
+  const api = { render, mount, unmount, loadCurrentBulletins, activeRows, areas, severityLabel, severityLabels };
   if (typeof module === 'object' && module.exports) module.exports = { ...api, readFeed, loadBulletins, newestBulletins, stateSummaries, mapHtml, rowHtml, messages };
   else root.NDLiveBulletins = api;
 })(typeof window === 'object' ? window : globalThis);

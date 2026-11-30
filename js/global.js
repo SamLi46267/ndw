@@ -461,6 +461,14 @@
       parts.push('<text x="' + q.x.toFixed(1) + '" y="' + (q.y - 2).toFixed(1) + '" text-anchor="middle">' + esc(c.name) + '</text>');
     });
     parts.push('</g>');
+    parts.push('<g class="gmap-saved-places">');
+    (window.ndwPlaces?.mapPlaces('global') || []).forEach(function (place) {
+      var p = proj(place.lon, place.lat);
+      parts.push('<g data-saved-place="' + esc(place.id) + '" transform="translate(' + p.x.toFixed(1) + ',' + p.y.toFixed(1) +
+        ')"><g class="gmarker-inner"><circle class="gmap-saved-outer" r="8"/><circle class="gmap-saved-inner" r="5"/>' +
+        '<title>' + esc(place.name + ' · ' + window.ndwPlaces.savedLabel()) + '</title></g></g>');
+    });
+    parts.push('</g>');
     var now = Date.now();
     var liveQuakes = state.mode === 'live' && GdacsStatus.quakeSnapshotFresh(state.live, now);
     function markerPulse(radius, index) {
@@ -980,6 +988,8 @@
     if (gesture?.map.isConnected) { paintAfterGesture = true; return; }
     var focusedControls = el.contains(document.activeElement) && document.activeElement.matches('[data-map-toggle]');
     var focusedHelp = el.contains(document.activeElement) && document.activeElement.closest('details[data-help]');
+    var focusedPlace = el.contains(document.activeElement) && document.activeElement.matches('[data-g="saved-place"]') &&
+      document.activeElement.dataset.v;
     var refreshFocused = el.contains(document.activeElement) && document.activeElement.matches('[data-g="refresh"]');
     var previousSheet = el.querySelector('.map-alert-sheet');
     var focusedMapRow = previousSheet?.contains(document.activeElement) && document.activeElement.dataset.mapRow;
@@ -1011,6 +1021,7 @@
       (state.layers.gdacs && (state.mode === 'live' ? !cache.gdacsRaw : !cache.gdacsHistory) ? '<p class="history-notice" role="status">GDACS · ' + esc(web('dataUnavailable')) + '</p>' : '') +
       (gdacsOverdue ? '<p class="history-notice" role="status">GDACS · ' + esc(outdated) + '</p>' +
         help('global-gdacs-status', 'GDACS', [window.NDLocale.phrase('GDACS 更新已延迟。虚线标记为上次报告的位置，当前状态尚未确认；这不代表灾害已结束。', 'GDACS updates are overdue. Dashed markers show last-reported locations; current status is unconfirmed. A delayed update does not mean the disasters have ended.', lang())]) : '') +
+      (window.ndwPlaces?.mapNav('global') || '') +
       '<div class="global-layout"><div id="globalMapControls" data-map-control class="global-map-wrap' + (state.fullscreen ? ' gfull' : '') + '">' + mapSvg(quakes) +
         mapSummary(state.selected) +
         '<div class="gzoom" data-map-engage>' +
@@ -1043,6 +1054,7 @@
     }
     window.NDAlertTools.restoreMapControls(el.querySelector('#globalMapControls'));
     if (focusedControls) el.querySelector('[data-map-toggle]')?.focus({ preventScroll: true });
+    if (focusedPlace) el.querySelector('[data-g="saved-place"][data-v="' + CSS.escape(focusedPlace) + '"]')?.focus({ preventScroll: true });
     if (refreshFocused) el.querySelector('[data-g="refresh"]')?.focus({ preventScroll: true });
     var sheet = el.querySelector('.map-alert-sheet');
     sheet.open = Boolean(sheetWasOpen);
@@ -1062,6 +1074,15 @@
     var g = e.target.closest('[data-g]');
     if (g) {
       var k = g.getAttribute('data-g'), v = g.getAttribute('data-v');
+      if (k === 'saved-place') {
+        var place = window.ndwPlaces?.mapPlaces('global').find(function (point) { return point.id === v; });
+        if (place) {
+          var point = proj(place.lon, place.lat);
+          var zoom = Math.max(4, state.zoom);
+          animateView(zoom, W / 2 - zoom * point.x, H / 2 - zoom * point.y);
+        }
+        return;
+      }
       if (k === 'refresh') { refreshData(true); return; }
       if (k === 'close-summary') { closeMapSummary(); return; }
       if (k === 'zoom') {
@@ -1235,6 +1256,7 @@
       viewEl.__ndGlobalBound = true;
     }
     if (!bound) {
+      window.addEventListener('ndw-saved-places-changed', function () { if (globalPageVisible()) paint(); });
       window.addEventListener('pointermove', onPointerMove);
       window.addEventListener('pointerup', endPointer);
       window.addEventListener('pointercancel', endPointer);

@@ -49,6 +49,7 @@
         '<g class="ch-city"' + (onClickCity ? ' role="button" tabindex="0" aria-label="' + label + '"' : '') + ' data-city="' + c.adcode + '" data-name="' + c.name + '">' +
         '<circle class="ch-hit" cx="' + x + '" cy="' + y + '" r="12" fill="transparent"/>' +
         '<circle class="ch-halo" cx="' + x + '" cy="' + y + '" r="9"/>' +
+        '<circle class="ch-saved-ring" cx="' + x + '" cy="' + y + '" r="12"/>' +
         '<circle class="ch-dot" cx="' + x + '" cy="' + y + '" r="3.2"/>' +
         '<text class="ch-label" x="' + (parseFloat(x) + 7) + '" y="' + (parseFloat(y) - 6) + '">' + label + '</text>' +
         '</g>';
@@ -119,7 +120,8 @@
       nodes.sort(function (a, b) {
         function priority(node) {
           var status = map[node.getAttribute('data-city')] || {};
-          if (node.classList.contains('is-selected')) return alertLevels.length + 1;
+          if (node.classList.contains('is-selected')) return alertLevels.length + 2;
+          if (node.classList.contains('is-saved')) return alertLevels.length + 1;
           if (status.unavailable || window.__modules.reliability.freshness(status.checkedAt) !== 'available') return 0;
           var rank = alertLevels.indexOf(status.level);
           return rank < 0 ? 0 : alertLevels.length - rank;
@@ -130,12 +132,14 @@
       nodes.forEach(function (node, index) { node.classList.toggle('label-hidden', !visible[index]); });
     }
 
-    function setStatus(map) {
+    function setStatus(map, savedCodes, savedLabel) {
       map = map || {};
       cities.forEach(function (c) {
         var node = svg.querySelector('.ch-city[data-city="' + c.adcode + '"]');
         if (!node) { return; }
         node.classList.remove('st-none', 'st-safe', 'st-red', 'st-orange', 'st-yellow', 'st-blue', 'st-history');
+        var saved = savedCodes?.has(c.adcode);
+        node.classList.toggle('is-saved', Boolean(saved));
         var s = map[c.adcode];
         var reliability = window.__modules.reliability;
         var state = reliability.freshness(s && s.checkedAt);
@@ -149,7 +153,7 @@
         if (level) description += '. ' + window.__modules.i18n.t(level + 'Alert', language);
         var tooltip = node.querySelector('title');
         if (!tooltip) { tooltip = document.createElementNS('http://www.w3.org/2000/svg', 'title'); node.prepend(tooltip); }
-        tooltip.textContent = window.__modules.i18n.placeName(c.name, window.__modules.i18n.getLang()) + ' — ' + description;
+        tooltip.textContent = window.__modules.i18n.placeName(c.name, window.__modules.i18n.getLang()) + ' — ' + (saved ? savedLabel + ' · ' : '') + description;
         if (onClickCity) node.setAttribute('aria-label', tooltip.textContent);
         if (hasHistory && state !== 'available') { node.classList.add('st-history'); }
         else if (hasHistory && s.count === 0) { node.classList.add('st-safe'); }
