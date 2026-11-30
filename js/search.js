@@ -170,6 +170,7 @@
         request.then(function(docs){if(token!==session||!overlay)return;loading=false;ingest(docs.documents);loadHistory(token);}).catch(function(){if(token!==session||!overlay)return;loading=false;renderList();overlay.querySelector('.search-status').textContent=window.NDLocale.phrase('部分搜索内容暂不可用，请稍后重试。','Some searchable content is unavailable. Please retry shortly.',ctx.lang());});
         providers.forEach(function(provider){Promise.resolve().then(provider).then(function(docs){if(token===session)ingest(docs);}).catch(function(){});});
       }
+      var stopSizing;
       function open() {
         if (overlay) {
           input.focus();
@@ -185,7 +186,7 @@
           '<div class="search-dialog" role="dialog" aria-modal="true" aria-label="' + esc(ctx.web('searchTitle')) + '">' +
             '<div class="search-bar">' + ctx.SVG.iSearch +
               '<input class="search-input" id="ndSearchInput" type="search" aria-label="' + esc(ctx.web('searchTitle')) + '" autocomplete="off" spellcheck="false" placeholder="' + esc(ctx.web('searchPlaceholder')) + '">' +
-              '<span class="search-hint">Esc</span>' +
+              '<button type="button" class="search-close" aria-label="' + esc(ctx.T().close) + '">×</button>' +
             '</div>' +
             '<div class="search-status" role="status"></div>' +
             '<div class="search-list" id="ndSearchList"></div>' +
@@ -193,6 +194,8 @@
         document.body.appendChild(overlay);
         input = overlay.querySelector('#ndSearchInput');
         listEl = overlay.querySelector('#ndSearchList');
+        var closeButton = overlay.querySelector('.search-close');
+        closeButton.addEventListener('click', close);
         overlay.addEventListener('click', function (e) {
           if (e.target === overlay) { close(); }
         });
@@ -203,20 +206,37 @@
         overlay.addEventListener('keydown', function (e) {
           if (e.key === 'Escape') { e.preventDefault(); close(); return; }
           if (e.key === 'Tab') {
-            var last = listEl.lastElementChild;
-            if (!last || last.tagName !== 'BUTTON') { e.preventDefault(); input.focus(); }
-            else if (e.shiftKey && e.target === input) { e.preventDefault(); last.focus(); }
+            var results = listEl.querySelectorAll('button');
+            var last = results[results.length - 1] || closeButton;
+            if (e.shiftKey && e.target === input) { e.preventDefault(); last.focus(); }
             else if (!e.shiftKey && e.target === last) { e.preventDefault(); input.focus(); }
           }
         });
         input.addEventListener('keydown', onKey);
         renderList();
         loadContent(token);
-        setTimeout(function () { if (input) { input.focus(); } }, 0);
+        input.focus();
+        var viewport = window.visualViewport;
+        if (viewport) {
+          function sizeSearch() {
+            if (!overlay) return;
+            overlay.style.setProperty('--search-height', viewport.height + 'px');
+            overlay.style.setProperty('--search-offset', viewport.offsetTop + 'px');
+          }
+          viewport.addEventListener('resize', sizeSearch);
+          viewport.addEventListener('scroll', sizeSearch);
+          stopSizing = function () {
+            viewport.removeEventListener('resize', sizeSearch);
+            viewport.removeEventListener('scroll', sizeSearch);
+          };
+          sizeSearch();
+        }
       }
 
       function close() {
         session++; loading=false;
+        if (stopSizing) stopSizing();
+        stopSizing = null;
         if (overlay && overlay.parentNode) { overlay.parentNode.removeChild(overlay); }
         overlay = null;
         if (opener && opener.isConnected) { opener.focus({ preventScroll: true }); }

@@ -716,7 +716,11 @@
 
   function mapPoint(map, x, y) {
     var matrix = map.getScreenCTM();
-    return matrix && new DOMPoint(x, y).matrixTransform(matrix.inverse());
+    if (!matrix) return null;
+    var point = map.createSVGPoint();
+    point.x = x;
+    point.y = y;
+    return point.matrixTransform(matrix.inverse());
   }
 
   function onWheel(e) {

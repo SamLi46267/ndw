@@ -77,12 +77,23 @@
     function pyroControls(t) {
       var labels = t.gamePyroControls;
       var arrows = { up: '↑', left: '←', down: '↓', right: '→' };
-      return '<div class="pyro-controls" role="group" aria-label="' + esc(labels.label) + '">' +
+      return '<div class="game-controls pyro-controls" role="group" aria-label="' + esc(labels.label) + '">' +
         Object.keys(arrows).map(function (direction) {
           return '<button type="button" data-pyro-move="' + direction + '" aria-label="' +
             esc(labels[direction]) + '">' + arrows[direction] + '</button>';
         }).join('') +
       '</div>';
+    }
+
+    function aquaControls(t) {
+      var labels = t.gameAquaControls;
+      var arrows = { left: '←', right: '→', up: '↑', down: '↓' };
+      return '<div class="game-controls aqua-controls" role="group" aria-label="' + esc(labels.label) + '">' +
+        Object.keys(arrows).map(function (direction) {
+          return '<button type="button" data-aqua-control="' + direction + '" aria-label="' +
+            esc(labels[direction]) + '">' + arrows[direction] + '</button>';
+        }).join('') +
+        '<button type="button" class="btn btn-green" data-aqua-control="fire">' + esc(labels.fire) + '</button></div>';
     }
 
     function renderGameView() {
@@ -97,9 +108,9 @@
             '<div class="game-title"><h1>' + esc(name) + '</h1><p>' + esc(how) + '</p></div>' +
             '<div class="game-hud" id="gameHUD"></div>' +
             '<canvas id="gameCanvas" class="game-canvas"></canvas>' +
-            (g === 'pyro' ? pyroControls(t) : '') +
+            (g === 'pyro' ? pyroControls(t) : aquaControls(t)) +
             '<button class="game-help-btn" id="gameHelpBtn" type="button" aria-label="' + esc(how) + '">?</button>' +
-            '<div class="game-help-panel" id="gameHelpPanel"' + (g === 'pyro' ? ' hidden' : '') + '>' +
+            '<div class="game-help-panel" id="gameHelpPanel" hidden>' +
               '<button class="game-help-close" id="gameHelpClose" type="button" aria-label="' + esc(t.close) + '">×</button>' +
               '<div class="game-help-body">' + esc(how) + '</div>' +
             '</div>' +

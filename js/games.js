@@ -8,7 +8,10 @@
   var running = false;
   var scene, camera, renderer, clock;
   var rafId = null;
-  var container = null, cv = null;
+  var container = null, cv = null, fallbackContext = null;
+  var gameWidth, gameHeight, gamePixelRatio, gameResizeObserver;
+  var touchAim = false;
+  var lastHud = '';
   var state = null, L = {};
   var frameEl = null;
   var panelEl = null;
@@ -22,25 +25,84 @@
   function setupRenderer(canvas) {
     cv = canvas;
     frameEl = cv.parentElement;
-    var w = Math.max(320, frameEl.clientWidth);
-    var h = Math.max(300, Math.min(560, Math.floor(w * 0.72)));
-    renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(window.devicePixelRatio);
-    renderer.setSize(w, h);
-    renderer.shadowMap.enabled = true;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+    } catch (_) {
+      return useFallback();
+    }
+    renderer.shadowMap.enabled = frameEl.clientWidth >= 640;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.LinearToneMapping;
     renderer.toneMappingExposure = 0.72;
-    cv.style.display = 'none';
-    cv.after(renderer.domElement);
+    cv.hidden = true;
     container = renderer.domElement;
-    container.style.width = '100%';
-    container.style.borderRadius = '10px';
-    container.style.display = 'block';
-    frameEl.style.position = 'relative';
-    frameEl.style.overflow = 'hidden';
-    return { w: w, h: h };
+    cv.after(container);
+    container.addEventListener('webglcontextlost', useFallback);
+    resizeGame();
+    return true;
+  }
+
+  function disposeRenderer() {
+    if (!renderer) return;
+    renderer.domElement.removeEventListener('webglcontextlost', useFallback);
+    renderer.dispose();
+    renderer.domElement.remove();
+    renderer = null;
+  }
+
+  function useFallback(event) {
+    if (event) event.preventDefault();
+    var restoreFocus = container && container === document.activeElement;
+    disposeRenderer();
+    try { fallbackContext = cv.getContext('2d'); } catch (_) { fallbackContext = null; }
+    if (!fallbackContext) {
+      if (event) { showUnavailable(); running = false; }
+      return false;
+    }
+    container = cv;
+    cv.hidden = false;
+    cv.dataset.renderMode = '2d';
+    gameWidth = 0;
+    resizeGame();
+    if (restoreFocus) cv.focus({ preventScroll: true });
+    return true;
+  }
+
+  function resizeGame() {
+    if (!container || !frameEl.clientWidth) return;
+    container.classList.add('game-surface');
+    var width = Math.max(1, container.clientWidth);
+    var height = Math.min(560, Math.max(190, Math.round(width * 0.72)), Math.max(190, Math.round(window.innerHeight * 0.66)));
+    var pixelRatio = Math.min(width < 640 ? 1.5 : 2, window.devicePixelRatio || 1);
+    if (width === gameWidth && height === gameHeight && pixelRatio === gamePixelRatio) return;
+    gameWidth = width;
+    gameHeight = height;
+    gamePixelRatio = pixelRatio;
+    container.tabIndex = 0;
+    container.setAttribute('aria-label', L.gamePlayArea);
+    container.style.height = height + 'px';
+    if (renderer) {
+      if (renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio);
+      renderer.setSize(width, height, false);
+    } else {
+      container.width = Math.round(width * pixelRatio);
+      container.height = Math.round(height * pixelRatio);
+    }
+    if (camera) {
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+    }
+  }
+
+  function showUnavailable() {
+    cv.hidden = true;
+    var message = document.createElement('p');
+    message.className = 'state-box';
+    message.setAttribute('role', 'status');
+    message.textContent = L.gameGraphicsUnavailable;
+    cv.after(message);
+    frameEl.querySelector('.game-controls')?.setAttribute('hidden', '');
   }
 
   function makeLights(x, y, z) {
@@ -344,6 +406,7 @@
     panelEl.className = 'game-panel';
     panelEl.innerHTML = html;
     frameEl.appendChild(panelEl);
+    panelEl.querySelector('button')?.focus({ preventScroll: true });
     return panelEl;
   }
   function hidePanel() {
@@ -392,7 +455,7 @@
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x4aa3e8);
     scene.fog = new THREE.Fog(0x7fc4ff, 180, 600);
-    camera = new THREE.PerspectiveCamera(58, 1.38, 0.1, 400);
+    camera = new THREE.PerspectiveCamera(58, gameWidth / gameHeight, 0.1, 400);
     camera.position.set(0, 4.2, 5.2);
     camera.lookAt(0, 1.0, -30);
     makeLights(8, 20, 6);
@@ -407,7 +470,7 @@
     // 湖面：法线波纹 + 天空反射
     var wTex = waterNormalTexture();
     wTex.repeat.set(48, 36);
-    if (!ENV_TEX) {
+    if (renderer?.shadowMap.enabled && !ENV_TEX) {
       var pmrem = new THREE.PMREMGenerator(renderer);
       var envScene = new THREE.Scene();
       envScene.add(new THREE.Mesh(
@@ -432,7 +495,7 @@
     S.waterTex = wTex;
 
     // 公园环境（草地、道路、树、建筑、栈桥）
-    addPark(scene);
+    if (renderer) addPark(scene);
 
     // 平台
     var deck = new THREE.Mesh(
@@ -470,6 +533,7 @@
     }
 
     // 静态场景反射：把湖周围环境烘焙到 cubemap，作为更清晰的水面反射
+    if (!renderer?.shadowMap.enabled) return S;
     var cubeRT = new THREE.WebGLCubeRenderTarget(256, {
       generateMipmaps: true,
       minFilter: THREE.LinearMipmapLinearFilter
@@ -631,36 +695,29 @@
     }
   }
 
-  // 弹道积分（返回落点 + 轨迹点）
-  function simulateShot(yaw, pitch) {
+  // Integrate the ring trajectory to the water surface.
+  function predictLanding(yaw, pitch) {
     var start = new THREE.Vector3(0, 1.4, -0.7);
     // 变换到 yaw 坐标系
     var fwd = new THREE.Vector3(0, Math.sin(pitch), -Math.cos(pitch)).applyEuler(new THREE.Euler(0, yaw, 0));
     var vel = fwd.multiplyScalar(PHYS.v0);
     var pos = start.clone();
     var dt = 0.012;
-    var pts = [];
     for (var i = 0; i < 600; i++) {
       var speed = vel.length();
       if (speed > 0) {
         var drag = PHYS.k * speed * speed;
-        vel.addScaledVector(vel.clone().normalize(), -drag * dt);
+        vel.multiplyScalar(1 - drag * dt / speed);
       }
       vel.y -= G * dt;
       pos.addScaledVector(vel, dt);
-      if (i % 6 === 0) { pts.push(pos.clone()); }
-      if (pos.y <= 0 && i > 2) {
-        // 线性插值到水面
-        pts.push(pos.clone());
-        return { land: pos.clone(), pts: pts };
-      }
+      if (pos.y <= 0 && i > 2) break;
     }
-    return { land: pos.clone(), pts: pts };
+    return pos;
   }
 
   function fireAqua(S) {
     if (S.over || S.cooldown > 0) { return; }
-    var sim = simulateShot(S.yaw, S.pitch);
     var dir = new THREE.Vector3(0, Math.sin(S.pitch), -Math.cos(S.pitch))
       .applyEuler(new THREE.Euler(0, S.yaw, 0));
     var ring = new THREE.Mesh(
@@ -708,12 +765,16 @@
     });
 
     // 落点预测
-    var sim = simulateShot(S.yaw, S.pitch);
-    S.marker.position.set(sim.land.x, 0.05, sim.land.z);
+    if (!S.landing || S.aimYaw !== S.yaw || S.aimPitch !== S.pitch) {
+      S.landing = predictLanding(S.yaw, S.pitch);
+      S.aimYaw = S.yaw;
+      S.aimPitch = S.pitch;
+    }
+    S.marker.position.set(S.landing.x, 0.05, S.landing.z);
     // 落点是否在某个目标的命中范围内（锁定提示）
     var locked = false;
     S.targets.forEach(function (tg) {
-      if (!tg.userData.saved && sim.land.distanceTo(tg.position) < 2.2) { locked = true; }
+      if (!tg.userData.saved && S.landing.distanceTo(tg.position) < 2.2) { locked = true; }
     });
     S.marker.material.color.set(locked ? 0x2dff6a : 0xffe600);
     S.marker.scale.setScalar(locked ? 1.4 : 1.0);
@@ -741,7 +802,7 @@
       var speed = r.vel.length();
       if (speed > 0) {
         var drag = PHYS.k * speed * speed;
-        r.vel.addScaledVector(r.vel.clone().normalize(), -drag * dt);
+        r.vel.multiplyScalar(1 - drag * dt / speed);
       }
       r.vel.y -= G * dt;
       r.pos.addScaledVector(r.vel, dt);
@@ -858,6 +919,7 @@
     );
     panel.querySelector('button').addEventListener('click', function () {
       hidePanel();
+      container.focus({ preventScroll: true });
       if (complete) beginRun(init);
       else state = init(S.level + 1);
     });
@@ -883,6 +945,7 @@
     );
     p.querySelector('[data-gp=retry]').addEventListener('click', function () {
       hidePanel();
+      container.focus({ preventScroll: true });
       state = init(S.level);
     });
   }
@@ -923,7 +986,7 @@
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0c1a12);
     scene.fog = new THREE.Fog(0x0c1a12, 30, 70);
-    camera = new THREE.PerspectiveCamera(50, 1.38, 0.1, 200);
+    camera = new THREE.PerspectiveCamera(50, gameWidth / gameHeight, 0.1, 200);
     var n = S.n, c = S.cell;
     var span = n * c;
     camera.position.set(span * 0.55, span * 0.85, span * 0.62 + 4);
@@ -1435,9 +1498,19 @@
   }
 
   /* ---------------- 输入 ---------------- */
-  function onPyroControl(e) {
-    var button = e.target.closest('[data-pyro-move]');
-    if (!button || !running || state.type !== 'pyro' || state.over) return;
+  function onGameControl(e) {
+    if (!running || state.over) return;
+    var button = e.target.closest('[data-pyro-move], [data-aqua-control]');
+    if (!button) return;
+    if (state.type === 'aqua') {
+      var action = button.dataset.aquaControl;
+      if (action === 'fire') fireAqua(state);
+      else if (action === 'left') state.yaw += 2 * Math.PI / 180;
+      else if (action === 'right') state.yaw -= 2 * Math.PI / 180;
+      else if (action === 'up') state.pitch += 2 * Math.PI / 180;
+      else if (action === 'down') state.pitch -= 2 * Math.PI / 180;
+      return;
+    }
     var direction = button.dataset.pyroMove;
     if (!Object.hasOwn(pyroMoves, direction)) return;
     if (state.moving) state.queuedMove = direction;
@@ -1446,14 +1519,14 @@
 
   function onKey(e, down) {
     if (!running || !state) { return; }
-    if (down && e.target instanceof Element && e.target.closest('button:not([data-pyro-move]), a, select, input, textarea, summary')) { return; }
+    if (down && e.target instanceof Element && e.target.closest('button:not([data-pyro-move]):not([data-aqua-control]), a, select, input, textarea, summary')) { return; }
     var k = e.key;
     if (state.type === 'aqua') {
       if (e.key === 'a' || e.key === 'A' || k === 'ArrowLeft') { state.input.l = down; e.preventDefault(); }
       if (e.key === 'd' || e.key === 'D' || k === 'ArrowRight') { state.input.r = down; e.preventDefault(); }
       if (e.key === 'w' || e.key === 'W' || k === 'ArrowUp') { state.input.u = down; e.preventDefault(); }
       if (e.key === 's' || e.key === 'S' || k === 'ArrowDown') { state.input.d = down; e.preventDefault(); }
-      if (down && k === ' ') { fireAqua(state); e.preventDefault(); }
+      if (down && k === ' ' && !e.target.closest('[data-aqua-control]')) { fireAqua(state); e.preventDefault(); }
     } else if (state.type === 'pyro') {
       if (!down) { return; }
       var key = k.toLowerCase();
@@ -1465,11 +1538,12 @@
   }
   function onKeyDn(e) { onKey(e, true); }
   function onKeyUp(e) { onKey(e, false); }
+  function trackAimPointer(e) {
+    if (e.target === container) touchAim = e.pointerType === 'touch';
+  }
   function onPointer(e) {
     if (!running || !state || state.type !== 'aqua' || state.over) { return; }
-    if (!container) { return; }
-    // 点击落在结算面板/按钮上时不触发发射（避免点"下一关"误射）
-    if (e.target && e.target.closest && e.target.closest('.game-panel, .game-help-panel, .game-help-btn')) { return; }
+    if (e.target !== container || (e.type === 'pointermove' && e.pointerType === 'touch')) return;
     var r = container.getBoundingClientRect();
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) { return; }
     var nx = ((e.clientX - r.left) / r.width) * 2 - 1;
@@ -1478,29 +1552,80 @@
     // 纵向映射到 10°–58°，保证所有可用角度都低于 60°
     state.pitch = (10 + (ny + 1) / 2 * 48) * Math.PI / 180;
     state.pitch = Math.max(0.17, Math.min(58 * Math.PI / 180, state.pitch));
-    if (e.type === 'click') { fireAqua(state); }
+    if (e.type === 'click' && e.detail && !touchAim && e.pointerType !== 'touch') fireAqua(state);
   }
 
   /* ---------------- HUD ---------------- */
   function updateHUD() {
     var el = document.getElementById('gameHUD');
     if (!el || !state) { return; }
+    var html;
     if (state.type === 'aqua') {
       var yawDeg = Math.round(-state.yaw * 180 / Math.PI);
       var pitDeg = Math.round(state.pitch * 180 / Math.PI);
-      el.innerHTML =
+      html =
         '<span>' + L.level + ' <b>' + state.level + '</b>/' + FINAL_LEVEL + '</span>' +
         '<span>' + L.target + ' <b>' + state.saved + '/' + state.cfg.targets + '</b></span>' +
         '<span>⏱ <b>' + Math.ceil(state.timeLeft) + '</b>s</span>' +
         '<span>' + L.angle + ' <b>' + (yawDeg >= 0 ? '+' : '') + yawDeg + '°/' + pitDeg + '°</b></span>' +
         '<span>' + (state.cooldown > 0 ? '● ' + state.cooldown.toFixed(1) + 's' : (state.locked ? '◉ ' + (L.lock || 'LOCK') : '● ' + L.ready));
     } else {
-      el.innerHTML =
+      html =
         '<span>' + L.level + ' <b>' + state.level + '</b>/' + FINAL_LEVEL + '</span>' +
         '<span>🍂 <b>' + state.cleared + '/' + state.piles.length + '</b></span>' +
         '<span>' + L.steps + ' <b>' + state.userSteps + '</b></span>' +
         '<span>⏱ <b>' + Math.ceil(state.timeLeft) + '</b>s</span>';
     }
+    if (html !== lastHud) {
+      el.innerHTML = html;
+      lastHud = html;
+    }
+  }
+
+  function drawFallback(S) {
+    var context = fallbackContext;
+    var width = gameWidth, height = gameHeight;
+    context.setTransform(gamePixelRatio, 0, 0, gamePixelRatio, 0, 0);
+    context.fillStyle = S.type === 'aqua' ? '#124765' : '#162c27';
+    context.fillRect(0, 0, width, height);
+
+    function circle(x, y, radius, color, outline) {
+      context.beginPath();
+      context.arc(x, y, radius, 0, Math.PI * 2);
+      context.lineWidth = 2;
+      context[outline ? 'strokeStyle' : 'fillStyle'] = color;
+      if (outline) context.stroke();
+      else context.fill();
+    }
+
+    if (S.type === 'aqua') {
+      function point(position, radius, color, outline) {
+        var scale = Math.min((width - 24) / 50, (height - 24) / 39);
+        circle(width / 2 + position.x * scale, height - 12 + position.z * scale, radius, color, outline);
+      }
+      for (var target of S.targets) point(target.position, 6, target.userData.saved ? '#65f3c9' : '#ffab66');
+      for (var ring of S.rings) point(ring.pos, 4, '#fff4ad', true);
+      point(S.marker.position, 8, S.locked ? '#65f3c9' : '#fff4ad', true);
+      return;
+    }
+
+    var size = Math.floor(Math.min(width - 16, height - 16) / S.n);
+    var left = (width - size * S.n) / 2, top = (height - size * S.n) / 2;
+    for (var r = 0; r < S.n; r++) {
+      for (var c = 0; c < S.n; c++) {
+        context.fillStyle = ['#47754d', '#929a97', '#2d5145', '#0f201a'][S.grid[r][c]];
+        context.fillRect(left + c * size, top + r * size, size - 1, size - 1);
+      }
+    }
+    for (var cell of S.userPathCells) {
+      context.fillStyle = '#61a695';
+      context.fillRect(left + cell.c * size + 2, top + cell.r * size + 2, size - 5, size - 5);
+    }
+    for (var pile of S.piles) {
+      if (!pile.got) circle(left + (pile.c + 0.5) * size, top + (pile.r + 0.5) * size, size * 0.23, '#ffbf62');
+    }
+    circle(left + (S.tank.position.x / S.cell + S.n / 2) * size,
+      top + (S.tank.position.z / S.cell + S.n / 2) * size, size * 0.32, '#e2fffa');
   }
 
   function loop() {
@@ -1512,7 +1637,8 @@
     } else {
       stepPyro(state, dt);
     }
-    renderer.render(scene, camera);
+    if (fallbackContext) drawFallback(state);
+    else renderer.render(scene, camera);
     updateHUD();
     rafId = requestAnimationFrame(loop);
   }
@@ -1523,37 +1649,52 @@
       onResult = reportResult;
       ENV_TEX = null;
       L = labels || {};
+      if (!window.THREE) {
+        cv = canvas;
+        frameEl = cv.parentElement;
+        showUnavailable();
+        return;
+      }
+      if (!setupRenderer(canvas)) { showUnavailable(); return; }
       clock = new THREE.Clock();
-      setupRenderer(canvas);
       beginRun(type === 'aqua' ? initAqua : initPyro);
       running = true;
-      if (type === 'pyro') frameEl.addEventListener('click', onPyroControl);
-      window.addEventListener('keydown', onKeyDn);
+      frameEl.addEventListener('click', onGameControl);
+      frameEl.addEventListener('keydown', onKeyDn);
       window.addEventListener('keyup', onKeyUp);
-      window.addEventListener('mousemove', onPointer);
-      window.addEventListener('click', onPointer);
+      frameEl.addEventListener('pointerdown', trackAimPointer);
+      frameEl.addEventListener('pointermove', onPointer);
+      frameEl.addEventListener('click', onPointer);
+      window.addEventListener('resize', resizeGame);
+      if (window.ResizeObserver) {
+        gameResizeObserver = new ResizeObserver(resizeGame);
+        gameResizeObserver.observe(frameEl);
+      }
+      container.focus({ preventScroll: true });
       rafId = requestAnimationFrame(loop);
     },
     stop: function () {
       running = false;
       onResult = null;
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-      window.removeEventListener('keydown', onKeyDn);
+      frameEl?.removeEventListener('keydown', onKeyDn);
       window.removeEventListener('keyup', onKeyUp);
-      window.removeEventListener('mousemove', onPointer);
-      window.removeEventListener('click', onPointer);
-      frameEl?.removeEventListener('click', onPyroControl);
+      frameEl?.removeEventListener('pointerdown', trackAimPointer);
+      frameEl?.removeEventListener('pointermove', onPointer);
+      frameEl?.removeEventListener('click', onPointer);
+      frameEl?.removeEventListener('click', onGameControl);
+      window.removeEventListener('resize', resizeGame);
+      gameResizeObserver?.disconnect();
+      gameResizeObserver = null;
       hidePanel();
       if (state && state.cubeRT) { try { state.cubeRT.dispose(); } catch (e) { /* ignore */ } }
       if (ENV_TEX) { try { ENV_TEX.dispose(); } catch (e) { /* ignore */ } ENV_TEX = null; }
-      if (renderer) {
-        try { renderer.dispose(); } catch (e) { /* ignore */ }
-        if (renderer.domElement && renderer.domElement.parentNode) {
-          renderer.domElement.parentNode.removeChild(renderer.domElement);
-        }
-      }
-      if (cv) { cv.style.display = ''; }
-      container = null; renderer = null; scene = null; state = null; cv = null; frameEl = null;
+      disposeRenderer();
+      if (cv) cv.hidden = false;
+      container = null; fallbackContext = null; scene = null; camera = null; state = null; cv = null; frameEl = null;
+      gameWidth = gameHeight = gamePixelRatio = 0;
+      touchAim = false;
+      lastHud = '';
       splashes.length = 0;
     }
   };

@@ -1218,13 +1218,37 @@
     modal.innerHTML = '<dialog class="db-modal-card" aria-labelledby="dbRecordTitle"><button type="button" class="db-modal-close" data-action="db-close" aria-label="' + esc(T().close) + '">×</button>' + html + '</dialog>';
     modal.hidden = false;
     var dialog = modal.querySelector('dialog');
-    dialog.addEventListener('close', function () { modal.hidden = true; });
-    dialog.showModal();
+    var opener = document.activeElement;
+    dialog.addEventListener('close', function () {
+      modal.hidden = true;
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
+    });
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else {
+      dialog.setAttribute('open', '');
+      dialog.setAttribute('role', 'dialog');
+      dialog.setAttribute('aria-modal', 'true');
+      dialog.addEventListener('keydown', function (event) {
+        if (event.key !== 'Tab') return;
+        var controls = dialog.querySelectorAll('button, a[href]');
+        var first = controls[0], last = controls[controls.length - 1];
+        if ((event.shiftKey && event.target === first) || (!event.shiftKey && event.target === last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
+      });
+      dialog.querySelector('button').focus();
+    }
   }
   function closeDbDetail() {
     var modal = document.getElementById('dbModal');
     var dialog = modal && modal.querySelector('dialog[open]');
-    if (dialog) dialog.close();
+    if (!dialog) return;
+    if (typeof dialog.close === 'function') dialog.close();
+    else {
+      dialog.removeAttribute('open');
+      dialog.dispatchEvent(new Event('close'));
+    }
   }
 
   function renderHome() {
@@ -2471,8 +2495,7 @@
     ];
     var notifEnabled = wx.getStorageSync('notif_enabled') === '1';
     var notifInterval = wx.getStorageSync('notif_interval') || '30';
-    var reqCount = parseInt(localStorage.getItem('shared_snapshot_reads'), 10);
-    reqCount = isNaN(reqCount) ? 0 : reqCount;
+    var reqCount = Number(wx.getStorageSync('shared_snapshot_reads')) || 0;
 
     var html =
       '<section class="page-top"><div class="container"><h1>' + esc(t.settingsTitle) + '</h1></div></section>' +

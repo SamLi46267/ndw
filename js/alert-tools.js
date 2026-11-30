@@ -78,11 +78,19 @@
     }
     viewport.addEventListener('scroll', update, { passive: true });
     sheet.addEventListener('toggle', update);
-    const observer = new ResizeObserver(() => {
-      if (sheet.isConnected) update();
-      else observer.disconnect();
-    });
-    observer.observe(viewport);
+    if (root.ResizeObserver) {
+      const observer = new ResizeObserver(() => {
+        if (sheet.isConnected) update();
+        else observer.disconnect();
+      });
+      observer.observe(viewport);
+    } else {
+      function onResize() {
+        if (sheet.isConnected) update();
+        else root.removeEventListener('resize', onResize);
+      }
+      root.addEventListener('resize', onResize);
+    }
     update();
     return update;
   }

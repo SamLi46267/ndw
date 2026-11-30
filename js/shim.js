@@ -9,6 +9,37 @@
  *   wx.showModal/showToast → 由 app.js 注册的 DOM 实现
  * ================================================================ */
 (function () {
+  // Older Safari and embedded browsers have AbortController without these static helpers.
+  if (window.AbortSignal && window.AbortController) {
+    if (!AbortSignal.timeout) {
+      AbortSignal.timeout = function (ms) {
+        var controller = new AbortController();
+        setTimeout(function () { controller.abort(); }, ms);
+        return controller.signal;
+      };
+    }
+    if (!AbortSignal.any) {
+      AbortSignal.any = function (signals) {
+        var controller = new AbortController();
+        var sources = Array.from(signals);
+        function abort(event) {
+          sources.forEach(function (signal) { signal.removeEventListener('abort', abort); });
+          controller.abort(event.target.reason);
+        }
+        var stopped = sources.find(function (signal) { return signal.aborted; });
+        if (stopped) controller.abort(stopped.reason);
+        else sources.forEach(function (signal) { signal.addEventListener('abort', abort); });
+        return controller.signal;
+      };
+    }
+  }
+  if (!Object.hasOwn) {
+    Object.defineProperty(Object, 'hasOwn', {
+      configurable: true, writable: true,
+      value: function (object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
+    });
+  }
+
   var modules = {};
   window.__modules = modules;
 
@@ -19,8 +50,10 @@
   };
 
   /* ---------- 存储 ---------- */
+  var sessionStorageFallback = Object.create(null);
 
   function getStorageSync(key) {
+    if (Object.hasOwn(sessionStorageFallback, key)) return sessionStorageFallback[key];
     try {
       var raw = localStorage.getItem(key);
       if (raw === null || raw === undefined) {
@@ -35,16 +68,18 @@
   function setStorageSync(key, value) {
     try {
       localStorage.setItem(key, JSON.stringify(value));
+      delete sessionStorageFallback[key];
     } catch (e) {
-      // 存储失败不影响主流程
+      sessionStorageFallback[key] = value;
     }
   }
 
   function removeStorageSync(key) {
     try {
       localStorage.removeItem(key);
+      delete sessionStorageFallback[key];
     } catch (e) {
-      // 忽略
+      sessionStorageFallback[key] = '';
     }
   }
 
