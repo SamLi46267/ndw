@@ -697,7 +697,7 @@ body.gmap-lock .global-side { display: none; }
 .nav-search-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 9px; background: transparent; color: var(--text-mid); font: inherit; font-size: .8rem; cursor: pointer; }
 .nav-search-btn:hover { color: var(--holo-bright); border-color: var(--holo-line); }
 .nav-search-text { white-space: nowrap; }
-.search-overlay { position: fixed; inset: 0; top: var(--search-offset, 0px); height: var(--search-height, 100%); z-index: 200; display: flex; align-items: flex-start; justify-content: center; padding: 12vh 16px 16px; background: rgba(3, 7, 10, .66); backdrop-filter: blur(3px); }
+.search-overlay { position: fixed; top: var(--search-top, 0px); left: var(--search-left, 0px); width: var(--search-width, 100%); height: var(--search-height, 100%); z-index: 200; display: flex; align-items: flex-start; justify-content: center; padding: 12vh 16px 16px; background: rgba(3, 7, 10, .66); backdrop-filter: blur(3px); }
 .search-dialog { display: flex; flex-direction: column; max-height: 100%; width: min(640px, 100%); overflow: hidden; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--card-solid, #141d25); box-shadow: 0 24px 64px rgba(0, 0, 0, .55); }
 .search-bar { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); color: var(--text-dim, #8fa3b1); }
 .search-input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 1rem; }
@@ -1695,3 +1695,7 @@ dialog.db-modal-card::backdrop { background: transparent; }
   .home-dashboard .hero-location { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home-dashboard .hero-location > :is(.btn, .district-pill) { min-width: 0; }
 }
+
+.search-overlay.is-compact { padding: 4px; }
+.search-overlay.is-compact .search-bar { padding: 4px; gap: 4px; }
+.search-overlay.is-compact .search-bar > svg { display: none; }

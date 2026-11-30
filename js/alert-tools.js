@@ -60,6 +60,7 @@
     const count = sheet.querySelector('[data-map-count]');
     let html = '';
     let frame;
+    let disposed = false;
     function render() {
       frame = null;
       if (!sheet.isConnected) return;
@@ -74,23 +75,22 @@
       if (focused) list.querySelector('[data-map-row="' + CSS.escape(focused) + '"]')?.focus({ preventScroll: true });
     }
     function update() {
-      if (frame == null) frame = requestAnimationFrame(render);
+      if (!disposed && frame == null) frame = requestAnimationFrame(render);
     }
     viewport.addEventListener('scroll', update, { passive: true });
     sheet.addEventListener('toggle', update);
-    if (root.ResizeObserver) {
-      const observer = new ResizeObserver(() => {
-        if (sheet.isConnected) update();
-        else observer.disconnect();
-      });
-      observer.observe(viewport);
-    } else {
-      function onResize() {
-        if (sheet.isConnected) update();
-        else root.removeEventListener('resize', onResize);
-      }
-      root.addEventListener('resize', onResize);
-    }
+    const observer = root.ResizeObserver ? new ResizeObserver(update) : null;
+    if (observer) observer.observe(viewport);
+    else root.addEventListener('resize', update);
+    update.dispose = function () {
+      if (disposed) return;
+      disposed = true;
+      if (frame != null) cancelAnimationFrame(frame);
+      viewport.removeEventListener('scroll', update);
+      sheet.removeEventListener('toggle', update);
+      if (observer) observer.disconnect();
+      else root.removeEventListener('resize', update);
+    };
     update();
     return update;
   }

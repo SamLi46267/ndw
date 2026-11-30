@@ -615,6 +615,7 @@
     document.addEventListener('visibilitychange', visibilityChanged);
     const poll = setInterval(() => load(), pollInterval);
     dispose = function () {
+      updateSheet.dispose?.();
       clearInterval(poll);
       mapRequest?.abort();
       map?.removeEventListener('click', selectState);

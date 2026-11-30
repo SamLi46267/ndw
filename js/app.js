@@ -1483,6 +1483,7 @@
     var warningsFocused = document.activeElement.id === 'localHeading';
     var focusedRefresh = document.activeElement.closest('#view [data-action="refresh"], #view [data-action="refresh-map"]');
     var refreshParent = focusedRefresh?.closest('.hero, .national-panel, .local-panel');
+    updateChinaMapSheet.dispose?.();
     var previousSheet = viewEl.querySelector('.national-panel .map-alert-sheet');
     var focusedMapRow = previousSheet?.contains(document.activeElement) && document.activeElement.dataset.mapRow;
     var sheetWasFocused = document.activeElement === previousSheet?.querySelector('summary');
@@ -2712,6 +2713,8 @@
     var path = parts[0] || '/home';
     var query = parseQuery(parts[1]);
     if (window.NDLiveBulletins) { window.NDLiveBulletins.unmount(); }
+    updateChinaMapSheet.dispose?.();
+    updateChinaMapSheet = function () {};
     window.scrollTo(0, 0);
     renderNav((path === '/map' || path === '/detail') ? '/china' :
       path === '/disasters' ? '/global' : path === '/bulletins/all' ? '/bulletins' : path);

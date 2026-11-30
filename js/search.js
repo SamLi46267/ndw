@@ -221,7 +221,10 @@
           function sizeSearch() {
             if (!overlay) return;
             overlay.style.setProperty('--search-height', viewport.height + 'px');
-            overlay.style.setProperty('--search-offset', viewport.offsetTop + 'px');
+            overlay.style.setProperty('--search-width', viewport.width + 'px');
+            overlay.style.setProperty('--search-top', viewport.offsetTop + 'px');
+            overlay.style.setProperty('--search-left', viewport.offsetLeft + 'px');
+            overlay.classList.toggle('is-compact', viewport.width < 240 || viewport.height < 220);
           }
           viewport.addEventListener('resize', sizeSearch);
           viewport.addEventListener('scroll', sizeSearch);

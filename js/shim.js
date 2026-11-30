@@ -53,9 +53,8 @@
   var sessionStorageFallback = Object.create(null);
 
   function getStorageSync(key) {
-    if (Object.hasOwn(sessionStorageFallback, key)) return sessionStorageFallback[key];
     try {
-      var raw = localStorage.getItem(key);
+      var raw = Object.hasOwn(sessionStorageFallback, key) ? sessionStorageFallback[key] : localStorage.getItem(key);
       if (raw === null || raw === undefined) {
         return ''; // 与小程序一致：取不到返回空字符串
       }
@@ -66,11 +65,13 @@
   }
 
   function setStorageSync(key, value) {
+    var raw;
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      raw = JSON.stringify(value);
+      localStorage.setItem(key, raw);
       delete sessionStorageFallback[key];
     } catch (e) {
-      sessionStorageFallback[key] = value;
+      if (raw !== undefined) sessionStorageFallback[key] = raw;
     }
   }
 
@@ -79,7 +80,7 @@
       localStorage.removeItem(key);
       delete sessionStorageFallback[key];
     } catch (e) {
-      sessionStorageFallback[key] = '';
+      sessionStorageFallback[key] = null;
     }
   }
 
@@ -90,7 +91,12 @@
     } catch (e) {
       keys = [];
     }
-    return { keys: keys, currentSize: 0, limitSize: 0 };
+    var visible = new Set(keys);
+    Object.keys(sessionStorageFallback).forEach(function (key) {
+      if (sessionStorageFallback[key] === null) visible.delete(key);
+      else visible.add(key);
+    });
+    return { keys: Array.from(visible), currentSize: 0, limitSize: 0 };
   }
 
   /* ---------- 网络 ---------- */

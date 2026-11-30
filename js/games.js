@@ -695,43 +695,85 @@
     }
   }
 
-  // Integrate the ring trajectory to the water surface.
+  var flightStep = 0.012;
+  var launchZ = -0.7;
+  var impactHeight = 0.25;
+  var peakPitch;
+
+  function launchVelocity(yaw, pitch) {
+    return new THREE.Vector3(0, Math.sin(pitch), -Math.cos(pitch))
+      .applyEuler(new THREE.Euler(0, yaw, 0)).multiplyScalar(PHYS.v0);
+  }
+
+  function advanceRing(pos, vel) {
+    var x = pos.x, y = pos.y, z = pos.z;
+    vel.multiplyScalar(1 - PHYS.k * vel.length() * flightStep);
+    vel.y -= G * flightStep;
+    pos.addScaledVector(vel, flightStep);
+    if (pos.y > impactHeight) return false;
+    var fraction = (y - impactHeight) / (y - pos.y);
+    pos.set(x + (pos.x - x) * fraction, impactHeight, z + (pos.z - z) * fraction);
+    return true;
+  }
+
+  // Match the simulation's step size and impact height at every display frame rate.
   function predictLanding(yaw, pitch) {
-    var start = new THREE.Vector3(0, 1.4, -0.7);
-    // 变换到 yaw 坐标系
-    var fwd = new THREE.Vector3(0, Math.sin(pitch), -Math.cos(pitch)).applyEuler(new THREE.Euler(0, yaw, 0));
-    var vel = fwd.multiplyScalar(PHYS.v0);
-    var pos = start.clone();
-    var dt = 0.012;
-    for (var i = 0; i < 600; i++) {
-      var speed = vel.length();
-      if (speed > 0) {
-        var drag = PHYS.k * speed * speed;
-        vel.multiplyScalar(1 - drag * dt / speed);
-      }
-      vel.y -= G * dt;
-      pos.addScaledVector(vel, dt);
-      if (pos.y <= 0 && i > 2) break;
-    }
+    var pos = new THREE.Vector3(0, 1.4, launchZ);
+    var vel = launchVelocity(yaw, pitch);
+    while (!advanceRing(pos, vel)) { /* Continue until impact. */ }
     return pos;
+  }
+
+  function clampAim(S) {
+    S.yaw = Math.max(-0.7, Math.min(0.7, S.yaw));
+    S.pitch = Math.max(0.17, Math.min(58 * Math.PI / 180, S.pitch));
+  }
+
+  function aquaPlanScale() {
+    return Math.max(0.01, Math.min((gameWidth - 24) / 50, (gameHeight - 24) / 39));
+  }
+
+  function aimOnPlan(S, x, y) {
+    var scale = aquaPlanScale();
+    var east = (x - gameWidth / 2) / scale;
+    var north = Math.max(0, (gameHeight - 12 - y) / scale + launchZ);
+    var range = Math.hypot(east, north);
+    var low = 0.17;
+    if (peakPitch === undefined) {
+      var left = low, right = 58 * Math.PI / 180;
+      for (var i = 0; i < 18; i++) {
+        var first = (2 * left + right) / 3, second = (left + 2 * right) / 3;
+        if (predictLanding(0, first).z < predictLanding(0, second).z) right = second;
+        else left = first;
+      }
+      peakPitch = (left + right) / 2;
+    }
+    var high = peakPitch;
+    for (var j = 0; j < 15; j++) {
+      var pitch = (low + high) / 2;
+      if (launchZ - predictLanding(0, pitch).z < range) low = pitch;
+      else high = pitch;
+    }
+    S.yaw = -Math.atan2(east, north);
+    S.pitch = (low + high) / 2;
+    clampAim(S);
   }
 
   function fireAqua(S) {
     if (S.over || S.cooldown > 0) { return; }
-    var dir = new THREE.Vector3(0, Math.sin(S.pitch), -Math.cos(S.pitch))
-      .applyEuler(new THREE.Euler(0, S.yaw, 0));
+    clampAim(S);
     var ring = new THREE.Mesh(
       new THREE.TorusGeometry(0.24, 0.09, 10, 18),
       new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.45 })
     );
     ring.castShadow = true;
-    var start = new THREE.Vector3(0, 1.4, -0.7);
+    var start = new THREE.Vector3(0, 1.4, launchZ);
     ring.position.copy(start);
     scene.add(ring);
     S.rings.push({
-      mesh: ring, pos: start.clone(),
-      vel: dir.multiplyScalar(PHYS.v0),
-      dead: false
+      mesh: ring, pos: start,
+      vel: launchVelocity(S.yaw, S.pitch),
+      remainder: 0, dead: false
     });
     S.shots++;
     S.cooldown = S.cooldownMax;
@@ -755,8 +797,7 @@
     if (S.input.r) S.yaw -= turn;
     if (S.input.u) S.pitch += lift;
     if (S.input.d) S.pitch -= lift;
-    S.yaw = Math.max(-0.7, Math.min(0.7, S.yaw));
-    S.pitch = Math.max(0.17, Math.min(58 * Math.PI / 180, S.pitch));
+    clampAim(S);
     S.yawGroup.rotation.y = S.yaw;
     S.headGroup.rotation.x = S.pitch;
     // 轮子动画
@@ -799,17 +840,16 @@
     for (var i = 0; i < S.rings.length; i++) {
       var r = S.rings[i];
       if (r.dead) { continue; }
-      var speed = r.vel.length();
-      if (speed > 0) {
-        var drag = PHYS.k * speed * speed;
-        r.vel.multiplyScalar(1 - drag * dt / speed);
+      r.remainder += dt;
+      var impact = false;
+      while (r.remainder >= flightStep && !impact) {
+        r.remainder -= flightStep;
+        impact = advanceRing(r.pos, r.vel);
       }
-      r.vel.y -= G * dt;
-      r.pos.addScaledVector(r.vel, dt);
       r.mesh.position.copy(r.pos);
       r.mesh.rotation.x += dt * 6;
       r.mesh.rotation.y += dt * 3;
-      if (r.pos.y <= 0.25) {
+      if (impact) {
         // 命中判定
         var hit = false;
         S.targets.forEach(function (tg) {
@@ -1538,6 +1578,15 @@
   }
   function onKeyDn(e) { onKey(e, true); }
   function onKeyUp(e) { onKey(e, false); }
+
+  function releaseAimKeys() {
+    if (state?.type === 'aqua') state.input.l = state.input.r = state.input.u = state.input.d = false;
+  }
+
+  function onGameFocusOut(event) {
+    if (!(event.relatedTarget instanceof Node) || !frameEl.contains(event.relatedTarget)) releaseAimKeys();
+  }
+
   function trackAimPointer(e) {
     if (e.target === container) touchAim = e.pointerType === 'touch';
   }
@@ -1546,6 +1595,13 @@
     if (e.target !== container || (e.type === 'pointermove' && e.pointerType === 'touch')) return;
     var r = container.getBoundingClientRect();
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) { return; }
+    if (fallbackContext) {
+      if (e.type === 'click' && e.detail) {
+        aimOnPlan(state, (e.clientX - r.left) / r.width * gameWidth, (e.clientY - r.top) / r.height * gameHeight);
+        if (!touchAim && e.pointerType !== 'touch') fireAqua(state);
+      }
+      return;
+    }
     var nx = ((e.clientX - r.left) / r.width) * 2 - 1;
     var ny = -((e.clientY - r.top) / r.height) * 2 + 1;
     state.yaw = -nx * 0.7;
@@ -1600,7 +1656,7 @@
 
     if (S.type === 'aqua') {
       function point(position, radius, color, outline) {
-        var scale = Math.min((width - 24) / 50, (height - 24) / 39);
+        var scale = aquaPlanScale();
         circle(width / 2 + position.x * scale, height - 12 + position.z * scale, radius, color, outline);
       }
       for (var target of S.targets) point(target.position, 6, target.userData.saved ? '#65f3c9' : '#ffab66');
@@ -1661,7 +1717,9 @@
       running = true;
       frameEl.addEventListener('click', onGameControl);
       frameEl.addEventListener('keydown', onKeyDn);
+      frameEl.addEventListener('focusout', onGameFocusOut);
       window.addEventListener('keyup', onKeyUp);
+      window.addEventListener('blur', releaseAimKeys);
       frameEl.addEventListener('pointerdown', trackAimPointer);
       frameEl.addEventListener('pointermove', onPointer);
       frameEl.addEventListener('click', onPointer);
@@ -1678,7 +1736,9 @@
       onResult = null;
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
       frameEl?.removeEventListener('keydown', onKeyDn);
+      frameEl?.removeEventListener('focusout', onGameFocusOut);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', releaseAimKeys);
       frameEl?.removeEventListener('pointerdown', trackAimPointer);
       frameEl?.removeEventListener('pointermove', onPointer);
       frameEl?.removeEventListener('click', onPointer);

@@ -985,6 +985,8 @@
     var focusedMapRow = previousSheet?.contains(document.activeElement) && document.activeElement.dataset.mapRow;
     var sheetWasFocused = document.activeElement === previousSheet?.querySelector('summary');
     var sheetWasOpen = previousSheet?.open;
+    updateMapSheet.dispose?.();
+    updateMapSheet = function () {};
     var compactOptions = el.querySelector('.global-map-options[data-compact]');
     if (compactOptions) state.mobileOptionsOpen = compactOptions.open;
     if (state.loading) {
@@ -1071,7 +1073,8 @@
             var on = wrap.classList.toggle('gfull');
             state.fullscreen = on;
             document.body.classList.toggle('gmap-lock', on);
-            if (on) { setTimeout(applyView, 60); } else { paint(); }
+            if (on) applyView();
+            else paint();
           }
         } else { state.zoom = 1; state.panX = 0; state.panY = 0; applyView(); }
         return;
@@ -1252,6 +1255,8 @@
         if ((location.hash || '').split('?')[0] !== '#/global') {
           gesture = null;
           paintAfterGesture = false;
+          updateMapSheet.dispose?.();
+          updateMapSheet = function () {};
           exitFullscreen();
         }
       });
