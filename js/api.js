@@ -56,22 +56,41 @@ function request(url) {
 var snapshotPromise = null, snapshotLoadedAt = 0;
 var snapshotInfo = { checked: 0, total: 77, fromCache: false, cachedAt: 0 };
 var snapshotEntries = {};
+var cachedSnapshots = new WeakSet();
+var snapshotHistoryRestored = false;
 
 function validEntry(entry) {
   const list = entry && (Array.isArray(entry.data) ? entry.data : entry.data && entry.data.alerts);
   return Array.isArray(list) && list.every(item => item && typeof item === 'object' && !Array.isArray(item) &&
-    (item.AlertID || item.alertId || item.id || item.Type || item.Category || item.type || item.Description || item.HeadlineText));
+    [item.AlertID, item.alertId, item.id, item.HeadlineText, item.headlineText, item.title, item.Description?.Localized, item.Description].some(identity =>
+      typeof identity === 'string' && identity.trim() || typeof identity === 'number' && Number.isFinite(identity)));
 }
 
-function applySnapshot(snapshot) {
-  if (!snapshot || snapshot.version !== 1 || !snapshot.entries) { throw new Error('Invalid snapshot'); }
+function rememberSnapshotEntries(entries) {
   // Partial publications must not erase a city's last successful scan.
-  Object.keys(snapshot.entries).forEach(function (route) {
-    const entry = snapshot.entries[route], previous = snapshotEntries[route];
+  Object.keys(entries).forEach(function (route) {
+    const entry = entries[route], previous = snapshotEntries[route];
     if (validEntry(entry) &&
         window.__modules.reliability.freshness(entry.checkedAt) !== 'unavailable' &&
         (!previous || entry.checkedAt >= previous.checkedAt)) snapshotEntries[route] = entry;
   });
+}
+
+function restoreSnapshotHistory() {
+  if (snapshotHistoryRestored) return;
+  snapshotHistoryRestored = true;
+  try {
+    // Existing browsers may only have the previous snapshot cache.
+    const cached = wx.getStorageSync('shared_snapshot_cache');
+    rememberSnapshotEntries(cached?.snapshot?.entries || {});
+    const snapshot = wx.getStorageSync('shared_snapshot_history');
+    rememberSnapshotEntries(snapshot?.entries || {});
+  } catch (e) { /* History can still be read from the current session. */ }
+}
+
+function applySnapshot(snapshot) {
+  if (!snapshot || snapshot.version !== 1 || !snapshot.entries) { throw new Error('Invalid snapshot'); }
+  rememberSnapshotEntries(snapshot.entries);
   snapshotInfo.checked = Object.keys(snapshot.entries).filter(function (key) {
     return /^\/alerts\/v1\/[^/]+\.json$/.test(key) && validEntry(snapshot.entries[key]) &&
       window.__modules.reliability.freshness(snapshot.entries[key].checkedAt) === 'available';
@@ -80,6 +99,7 @@ function applySnapshot(snapshot) {
 }
 
 function loadSharedSnapshot() {
+  restoreSnapshotHistory();
   if (!snapshotPromise || Date.now() - snapshotLoadedAt >= 60000) {
     snapshotLoadedAt = Date.now();
     try { wx.setStorageSync('shared_snapshot_reads', (Number(wx.getStorageSync('shared_snapshot_reads')) || 0) + 1); } catch (e) { /* Local statistics must not block downloads. */ }
@@ -90,9 +110,13 @@ function loadSharedSnapshot() {
       }).then(function (snapshot) {
         var applied = applySnapshot(snapshot);
         snapshotInfo.fromCache = false;
-        try { wx.setStorageSync('shared_snapshot_cache', { savedAt: Date.now(), snapshot: applied }); } catch (e) { /* Best effort: caching must never block. */ }
+        try {
+          wx.setStorageSync('shared_snapshot_cache', { savedAt: Date.now(), snapshot: applied });
+          wx.setStorageSync('shared_snapshot_history', { entries: snapshotEntries });
+        } catch (e) { /* Best effort: caching must never block. */ }
         return applied;
       }).catch(function (error) {
+        snapshotInfo.checked = 0;
         // Offline or transient failure: fall back to the last successfully downloaded
         // snapshot. Entries still pass through the same 6-hour freshness check, so
         // stale data never masquerades as a current warning.
@@ -101,7 +125,10 @@ function loadSharedSnapshot() {
         if (cached && cached.snapshot) {
           snapshotInfo.fromCache = true;
           snapshotInfo.cachedAt = cached.savedAt || 0;
-          return applySnapshot(cached.snapshot);
+          var historical = applySnapshot(cached.snapshot);
+          cachedSnapshots.add(historical);
+          snapshotInfo.checked = 0;
+          return historical;
         }
         throw error;
       });
@@ -109,11 +136,13 @@ function loadSharedSnapshot() {
   return snapshotPromise;
 }
 
-function readSharedSnapshot(route) {
+function readSharedSnapshot(route, requirePublished) {
   return loadSharedSnapshot().then(function (snapshot) {
+    if (requirePublished && cachedSnapshots.has(snapshot)) throw new Error('Could not download published warnings');
     var entry = snapshot.entries[route];
     if (entry && route.startsWith('/alerts/') && !validEntry(entry)) throw new Error('Invalid warning payload');
-    if (!entry || window.__modules.reliability.freshness(entry.checkedAt) !== 'available') {
+    if (!entry || window.__modules.reliability.freshness(entry.checkedAt) !== 'available' ||
+        (requirePublished && entry.checkedAt < snapshotEntries[route]?.checkedAt)) {
       var error = new Error(entry ? 'outdated' : 'pending');
       error.code = entry ? 'outdated' : 'pending';
       throw error;
@@ -385,14 +414,14 @@ function extractPublisher(text) {
 
 function officialInstructions(content) {
   const text = String(content || '');
-  const heading = /防[御范]指南[：:\s]*/.exec(text);
+  const heading = /防[御范](?:指南|指引)[：:\s]*/.exec(text);
   return heading ? text.slice(heading.index + heading[0].length).trim() : '';
 }
 
 function reportedWarningAreas(area) {
   const values = Array.isArray(area) ? area : [area];
   return values.flatMap(value => {
-    const name = typeof value === 'string' ? value : value && (value.Name || value.name);
+    const name = typeof value === 'string' ? value : value && (value.LocalizedName || value.Name || value.name || value.EnglishName);
     return typeof name === 'string' ? name.split(/[、；;]+/).map(part => part.trim()).filter(Boolean) : [];
   });
 }
@@ -446,13 +475,21 @@ function normalizeAlert(item, opts) {
   const lv = LEVELS[level] || { name: '级别未知', color: '#8b989d', bg: 'transparent' };
   const areaRaw = item.Area || item.area;
   const firstArea = Array.isArray(areaRaw) ? areaRaw[0] : areaRaw;
-  const startTime =
-    item.StartTime || item.startTime || item.IssueTime || item.issueTime ||
-    (firstArea && (firstArea.StartTime || firstArea.startTime)) ||
-    '';
-  const endTime =
-    item.ExpirationTime || item.expirationTime || item.EndTime || item.endTime ||
-    (firstArea && (firstArea.EndTime || firstArea.endTime)) || '';
+  const globalStart = item.StartTime || item.startTime;
+  const globalEnd = item.ExpirationTime || item.expirationTime || item.EndTime || item.endTime;
+  const reportedStart = globalStart || firstArea?.StartTime || firstArea?.startTime;
+  const startTime = globalStart || item.IssueTime || item.issueTime || reportedStart || '';
+  const endTime = globalEnd || firstArea?.EndTime || firstArea?.endTime || '';
+  function areaCancelled(area) {
+    const action = area?.LastAction;
+    return !!action && /cancel|解除|撤销|取消|终止/i.test([action.English, action.Localized].join(' '));
+  }
+  const areaPeriods = Array.isArray(areaRaw) && areaRaw.length > 1 ? areaRaw.map(area => ({
+    name: reportedWarningAreas(area).join('、'),
+    start: window.__modules.reliability.warningTime(area?.StartTime || area?.startTime || globalStart),
+    end: window.__modules.reliability.warningTime(area?.EndTime || area?.endTime || globalEnd),
+    cancelled: areaCancelled(area)
+  })) : [];
   const title =
     item.HeadlineText || item.headlineText ||
     (item.Description && item.Description.Localized) ||
@@ -469,6 +506,12 @@ function normalizeAlert(item, opts) {
     id: 'wc_' + String(rawId),
     providerId: String(item.AlertID ?? item.alertId ?? item.id ?? ''),
     reportedAreas: reportedWarningAreas(areaRaw),
+    areaPeriods: areaPeriods,
+    noticePeriod: {
+      start: window.__modules.reliability.warningTime(reportedStart),
+      end: window.__modules.reliability.warningTime(endTime)
+    },
+    issuedAt: window.__modules.reliability.warningTime(item.IssueTime || item.issueTime),
     cityName: (opts && opts.city) || '',
     type: type,
     level: level,
@@ -480,11 +523,14 @@ function normalizeAlert(item, opts) {
     focusArea: areaInfo.focus.length ? areaInfo.focus.join('、') : '',
     startsAt: window.__modules.reliability.warningTime(startTime),
     endsAt: window.__modules.reliability.warningTime(endTime),
-    cancelled: /解除|撤销|取消|终止/.test(title) ||
-      !!(firstArea && firstArea.LastAction && /cancel|解除|撤销|取消|终止/i.test([firstArea.LastAction.English, firstArea.LastAction.Localized].join(' '))),
+    cancelled: /解除|撤销|取消|终止/.test(title) || areaCancelled(firstArea),
     time: formatTime(startTime),
     source: publisher,
+    issuingAgency: item.SenderName || item.senderName || item.Sender || item.sender || extractPublisher(content) || extractPublisher(pickSource(item)),
     sourceUrl: safeSourceUrl(item.MobileLink || item.Link || ''),
+    noticeUrl: safeSourceUrl(item.Link) || safeSourceUrl(item.MobileLink),
+    instructions: [item.Instruction, item.Instructions, firstArea?.Instruction, firstArea?.Instructions]
+      .find(value => typeof value === 'string' && value.trim()) || officialInstructions(content),
     duration: formatTime(startTime) + (endTime ? ' 至 ' + formatTime(endTime) : ''),
     summary: (firstArea && (firstArea.Summary || firstArea.summary)) || item.Summary || item.summary || '',
     content: content || title,
@@ -511,6 +557,7 @@ function cityFreshness(region) {
 // Historical summaries are separate from the current-warning API. Never renew
 // their timestamp or use them as evidence that there are no current warnings.
 function lastKnownCityWarnings(region) {
+  restoreSnapshotHistory();
   const r = normalizeRegion(region);
   const key = cities.getLocationKey(r.city) || (r.city === config.defaultCity.name && config.defaultCity.locationKey);
   const entry = key && snapshotEntries['/alerts/v1/' + key + '.json'];
@@ -596,11 +643,11 @@ function weathercnResolveKey(apiKey, host, region) {
  * 华风接口统一请求 zh-cn（中文原文），所有语言的界面文案
  * 由 utils/i18n.js 在页面层翻译——保证西/法/意等语言完整对应。
  */
-function weathercnFetchAlerts(apiKey, host, locationKey, region) {
+function weathercnFetchAlerts(apiKey, host, locationKey, region, requirePublished) {
   const url =
     host + '/alerts/v1/' + locationKey + '.json?apikey=' + apiKey +
     '&details=true&language=zh-cn';
-  return request(url).then(function (data) {
+  return readSharedSnapshot(new URL(url).pathname, requirePublished).then(function (data) {
     const list = Array.isArray(data) ? data : (data && data.alerts) || [];
     var normalized = list
       .map(function (item) {
@@ -610,12 +657,6 @@ function weathercnFetchAlerts(apiKey, host, locationKey, region) {
     normalized.fetchedAt = data.fetchedAt;
     normalized.forEach(function (alert) { alert.checkedAt = normalized.fetchedAt; });
     return normalized;
-  }, function (err) {
-    /* 华风接口在该城市无生效预警时返回 404，等价于“无预警” */
-    if (err && err.statusCode === 404) {
-      return [];
-    }
-    throw err;
   });
 }
 
@@ -651,7 +692,7 @@ function weathercnFetchWeather(apiKey, host, locationKey) {
  * @param {{province?: string, city?: string, adcode?: string}} [region]
  * @returns Promise<{ ok, mock, source, alerts, weather, error }>
  */
-function fetchAll(region) {
+function fetchAll(region, { requirePublished = false } = {}) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return Promise.resolve({ ok: false, alerts: [], weather: null, error: 'offline', errorCode: 'offline' });
   }
@@ -675,7 +716,7 @@ function fetchAll(region) {
         });
         return;
       }
-      const cachedAlerts = readCache(alertCacheKey);
+      const cachedAlerts = !requirePublished && readCache(alertCacheKey);
       if (cachedAlerts) {
         rememberAlerts(cachedAlerts);
         resolve({
@@ -692,7 +733,7 @@ function fetchAll(region) {
       weathercnResolveKey(cfg.apiKey, cfg.host, r)
         .then(function (locationKey) {
           return Promise.all([
-            weathercnFetchAlerts(cfg.apiKey, cfg.host, locationKey, r),
+            weathercnFetchAlerts(cfg.apiKey, cfg.host, locationKey, r, requirePublished),
             weathercnFetchWeather(cfg.apiKey, cfg.host, locationKey).catch(function () {
               return null;
             })
@@ -781,7 +822,7 @@ async function loadAlertById(id) {
  * @param {{province?: string, city?: string, adcode?: string}} region
  * @returns {Promise<Array|null>}
  */
-function fetchAlertsOnly(region) {
+function fetchAlertsOnly(region, { requirePublished = false } = {}) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve(null);
   const source = effectiveDataSource();
   const r = normalizeRegion(region);
@@ -792,7 +833,7 @@ function fetchAlertsOnly(region) {
     if (!cfg.apiKey) {
       return Promise.resolve(null);
     }
-    const cached = readCache(alertCacheKey);
+    const cached = !requirePublished && readCache(alertCacheKey);
     if (cached) {
       rememberAlerts(cached);
       return Promise.resolve(cached);
@@ -800,7 +841,7 @@ function fetchAlertsOnly(region) {
     function doFetch() {
       return weathercnResolveKey(cfg.apiKey, cfg.host, r)
         .then(function (locationKey) {
-          return weathercnFetchAlerts(cfg.apiKey, cfg.host, locationKey, r);
+          return weathercnFetchAlerts(cfg.apiKey, cfg.host, locationKey, r, requirePublished);
         })
         .then(function (list) {
           writeAlertCache(alertCacheKey, list);
@@ -812,7 +853,7 @@ function fetchAlertsOnly(region) {
               setTimeout(function () {
                 weathercnResolveKey(cfg.apiKey, cfg.host, r)
                   .then(function (locationKey) {
-                    return weathercnFetchAlerts(cfg.apiKey, cfg.host, locationKey, r);
+                    return weathercnFetchAlerts(cfg.apiKey, cfg.host, locationKey, r, requirePublished);
                   })
                   .then(function (list) {
                     writeAlertCache(alertCacheKey, list);
@@ -831,8 +872,8 @@ function fetchAlertsOnly(region) {
   }
 
   /* 备选数据源：复用 fetchAll，只取预警 */
-  return fetchAll(r).then(function (res) {
-    return res.ok ? (res.alerts || []) : null;
+  return fetchAll(r, { requirePublished }).then(function (res) {
+    return res.ok && (!requirePublished || !res.mock) ? (res.alerts || []) : null;
   });
 }
 
@@ -843,14 +884,14 @@ function fetchAlertsOnly(region) {
  * @param {Array<{name: string, adcode?: string}>} cities
  * @returns Promise<Array<{name, adcode, status, count}>>
  */
-function fetchCitiesStatus(cities) {
+function fetchCitiesStatus(cities, options) {
   const results = [];
   function next(i) {
     if (i >= cities.length) {
       return Promise.resolve(results);
     }
     const c = cities[i];
-    return fetchAlertsOnly({ city: c.name, adcode: c.adcode || '' })
+    return fetchAlertsOnly({ city: c.name, adcode: c.adcode || '' }, options)
       .then(function (list) {
         if (list === null) {
           results.push({ name: c.name, adcode: c.adcode || '', status: 'unknown', count: 0 });

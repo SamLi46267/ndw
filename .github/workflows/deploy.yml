@@ -7,28 +7,21 @@ on:
       - '**.md'
       - 'LICENSE'
   workflow_dispatch:
-  issues:
-    types: [opened]
-  schedule:
-    # Offset from GDACS runs, which share the Pages concurrency group.
-    - cron: '4,19,34,49 * * * *'
 
 permissions:
   contents: write
   pages: write
   id-token: write
-  issues: write
 
 jobs:
   deploy:
-    if: github.event_name != 'issues' || github.event.issue.title == '[Data update] Refresh warning data'
     concurrency:
       group: pages
       cancel-in-progress: false
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.publish.outputs.page-url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,95 +29,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      # Scheduled and requested runs use the normal rotation. A push can also
-      # recover overdue data inside the same quota before publishing the site.
-      - name: Test collector
-        if: github.event_name != 'push'
-        run: node --test backend/*.test.mjs
-      - name: Configure data commit identity
-        if: github.event_name != 'push'
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-      - name: Read requested city
-        if: github.event_name == 'issues'
-        id: request
-        env:
-          ISSUE_BODY: ${{ github.event.issue.body }}
-        run: |
-          city=$(python3 - <<'PY'
-          import os, re
-          body = os.environ.get('ISSUE_BODY', '')
-          m = re.search(r'###\s*City to prioritize[^\n]*\n+\s*(.+)', body)
-          print((m.group(1).strip() if m else ''))
-          PY
-          )
-          if [ "$city" = "_No response_" ]; then city=""; fi
-          echo "city=$city" >> "$GITHUB_OUTPUT"
-      - name: Reserve quota before collection
-        id: reserve
-        if: github.event_name != 'push'
-        env:
-          WEATHERCN_API_KEY: ${{ secrets.WEATHERCN_API_KEY }}
-          PRIORITY_CITY: ${{ steps.request.outputs.city }}
-        run: node backend/collect.mjs reserve
-      - name: Collect reserved cities
-        if: steps.reserve.outputs.pending != '' && steps.reserve.outputs.pending != '0'
-        env:
-          WEATHERCN_API_KEY: ${{ secrets.WEATHERCN_API_KEY }}
-        run: node backend/collect.mjs collect
-      - name: Restore shared snapshot for publication
-        if: github.event_name != 'push'
-        run: |
-          remote_ref=$(git ls-remote --heads origin ndw-data)
-          if [ -n "$remote_ref" ]; then
-            git fetch origin ndw-data
-            node backend/publish-snapshot.mjs FETCH_HEAD
-          fi
-      - name: Keep branch-based Pages builds in sync
-        if: github.event_name != 'push'
-        run: |
-          node backend/prepare-site.mjs
-          git add public-data/warnings.json public-data/china-warning-history.json sw.js
-          if ! git diff --cached --quiet; then
-            git commit -m "Publish shared warning snapshot [skip ci]"
-            git pull --rebase origin main
-            git push origin HEAD:main
-          fi
-      - name: Recover overdue China warnings on deploy
-        id: recover-china
-        if: github.event_name == 'push'
-        continue-on-error: true
-        uses: ./.github/actions/recover-china
+      - id: publish
+        uses: ./.github/actions/publish-pages
         with:
-          weathercn-key: ${{ secrets.WEATHERCN_API_KEY }}
-      - uses: actions/configure-pages@v5
-      - name: Stage public assets only
-        env:
-          ALLOW_STALE_DATA: ${{ github.event_name == 'push' && '1' || '0' }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/ndw-public"
-          cp index.html CNAME favicon.svg sw.js manifest.webmanifest robots.txt sitemap.xml "$RUNNER_TEMP/ndw-public/"
-          cp -R js css assets public-data "$RUNNER_TEMP/ndw-public/"
-          if [ ! -s "$RUNNER_TEMP/ndw-public/public-data/nws-active-alerts.json" ]; then
-            node backend/collect-nws.mjs "$RUNNER_TEMP/ndw-public/public-data/nws-active-alerts.json" ||
-              echo "::warning::NWS snapshot could not be collected during deployment"
-          fi
-          node backend/prepare-site.mjs "$RUNNER_TEMP/ndw-public"
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: ${{ runner.temp }}/ndw-public
-      - id: deployment
-        uses: ./.github/actions/deploy-pages
-      - name: Verify published warning data
-        if: github.event_name != 'push' || steps.recover-china.outputs.published == 'true'
-        run: node backend/check-published.mjs "$DEPLOYMENT_URL"
-        env:
-          DEPLOYMENT_URL: ${{ steps.deployment.outputs.page_url }}
-      - name: Complete manual data request
-        if: github.event_name == 'issues'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          UPDATE_ISSUE_NUMBER: ${{ github.event.issue.number }}
-        run: gh issue close "$UPDATE_ISSUE_NUMBER" --reason completed
+          bootstrap-nws: 'true'

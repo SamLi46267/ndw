@@ -1546,6 +1546,35 @@ dialog.db-modal-card::backdrop { background: transparent; }
 .saved-places h2 { margin: 0; font-size: 1.2rem; }
 .saved-places p { margin: 8px 0; color: var(--text-mid); }
 .saved-places-actions { justify-content: flex-start; margin-top: 12px; }
+.local-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-block: 10px; }
+.local-status > strong { color: var(--text); font-size: 1.3rem; }
+.local-status > span, .local-scope-note, .local-check-times { color: var(--text-mid); font-size: .85rem; }
+.local-check-times, .local-warning-card dl { margin-block: 8px; }
+.local-check-times { display: flex; flex-wrap: wrap; gap: 6px 24px; }
+.local-check-times dd, .local-warning-card dd { margin: 0; }
+.local-check-times dd { color: var(--text); }
+.local-warning-grid:not(:empty) { margin-block: 14px; }
+.local-warning-card { min-width: 0; overflow-wrap: anywhere; }
+.local-warning-card.local-warning-history { border-inline-start: 2px solid var(--border-strong); }
+.local-warning-history .level-badge { color: var(--text-mid); background: var(--card-solid); border: 1px solid var(--border); }
+.local-warning-card > p, .local-warning-card dl { color: var(--text-mid); font-size: .86rem; }
+.local-warning-card dl > div { display: grid; grid-template-columns: minmax(0, 8rem) minmax(0, 1fr); gap: 8px; margin-block: 4px; }
+.local-warning-card dd { color: var(--text); }
+.local-warning-card h3 a { color: inherit; }
+.local-agency-instructions { border-inline-start: 2px solid var(--holo); padding-inline-start: 10px; }
+.local-agency-instructions p { white-space: pre-wrap; }
+.local-warning-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: auto; }
+.local-official { display: flex; flex-wrap: wrap; column-gap: 16px; }
+.local-warning-links a, .local-official a { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-width: 620px) {
+  .main-landing { padding-top: 16px; }
+  .main-copy { padding-top: 0; }
+  .main-copy h1 { margin-bottom: 8px; font-size: clamp(1.6rem, 8vw, 2.4rem); }
+  .main-copy .eyebrow { margin-bottom: 8px; }
+  .main-actions { margin-top: 12px; }
+  .local-warning-grid { grid-template-columns: minmax(0, 1fr); }
+  .main-local .saved-places-actions .btn { min-height: 44px; }
+}
 .saved-places-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 10px; margin-top: 12px; }
 .saved-place { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; overflow-wrap: anywhere; }
 .saved-place h3 { margin: 0; font-size: 1rem; }

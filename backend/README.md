@@ -9,14 +9,14 @@ Browsers never call the weather provider.
 1. Add repository Actions secret `WEATHERCN_API_KEY` in GitHub Settings → Secrets
    and variables → Actions. Enter its value there, never into source files.
 2. Merge these changes into `main`. In Settings → Pages, select GitHub Actions.
-3. Enable Actions and manually run **Deploy to GitHub Pages** once.
+3. Enable Actions and manually run **Collect China warnings** once to initialize or refresh data. **Deploy to GitHub Pages** publishes site changes.
 4. Permit the workflow token to write the `ndw-data` branch. If branch rules
    prevent this, the workflow fails before making provider calls.
 
 The first eligible run reserves and checks all remaining map cities (at most
 77 requests), paced at least 300ms apart. This one-time warm-up uses the same
 450-call cap and persisted quota ledger; interrupted reservations still count.
-Subsequent runs are scheduled at minutes 4, 19, 34 and 49 each hour (UTC),
+The dedicated collector runs at minutes 4, 19, 34 and 49 each hour (UTC),
 with four cities per elapsed 15-minute slot. If GitHub delays a run, the next
 eligible run catches up missed slots, up to one 77-city rotation and the remaining
 rolling quota. Catch-up can spend more requests in one run, but never raises the
@@ -31,29 +31,32 @@ The site's **Refresh published data** button downloads the latest published
 snapshot. Maintainers can request collection directly in the repository using
 the `data-update.yml` issue form. Issues with the exact title
 `[Data update] Refresh warning data` trigger the same trusted-main deployment
-workflow and quota ledger. The workflow closes the request after deployment
+collector and quota ledger. The workflow closes the request after deployment
 and the published-data check succeed.
 
 The collector commits quota reservations BEFORE requests. Failed and interrupted
 requests count against the cap. The `ndw-data` branch preserves quota history,
-rotation position and last good results. Push deployments and scheduled GDACS
-publications also attempt a catch-up when a city is missing or its check is at
-least five hours old. These attempts use the same 15-minute gate and quota.
-Do not delete or reset this branch while using the same key. Collection and
-publication runs are serialized. Pushes to the data branch do not trigger
-another collection workflow.
+rotation position and last good results. The collector also wakes when a trusted
+source deployment or GDACS or NWS run completes. Those wake-ups attempt catch-up
+only when a city is missing or its check is at least five hours old. They use the
+same cooldown and quota. Reservations stay charged through the latest possible
+start of each request, even if a job is interrupted. Only a successful HTTP 200
+warning array can update a city's check. A valid empty array clears the last
+warning list. Do not delete or reset the ledger branch while using the same key.
 
 Snapshot reads are shared across cities and cached for one minute per page.
-Each result retains its original successful-check time. Results older than six
-hours are unavailable; failed refreshes never turn a previous warning into an
-all-clear. Ordinary weather and location lookup remain disabled to prioritize
+Each result retains its original successful-check time. Live status becomes
+unavailable after six hours or when the browser cannot verify the snapshot.
+The site shows an official warning link in this state. Ordinary weather and location lookup remain disabled to prioritize
 warning coverage. This is periodic coverage, not instant emergency notification.
 
 Only public assets and the snapshot enter the Pages artifact. The API key stays
 in Actions Secrets. The data branch contains warning data and quota metadata.
-The workflow also commits the public snapshot to `main` before publishing.
-This keeps branch-based Pages builds and the Actions artifact consistent, so
-a later source deployment cannot replace live data with an empty placeholder.
+The collector reserves and checks cities under its own concurrency lock. All
+Pages publishers share a separate lock and read the latest completed China
+snapshot before staging. Any of those publishers can carry a completed China
+collection if its own Pages job was replaced. The workflow commits the snapshot
+and archive to `main` after Pages serves and verifies the staged snapshot.
 Refresh and Rescan discard browser snapshot caches; they only download public
 JSON and never call the provider directly. Do not edit the generated JSON by hand.
 
@@ -77,16 +80,18 @@ is browser-specific and can be cleared or evicted. Notifications still require
 the page to remain open, and background tabs can delay checks; there is no server
 push or guarantee of emergency notification.
 
-Before publishing, the workflow validates payloads and requires at least one fresh
-city, checks every referenced asset, and hashes static assets into the offline
-cache version. A final health check reads the published snapshot without weather
-API calls. Pre-collection tests intentionally do not require fresh real data, so
-a delayed workflow can still run the collector and recover.
+Before staging a China update, the workflow validates the payload and requires a
+new successful check within six hours. It checks every referenced asset and
+hashes static assets into the offline cache version. The post-deploy check
+compares the snapshot served by Pages with the staged file without WeatherCN
+calls. GitHub can delay or drop scheduled runs. Recovery depends on other
+repository activity and the available quota, and provider errors can reduce coverage.
 
 ## Running local checks
 
 Use Node.js 22+: `node --test backend/*.test.mjs`.
-Serve the site with `python3 -m http.server 8000`.
+Serve the site with `python3 -m http.server 3000`. Run the synthetic homepage
+checks with `python3 tools/check-local-warnings.py` using Playwright and Chromium.
 The committed snapshot mirrors the last published data; tests use fake provider
 responses and consume no quota. The collector CLI is intended for Actions and pushes its
 data commits; do not run it locally unless that is intended.

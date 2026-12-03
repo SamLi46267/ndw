@@ -1,17 +1,63 @@
 name: Publish public site
 description: Stage and deploy the static site with current repository snapshots
+inputs:
+  bootstrap-nws:
+    description: Collect an NWS snapshot if the source checkout lacks one
+    default: 'false'
+  verify-warnings:
+    description: Require a fresh published warning snapshot for explicit China requests
+    default: 'false'
+outputs:
+  page-url:
+    description: Deployed Pages URL
+    value: ${{ steps.deployment.outputs.page_url }}
 runs:
   using: composite
   steps:
     - uses: actions/configure-pages@v5
+    # Every caller holds the Pages lock and checks out main before publishing.
+    # Pick up a completed China collection even if its own publish job was replaced.
+    - name: Read latest completed China warning snapshot
+      id: china
+      continue-on-error: ${{ inputs.verify-warnings != 'true' }}
+      shell: bash
+      run: |
+        remote_ref=$(git ls-remote --heads origin ndw-data)
+        if [ -n "$remote_ref" ]; then
+          git fetch --no-tags origin ndw-data
+          node backend/publish-snapshot.mjs FETCH_HEAD
+        fi
     - name: Stage site
       shell: bash
+      env:
+        BOOTSTRAP_NWS: ${{ inputs.bootstrap-nws }}
       run: |
         mkdir -p "$RUNNER_TEMP/ndw-public"
         cp index.html CNAME favicon.svg sw.js manifest.webmanifest robots.txt sitemap.xml "$RUNNER_TEMP/ndw-public/"
         cp -R js css assets public-data "$RUNNER_TEMP/ndw-public/"
+        if [ "$BOOTSTRAP_NWS" = true ] && [ ! -s "$RUNNER_TEMP/ndw-public/public-data/nws-active-alerts.json" ]; then
+          node backend/collect-nws.mjs "$RUNNER_TEMP/ndw-public/public-data/nws-active-alerts.json" ||
+            echo "::warning::NWS snapshot could not be collected during deployment"
+        fi
         ALLOW_STALE_DATA=1 node backend/prepare-site.mjs "$RUNNER_TEMP/ndw-public"
     - uses: actions/upload-pages-artifact@v5
       with:
         path: ${{ runner.temp }}/ndw-public
-    - uses: ./.github/actions/deploy-pages
+    - id: deployment
+      uses: ./.github/actions/deploy-pages
+    - name: Verify the exact warning snapshot served by Pages
+      if: steps.china.outputs.updated == 'true' || inputs.verify-warnings == 'true'
+      shell: bash
+      env:
+        DEPLOYMENT_URL: ${{ steps.deployment.outputs.page_url }}
+      run: node backend/check-published.mjs "$DEPLOYMENT_URL" "$RUNNER_TEMP/ndw-public/public-data/warnings.json"
+    - name: Record verified China warnings on main
+      if: steps.china.outputs.updated == 'true'
+      shell: bash
+      run: |
+        git config user.name 'github-actions[bot]'
+        git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+        git add public-data/warnings.json public-data/china-warning-history.json
+        git commit -m "Record verified China warning snapshot [skip ci]"
+        git pull --rebase origin main
+        git push origin HEAD:main

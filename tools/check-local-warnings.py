@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""Exercise synthetic warning snapshots at the static site's real / entry point.
+
+Run with Playwright for Python and Chromium installed, against a local HTTP server
+serving the repository root. Fixture data is injected into browser requests only.
+"""
+import os
+import re
+import sys
+from datetime import datetime, timezone
+
+from playwright.sync_api import expect, sync_playwright
+
+
+BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:3000"
+NOW = datetime(2026, 7, 10, 4, 0, tzinfo=timezone.utc)
+NOW_MS = int(NOW.timestamp() * 1000)
+GUANGZHOU_ROUTE = "/alerts/v1/102255.json"
+CMA_URL = "https://app.gjzwfw.gov.cn/jmopen/webapp/html5/zhyjssxx/index.html"
+SYNTHETIC_NOTICE = {
+    "AlertID": "synthetic-guangzhou-rain",
+    "Type": "暴雨",
+    "Level": "橙色",
+    "HeadlineText": "【合成测试】暴雨橙色预警",
+    "SenderName": "合成测试气象台",
+    "Area": [{"Name": "广州市天河区", "StartTime": "2026-07-10T11:20:00+08:00", "EndTime": "2026-07-10T14:30:00+08:00"}],
+    "Text": "【合成测试】防御指南：合成测试行动。",
+    "Link": "https://example.test/synthetic-official-notice",
+}
+
+
+def open_home(browser, respond, *, desktop=False, hold_snapshot=False):
+    context = browser.new_context(
+        viewport={"width": 1440, "height": 900} if desktop else {"width": 390, "height": 844},
+        timezone_id="America/Los_Angeles", service_workers="block",
+    )
+    page = context.new_page()
+    page.clock.set_fixed_time(NOW)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    context.route("**/*", lambda route: route.continue_() if route.request.url.startswith(BASE + "/") else route.abort())
+    context.route("**/public-data/warnings.json?*", respond)
+    if hold_snapshot:
+        page.add_init_script("""
+          const originalFetch = window.fetch.bind(window);
+          const untilReleased = new Promise(resolve => { window.releaseWarningSnapshot = resolve; });
+          window.fetch = (url, ...args) => String(url).startsWith('public-data/warnings.json')
+            ? untilReleased.then(() => originalFetch(url, ...args)) : originalFetch(url, ...args);
+        """)
+    if not desktop:
+        context.route("**/js/china-geo.js?*", lambda route: route.abort())
+        page.add_init_script("""
+          const getContext = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = function (...args) {
+            return this.id === 'bgGlobe' ? null : getContext.apply(this, args);
+          };
+        """)
+        session = context.new_cdp_session(page)
+        session.send("Browser.setPermission", {
+            "origin": BASE, "permission": {"name": "geolocation"}, "setting": "denied"
+        })
+    page.goto(BASE + "/")
+    return context, page, page.locator(".main-local"), errors
+
+
+def snapshot(checked_at, notices):
+    return {"version": 1, "entries": {GUANGZHOU_ROUTE: {"checkedAt": checked_at, "data": notices}}}
+
+
+def verify_fallback(page, panel, label="查看当地官方预警"):
+    expect(panel.locator(".local-status strong")).to_have_text(label)
+    expect(panel.get_by_role("link", name=re.compile("中国气象局实时预警"))).to_have_attribute("href", CMA_URL)
+    expect(page.locator("#opsKpis .ops-kpi b").nth(0)).to_have_text("—")
+    expect(page.locator("#opsKpis .ops-kpi b").nth(1)).to_have_text("—")
+
+
+def select_place(page, city, district):
+    page.locator(".main-local [data-action=open-picker]").click()
+    page.locator('[data-action=select-province][data-name="广东省"]').click()
+    page.locator(f'[data-action=select-city][data-name="{city}"]').click()
+    page.locator(f'[data-action=select-district][data-name="{district}"]').click()
+
+
+def main(browser):
+    context, page, panel, errors = open_home(
+        browser, lambda route: route.fulfill(json=snapshot(NOW_MS - 20 * 60000, [SYNTHETIC_NOTICE]))
+    )
+    expect(panel.locator("h2")).to_have_text("广州市")
+    expect(panel.locator(".local-status strong")).to_have_text("有生效预警")
+    assert panel.bounding_box()["y"] < page.locator(".main-overview").bounding_box()["y"]
+    assert panel.locator(".local-status").bounding_box()["y"] < 844
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    assert page.evaluate("document.querySelector('#bgGlobe').getContext('2d') === null")
+    assert page.evaluate("navigator.permissions.query({name:'geolocation'}).then(p => p.state)") == "denied"
+    page.locator("[data-locate-place]").click()
+    expect(page.locator(".saved-place-status")).to_contain_text("无法获取位置")
+    select_place(page, "广州市", "天河区")
+    expect(panel.locator("h2")).to_have_text("广州市 · 天河区")
+    expect(panel.locator(".local-status strong")).to_have_text("有生效预警")
+    card = panel.locator(".local-warning-card")
+    for text in ["橙色", "暴雨", "广州市天河区", "合成测试气象台", "14:30", "合成测试行动"]:
+        expect(card).to_contain_text(text)
+    expect(card.get_by_role("link", name=re.compile("查看官方来源"))).to_have_attribute("href", SYNTHETIC_NOTICE["Link"])
+    expect(card.get_by_role("link", name=re.compile("防御指南"))).to_have_attribute("href", "#/guide?topic=rainstorm")
+    expect(panel.locator(".local-check-times dd").nth(0)).to_contain_text("11:40 北京时间 (UTC+08:00)")
+    expect(panel.locator(".local-check-times dd").nth(1)).to_contain_text("12:00 北京时间 (UTC+08:00)")
+    page.goto(BASE + "/#/china")
+    expect(page.locator(".hero .local-status strong")).to_have_text("有生效预警")
+    expect(page.locator("#chinaMapWrap svg")).to_have_count(0)
+    expect(page.locator(".local-panel .local-warning-card")).to_contain_text("合成测试行动")
+    assert not errors, errors
+    context.close()
+    print("PASS active Guangzhou rain, denied geolocation, manual district, China view without map")
+
+    cached_mode = {"fail": False}
+    def fresh_then_fail(route):
+        if cached_mode["fail"]:
+            route.fulfill(status=503)
+        else:
+            route.fulfill(json=snapshot(NOW_MS - 60000, []))
+
+    context, page, panel, errors = open_home(browser, fresh_then_fail, hold_snapshot=True)
+    verify_fallback(page, panel)
+    expect(panel.locator(".local-status span")).to_be_visible()
+    page.evaluate("window.releaseWarningSnapshot()")
+    expect(panel.locator(".local-status strong")).to_have_text("暂无生效预警")
+    expect(page.locator("#opsKpis .ops-kpi b").nth(0)).to_have_text("0")
+    select_place(page, "深圳市", "__ALL__")
+    expect(panel.locator("h2")).to_have_text("深圳市")
+    verify_fallback(page, panel)
+    expect(panel.locator(".local-check-times dd").nth(0)).to_have_text("—")
+    select_place(page, "广州市", "__ALL__")
+    expect(panel.locator(".local-status strong")).to_have_text("暂无生效预警")
+    cached_mode["fail"] = True
+    page.goto(BASE + "/#/china")
+    page.locator(".hero [data-action=refresh]").click()
+    expect(page.locator(".hero .local-status strong")).to_have_text("最近一次成功查询")
+    expect(page.locator(".hero .local-check-times dd").nth(0)).to_contain_text("11:59")
+    expect(page.locator(".hero .local-check-times dd").nth(1)).to_contain_text("12:00")
+    expect(page.locator(".hero .stat-num")).to_have_text(["—", "—", "—", "—"])
+    expect(page.locator("#mapCoverage")).to_contain_text("0 / 77")
+    page.goto(BASE + "/#/home")
+    verify_fallback(page, panel, "最近一次成功查询")
+    assert not errors, errors
+    context.close()
+    print("PASS initial loading, fresh empty, unsupported city, failed refresh with fresh cached zero")
+
+    reported_notice = {**SYNTHETIC_NOTICE, "IssueTime": "2026-07-10T11:15:00+08:00"}
+    ended_notice = {**reported_notice, "Area": [{**SYNTHETIC_NOTICE["Area"][0], "EndTime": "2026-07-10T11:50:00+08:00"}]}
+    cancelled_notice = {**reported_notice, "HeadlineText": "【合成测试】解除暴雨橙色预警"}
+    fixtures = [
+        ("stale empty", snapshot(NOW_MS - 7 * 3600000, []), "最近一次成功查询", "05:00", False),
+        ("stale with a record in its stated period", snapshot(NOW_MS - 7 * 3600000, [reported_notice]), "最近一次预警记录", "05:00", True),
+        ("warning ended after last successful check", snapshot(NOW_MS - 20 * 60000, [ended_notice]), "最近一次预警记录", "11:40", True),
+        ("cancellation is historical", snapshot(NOW_MS - 60000, [cancelled_notice]), "最近一次预警记录", "11:59", True),
+        ("cold start without records", None, "查看当地官方预警", "—", False),
+    ]
+    for name, payload, label, checked_at, has_record in fixtures:
+        def respond(route):
+            if payload is None:
+                route.fulfill(status=503)
+            else:
+                route.fulfill(json=payload)
+
+        context, page, panel, errors = open_home(browser, respond)
+        expect(panel.locator(".local-status span")).to_have_count(0)
+        verify_fallback(page, panel, label)
+        expect(panel.get_by_role("link", name=re.compile("广州市气象台预警信号"))).to_have_attribute("href", "https://www.tqyb.com.cn/weatherAlarm/")
+        expect(panel.locator(".local-check-times dd").first).to_contain_text(checked_at)
+        expect(page.locator("#connectionNotice")).to_be_hidden()
+        expect(panel.locator(".local-warning-card")).to_have_count(int(has_record))
+        if has_record:
+            card = panel.locator(".local-warning-history")
+            expect(card).to_contain_text("历史记录")
+            expect(card).to_contain_text("11:15 北京时间 (UTC+08:00)")
+            expect(card.locator(".local-agency-instructions")).to_have_count(0)
+            expect(card.locator("h3 a")).to_have_attribute("href", "#/detail?id=wc_synthetic-guangzhou-rain&history=1")
+        assert not errors, errors
+        context.close()
+        print("PASS " + name)
+
+    feed = {"payload": snapshot(NOW_MS - 20 * 60000, [reported_notice])}
+    context, page, panel, errors = open_home(browser, lambda route: route.fulfill(json=feed["payload"]))
+    expect(panel.locator(".local-status strong")).to_have_text("有生效预警")
+    feed["payload"] = {"version": 1, "entries": {}}
+    for _ in range(2):
+        page.reload()
+        verify_fallback(page, panel, "最近一次预警记录")
+        expect(panel.locator(".local-warning-history")).to_have_count(1)
+    context.set_offline(True)
+    verify_fallback(page, panel, "当前离线")
+    expect(page.locator("#connectionNotice")).to_be_visible()
+    expect(panel.locator(".local-warning-history")).to_have_count(1)
+    expect(panel.locator(".local-agency-instructions")).to_have_count(0)
+    assert not errors, errors
+    context.close()
+    print("PASS history persists across partial snapshots and reloads, with explicit offline wording")
+
+    partial_notice = {**SYNTHETIC_NOTICE, "Area": [], "SenderName": "", "Text": "【合成测试】上游没有提供更多资料。",
+                      "IssueTime": "2026-07-10T11:20:00+08:00",
+                      "Link": "https://m.weathercn.com/zh/cn/example/102255/weather-warnings/102255"}
+    context, page, panel, errors = open_home(
+        browser, lambda route: route.fulfill(json=snapshot(NOW_MS - 60000, [partial_notice]))
+    )
+    card = panel.locator(".local-warning-card")
+    expect(card.locator("dd")).to_have_text(["未提供", "未提供", re.compile("11:20 北京时间")])
+    expect(card.locator(".local-agency-instructions")).to_have_count(0)
+    verify_fallback(page, panel, "最近一次预警记录")
+    card.get_by_role("link", name=re.compile("官方原文")).click()
+    expect(page.locator(".official-notice")).to_have_attribute("open", "")
+    expect(page.locator(".official-notice")).to_contain_text(partial_notice["Text"])
+    assert not errors, errors
+    context.close()
+    print("PASS missing area, authority, effective times, and guidance remain unspecified")
+
+    context, page, panel, errors = open_home(
+        browser, lambda route: route.fulfill(json=snapshot(NOW_MS - 60000, [])), desktop=True
+    )
+    expect(panel.locator(".local-status strong")).to_have_text("暂无生效预警")
+    expect(page.locator("#navbar .nav-links")).to_be_visible()
+    page.locator('.home-lang [data-code="en"]').click()
+    expect(panel.locator(".local-status strong")).to_have_text("No active warnings")
+    assert not errors, errors
+    context.close()
+    print("PASS desktop navigation and English status")
+
+if __name__ == "__main__":
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(executable_path=os.environ.get("CHROME_BIN", "/usr/bin/chromium"))
+        try:
+            main(browser)
+        finally:
+            browser.close()

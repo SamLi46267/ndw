@@ -3,6 +3,9 @@ import { archiveWarnings } from './alert-history.mjs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
+
+const maxAge = 6 * 3600000;
 
 export function validateSnapshot(snapshot) {
   if (snapshot.version !== 1 || !Number.isFinite(snapshot.generatedAt) || snapshot.generatedAt <= 0 ||
@@ -28,9 +31,41 @@ export function assertSnapshotReady(snapshot, now = Date.now()) {
   const entries = Object.values(snapshot.entries);
   if (!entries.length) throw Error('Refusing to publish an empty warning snapshot');
   if (snapshot.generatedAt > now + 300000 || entries.some(entry => entry.checkedAt > now + 300000)) throw Error('Snapshot timestamp is in the future');
-  const fresh = entries.filter(entry => now - entry.checkedAt < 21600000).length;
+  const fresh = entries.filter(entry => now - entry.checkedAt < maxAge).length;
   if (!fresh) throw Error('No fresh city data; collection needs attention');
   return { cities: entries.length, fresh };
+}
+
+export function hasPublishableChecks(candidate, current, now = Date.now()) {
+  return Object.entries(candidate.entries).some(([route, entry]) =>
+    entry.checkedAt <= now && now - entry.checkedAt < maxAge && entry.checkedAt > (current.entries[route]?.checkedAt || 0));
+}
+
+export function verifyWarningPublication(snapshot, expected, now = Date.now()) {
+  const health = assertSnapshotReady(snapshot, now);
+  if (expected && !isDeepStrictEqual(snapshot, expected)) throw Error('Pages has not served the staged warning snapshot yet');
+  return health;
+}
+
+export function prepareWarningPublication(current, candidate, ledger, previousHistory, now = Date.now()) {
+  validateSnapshot(current);
+  validateSnapshot(candidate);
+  if (!hasPublishableChecks(candidate, current, now)) return null;
+  assertSnapshotReady(candidate, now);
+  const entries = { ...current.entries };
+  for (const [route, entry] of Object.entries(candidate.entries)) {
+    if (!entries[route] || entry.checkedAt > entries[route].checkedAt) entries[route] = entry;
+  }
+  const snapshot = { ...candidate, entries };
+  assertSnapshotReady(snapshot, now);
+  const records = new Map();
+  for (const record of [...previousHistory.records, ...Object.values(archiveWarnings(ledger.alertHistory, entries))]) {
+    const key = JSON.stringify([record.route, record.alert]);
+    const previous = records.get(key);
+    records.set(key, previous ? { ...record, firstSeen: Math.min(previous.firstSeen, record.firstSeen),
+      lastSeen: Math.max(previous.lastSeen, record.lastSeen) } : record);
+  }
+  return { snapshot, history: { source: 'WeatherCN', records: [...records.values()] } };
 }
 
 export function readWarningData(root, ref, file) {
@@ -44,12 +79,17 @@ export function readWarningData(root, ref, file) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   const ref = process.argv[2] || 'origin/ndw-data';
-  const snapshot = validateSnapshot(readWarningData(root, ref, 'public-data/warnings.json'));
-  const health = assertSnapshotReady(snapshot);
-  fs.mkdirSync(path.join(root, 'public-data'), { recursive: true });
-  fs.writeFileSync(path.join(root, 'public-data/warnings.json'), JSON.stringify(snapshot));
-  const ledger = readWarningData(root, ref, 'backend/data/state.json');
-  const archived = archiveWarnings(ledger.alertHistory, snapshot.entries);
-  fs.writeFileSync(path.join(root, 'public-data/china-warning-history.json'), JSON.stringify({ source: 'WeatherCN', records: Object.values(archived) }));
-  console.log('Prepared public snapshot:', health.fresh, 'fresh cities out of', health.cities);
+  const snapshotFile = 'public-data/warnings.json';
+  const historyFile = 'public-data/china-warning-history.json';
+  const readLocal = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
+  const candidate = readWarningData(root, ref, snapshotFile);
+  const current = readLocal(snapshotFile);
+  const publication = hasPublishableChecks(validateSnapshot(candidate), validateSnapshot(current)) ?
+    prepareWarningPublication(current, candidate, readWarningData(root, ref, 'backend/data/state.json'), readLocal(historyFile)) : null;
+  if (publication) {
+    fs.writeFileSync(path.join(root, snapshotFile), JSON.stringify(publication.snapshot));
+    fs.writeFileSync(path.join(root, historyFile), JSON.stringify(publication.history));
+    console.log('Prepared public snapshot:', assertSnapshotReady(publication.snapshot));
+  }
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'updated=' + Boolean(publication) + '\n');
 }

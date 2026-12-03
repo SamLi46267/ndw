@@ -27,6 +27,27 @@
     return '<p class="warning-refresh-status" role="status">' + esc(warningRefreshText()) + '</p>';
   }
 
+  var localLabels = {
+    unknown: ['暂无法确认当前预警', 'Live warnings unavailable', 'Alertas en directo no disponibles', 'Alertes en direct indisponibles', 'Allerte in tempo reale non disponibili'],
+    recentReport: ['最近一次预警记录', 'Latest warning records', 'Últimos avisos registrados', 'Derniers avis enregistrés', 'Ultimi avvisi registrati'],
+    recentCheck: ['最近一次成功查询', 'Last successful check', 'Última consulta correcta', 'Dernière vérification réussie', 'Ultimo controllo riuscito'],
+    pastNotice: ['历史记录', 'Past report', 'Aviso anterior', 'Avis antérieur', 'Avviso precedente'],
+    checkOfficial: ['查看当地官方预警', 'Check official warnings for your area', 'Consulta los avisos oficiales de tu zona', 'Consultez les alertes officielles de votre secteur', 'Consulta le allerte ufficiali della tua zona'],
+    offline: ['当前离线', 'Offline', 'Sin conexión', 'Hors ligne', 'Offline'],
+    clear: ['暂无生效预警', 'No active warnings', 'Sin alertas vigentes', 'Aucune alerte en vigueur', 'Nessuna allerta in vigore'],
+    active: ['有生效预警', 'Active warnings', 'Hay alertas vigentes', 'Alertes en vigueur', 'Allerte in vigore'],
+    success: ['最后成功更新', 'Last successful data update', 'Última actualización correcta', 'Dernière mise à jour réussie', 'Ultimo aggiornamento riuscito'],
+    attempt: ['最后尝试检查本站快照', 'Last attempt to read site snapshot', 'Último intento de leer los datos del sitio', 'Dernière tentative de lecture des données du site', 'Ultimo tentativo di lettura dei dati del sito'],
+    official: ['中国气象局实时预警', 'CMA live warnings', 'Alertas en directo de la CMA', 'Alertes en direct de la CMA', 'Allerte in tempo reale della CMA'],
+    guangzhouOfficial: ['广州市气象台预警信号', 'Guangzhou Meteorological Observatory warnings', 'Avisos del Observatorio Meteorológico de Cantón', 'Alertes de l’observatoire météorologique de Canton', 'Allerte dell’osservatorio meteorologico di Canton'],
+    cityFeed: ['预警数据来自所选城市的快照', 'Warning data comes from the selected city’s snapshot', 'Datos de la última consulta de la ciudad seleccionada', 'Données issues du dernier relevé de la ville sélectionnée', 'Dati dell’ultima rilevazione della città selezionata'],
+    scopeUnknown: ['此通告是否覆盖所选区县尚未确认', 'Coverage of the selected district is unconfirmed', 'Cobertura del distrito seleccionado sin confirmar', 'Couverture du district sélectionné non confirmée', 'Copertura del distretto selezionato non confermata'],
+    missing: ['未提供', 'Not provided', 'Sin datos', 'Non renseigné', 'Non indicato']
+  };
+  function localText(key) {
+    return localLabels[key][Math.max(0, ['zh', 'en', 'es', 'fr', 'it'].indexOf(lang()))];
+  }
+
   var explanations = __require('explanations');
   var openExplanations = new Set();
 
@@ -253,12 +274,9 @@
     province: '', city: '', adcode: '', district: '',
     weather: null, rawWeather: null, rawSource: '', weatherSource: '',
     rawAlerts: [],
-    shownAlerts: [],
-    levelStats: { red: 0, orange: 0, yellow: 0, blue: 0 },
-    loading: true, error: '', dataSource: '', fromCache: false, lastUpdate: '', hasData: false,
+    loading: true, error: '', dataSource: '', hasData: false, checkedAt: null, attemptedAt: null,
     pickerVisible: false, pickerView: 'province', pickerProvince: '',
-    pickerCity: null, cities: [], pickerCitiesLoading: false,
-    districtList: [], districtLoading: false
+    pickerCity: null, cities: [], districtList: []
   };
 
   function findCityAdcode(provinceName, cityName) {
@@ -303,21 +321,49 @@
     return out;
   }
 
-  /* 预警是否影响某区县（官方未细分到区时按全市覆盖） */
-  function alertAffectsDistrict(a, dname) {
-    var areaHasChips = extractChips(a.area).length > 0;
-    if (!areaHasChips) { return true; }
-    return (a.area && a.area.indexOf(dname) >= 0) ||
-           (a.focusArea && a.focusArea.indexOf(dname) >= 0);
+  function districtScope(alert, name, city, knownDistricts) {
+    var reported = alert.reportedAreas || [];
+    function includes(area, district) { return area === district || area === city + district; }
+    if (reported.some(function (area) { return includes(area, name) || includes(area, '全市'); })) return 'included';
+    if (reported.length && reported.every(function (area) {
+      return knownDistricts.some(function (district) { return includes(area, district); });
+    })) return 'excluded';
+    return 'unknown';
+  }
+
+  function localNoticeValidity(alert, city, district, knownDistricts, now) {
+    if (!alert.areaPeriods?.length) {
+      var period = alert.noticePeriod || reliability.warningPeriod(alert);
+      return reliability.warningValidity({ title: alert.title, checkedAt: alert.checkedAt,
+        startsAt: period.start, endsAt: period.end, cancelled: alert.cancelled }, now);
+    }
+    var states = alert.areaPeriods.map(function (area) {
+      var scope = district ? districtScope({ reportedAreas: area.name.split('、').filter(Boolean) }, district, city, knownDistricts) : 'included';
+      if (scope === 'excluded') return '';
+      var state = reliability.warningValidity({ title: alert.title, checkedAt: alert.checkedAt,
+        startsAt: area.start, endsAt: area.end, cancelled: area.cancelled }, now);
+      return scope === 'unknown' && state === 'active' ? 'unknown' : state;
+    });
+    return ['active', 'unknown', 'upcoming', 'expired', 'cancelled'].find(function (state) { return states.includes(state); });
   }
 
   /* 城市下各区县的状态点 */
-  function districtStatuses(cityAdcode, rawAlerts) {
-    return districts.getDistricts(cityAdcode).map(function (d) {
-      if (!rawAlerts) { return { name: d.name, status: 'unknown', count: null }; }
-      var hits = rawAlerts.filter(function (a) { return alertAffectsDistrict(a, d.name); });
+  function districtStatuses(cityAdcode, city, rawAlerts) {
+    var knownDistricts = districts.getDistricts(cityAdcode).map(function (d) { return d.name; });
+    return knownDistricts.map(function (name) {
+      if (!rawAlerts) return { name: name, status: 'unknown', count: null };
+      var hits = [];
+      var uncertain = false;
+      rawAlerts.forEach(function (alert) {
+        var validity = localNoticeValidity(alert, city, name, knownDistricts);
+        if (validity !== 'active' && validity !== 'unknown') return;
+        var scope = districtScope(alert, name, city, knownDistricts);
+        if (scope === 'excluded') return;
+        if (scope === 'included' && validity === 'active') hits.push(alert);
+        else uncertain = true;
+      });
       var high = hits.some(function (a) { return a.level === 'red'; });
-      return { name: d.name, status: hits.length ? (high ? 'high' : 'normal') : 'none', count: hits.length };
+      return { name: name, status: hits.length ? (high ? 'high' : 'normal') : uncertain ? 'unknown' : 'none', count: uncertain ? null : hits.length };
     });
   }
 
@@ -360,7 +406,10 @@
     chinaMap.setStatus(sessionStatus, codes, savedPlaces.savedLabel());
   }
 
-  window.addEventListener('ndw-saved-places-changed', refreshMaps);
+  window.addEventListener('ndw-saved-places-changed', function () {
+    refreshMaps();
+    if (viewEl.querySelector('.main-local')) hydrateMainLocal();
+  });
 
   /* ---------- 全国态势扫描（打开网站即给所有城市上色） ---------- */
   var NATIONAL_STATUS_KEY = 'national_status';
@@ -412,7 +461,7 @@
     var result = warningRefreshResult;
     var parts = [safetyText(result.key).replace('{n}', result.count)];
     if (result.after) parts.push(window.NDAlertTools.feedback(lang(), result.before, result.after));
-    parts.push(window.NDAlertTools.t('attempt', lang()) + ' · ' + window.NDCore.formatLocalDate(result.at, lang()));
+    parts.push(window.NDAlertTools.t('attempt', lang()) + ' · ' + reliability.beijingTime(result.at, lang()));
     return parts.join(' · ');
   }
 
@@ -428,7 +477,7 @@
     setScanButtonState(true);
     nationalSweep = (async function () {
       for (var c of all) {
-        var list = await api.fetchAlertsOnly({ province: c.province, city: c.name, adcode: c.adcode });
+        var list = await api.fetchAlertsOnly({ province: c.province, city: c.name, adcode: c.adcode }, { requirePublished: true });
         if (list) {
           sessionStatus[c.adcode] = {
             level: reliability.highestAlertLevel(list),
@@ -466,16 +515,15 @@
       // Finish any background read before forcing a fresh network request.
       await nationalSweep;
       api.refreshSnapshot();
-      await api.loadSnapshot();
-      var fromCache = api.getSnapshotInfo().fromCache;
+      var downloaded = await api.loadSnapshot().then(function () { return !api.getSnapshotInfo().fromCache; }, function () { return false; });
       await Promise.all([sweepNationalStatus(true), loadHomeData()]);
       var updated = all.filter(function (city) {
         return (sessionStatus[city.adcode] || {}).checkedAt > previousChecks[city.adcode];
       }).length;
       warningRefreshResult = {
-        key: fromCache ? 'refreshWarningsFailed' : updated ? 'updatedCities' : 'noNewChecks',
+        key: !downloaded ? 'refreshWarningsFailed' : updated ? 'updatedCities' : 'noNewChecks',
         count: updated, at: attemptedAt, before: before,
-        after: !fromCache && homeState.hasData && currentRegion().adcode === adcode ? warningVersions(homeState.rawAlerts) : null
+        after: downloaded && homeState.hasData && currentRegion().adcode === adcode ? warningVersions(homeState.rawAlerts) : null
       };
     } catch (_) {
       warningRefreshResult = { key: 'refreshWarningsFailed', count: 0, at: attemptedAt };
@@ -571,23 +619,17 @@
 
   function deriveHome(l) {
     var s = homeState;
-    var localized = localizeList(s.rawAlerts, l);
-    var shownRaw = s.district
-      ? s.rawAlerts.filter(function (a) { return alertAffectsDistrict(a, s.district); })
-      : s.rawAlerts;
-    var idMap = {};
-    shownRaw.forEach(function (a) { idMap[a.id] = 1; });
-    s.shownAlerts = localized.filter(function (a) { return idMap[a.id]; });
-    s.levelStats = calcStats(shownRaw);
     s.weather = localizeWeather(s.rawWeather, l);
     s.dataSource = i18n.dataSourceName(s.rawSource, l);
   }
 
   var homeRequest = 0;
+  var localStatusTimer;
   function loadHomeData() {
     var requestId = ++homeRequest;
     var region = currentRegion();
     var l = lang();
+    homeState.attemptedAt = Date.now();
     homeState.rawAlerts = [];
     homeState.rawWeather = null;
     homeState.weatherSource = '';
@@ -597,12 +639,9 @@
     }, 1200);
     deriveHome(l);
     homeState.adcode = region.adcode;
-    var fetchTimeout = new Promise(function (resolve) {
-      setTimeout(function () {
-        resolve({ ok: false, alerts: [], weather: null, error: web('dataUnavailable'), errorCode: 'timeout', source: '' });
-      }, 8000);
-    });
-    return Promise.race([api.fetchAll(region), fetchTimeout]).then(function (res) {
+    return api.fetchAll(region, { requirePublished: true }).catch(function () {
+      return { ok: false, alerts: [], weather: null, error: web('dataUnavailable'), source: '' };
+    }).then(function (res) {
       if (requestId !== homeRequest) { return; }
       var raw = res.alerts || [];
 
@@ -616,12 +655,10 @@
       deriveHome(lang());
 
       homeState.loading = false;
-      homeState.hasData = !!res.ok;
+      homeState.hasData = !!res.ok && !res.mock && Boolean(res.fetchedAt);
       homeState.error = res.ok ? '' : (res.error || web('dataUnavailable'));
-      homeState.errorCode = res.errorCode || '';
-      homeState.fromCache = !!res.fromCache;
       homeState.checkedAt = res.fetchedAt || api.getCityFreshness(region).checkedAt;
-      homeState.lastUpdate = homeState.checkedAt ? formatNow(homeState.checkedAt) : '';
+      scheduleLocalStatus();
 
       if (res.ok) {
         var previous = localWarningVersions.get(region.adcode);
@@ -676,9 +713,7 @@
   }
 
   function applyRegion(r) {
-    if (r.city !== homeState.city || r.province !== homeState.province) {
-      homeState.lastUpdate = '';
-    }
+    if (r.city !== homeState.city || r.province !== homeState.province) homeState.checkedAt = null;
     wx.setStorageSync(REGION_KEY, r);
     homeState.province = r.province;
     homeState.city = r.city;
@@ -687,6 +722,7 @@
     homeState.loading = true;
     homeState.error = '';
     loadHomeData();
+    renderHomeRoute();
   }
 
   /* ================================================================
@@ -700,6 +736,113 @@
   function alertMs(a) {
     return a ? reliability.warningPeriod(a).start : null;
   }
+
+  function scheduleLocalStatus() {
+    clearTimeout(localStatusTimer);
+    if (!homeState.hasData) return;
+    var now = Date.now();
+    var periodChanges = homeState.rawAlerts.flatMap(function (alert) {
+      var periods = alert.areaPeriods?.length ? alert.areaPeriods : [alert.noticePeriod || reliability.warningPeriod(alert)];
+      return periods.flatMap(function (period) { return [period.start, period.end]; });
+    });
+    var next = Math.min(...[homeState.checkedAt + reliability.maxAge, ...periodChanges].filter(function (time) { return time > now; }));
+    if (Number.isFinite(next)) localStatusTimer = setTimeout(function () {
+      renderHomeRoute();
+      if (reliability.freshness(homeState.checkedAt) === 'available') scheduleLocalStatus();
+    }, next - now);
+  }
+
+  function localWarningState() {
+    var s = homeState;
+    var knownDistricts = s.district ? districts.getDistricts(s.adcode).map(function (district) { return district.name; }) : [];
+    var ready = s.hasData && !s.loading && !s.error && navigator.onLine !== false &&
+      reliability.freshness(s.checkedAt) === 'available' && (!s.district || knownDistricts.includes(s.district));
+    var active = [];
+    var uncertain = false;
+    var now = Date.now();
+    if (ready) localizeList(s.rawAlerts, lang()).forEach(function (alert) {
+      var scope = s.district ? districtScope(alert, s.district, s.city, knownDistricts) : 'included';
+      if (scope === 'excluded') return;
+      var validity = localNoticeValidity(alert, s.city, s.district, knownDistricts, now);
+      alert.scopeUnconfirmed = scope === 'unknown';
+      if (validity === 'active' && scope === 'included') {
+        alert.status = safetyText(validity);
+        active.push(alert);
+      }
+      else uncertain = true;
+    });
+    var status = active.length ? 'active' : ready && !uncertain ? 'clear' : 'unknown';
+    var report = status === 'unknown' || uncertain ? api.getLastKnownCityWarnings(currentRegion()) : null;
+    var activeIds = new Set(active.map(function (alert) { return alert.id; }));
+    var past = report ? localizeList(report.alerts, lang()).filter(function (alert) {
+      if (activeIds.has(alert.id)) return false;
+      var scope = s.district ? districtScope(alert, s.district, s.city, knownDistricts) : 'included';
+      alert.scopeUnconfirmed = scope === 'unknown';
+      return scope !== 'excluded';
+    }).sort(function (a, b) {
+      return (b.issuedAt || alertMs(b) || 0) - (a.issuedAt || alertMs(a) || 0);
+    }) : [];
+    var label = status !== 'unknown' ? status : navigator.onLine === false ? 'offline' :
+      past.length ? 'recentReport' : report ? 'recentCheck' : 'checkOfficial';
+    return { ready: ready, active: active, certain: ready && !uncertain,
+      status: status, label: label, past: past, checkedAt: report?.checkedAt || s.checkedAt };
+  }
+
+  function officialWarningsLink(adcode) {
+    var local = adcode === '440100' ? '<a href="https://www.tqyb.com.cn/weatherAlarm/" target="_blank" rel="noopener noreferrer">' +
+      esc(localText('guangzhouOfficial')) + ' ↗</a>' : '';
+    return local + '<a href="https://app.gjzwfw.gov.cn/jmopen/webapp/html5/zhyjssxx/index.html" target="_blank" rel="noopener noreferrer">' +
+      esc(localText('official')) + ' ↗</a>';
+  }
+
+  function localCheckTimes(checkedAt) {
+    var s = homeState;
+    return '<dl class="local-check-times"><div><dt>' + esc(localText('recentCheck')) + '</dt><dd>' +
+      esc(reliability.beijingTime(checkedAt, lang())) + '</dd></div><div><dt>' + esc(localText('attempt')) + '</dt><dd>' +
+      esc(reliability.beijingTime(s.attemptedAt, lang())) + '</dd></div></dl>';
+  }
+
+  function localStatusSummary(state) {
+    var s = homeState;
+    return '<p class="local-status" role="status"><strong>' + esc(localText(state.label)) + '</strong>' +
+      (s.loading ? '<span>' + esc(T().loading) + '</span>' : '') + '</p>' +
+      (s.district && state.checkedAt ? '<p class="local-scope-note">' + esc(localText('cityFeed')) + '</p>' : '') +
+      localCheckTimes(state.checkedAt) + (!state.certain ? '<p class="local-official">' + officialWarningsLink(s.adcode) + '</p>' : '');
+  }
+
+  function localWarningCard(alert, historical) {
+    var l = lang();
+    var t = T(l);
+    var revisions = window.NDAlertRevisions;
+    var periods = alert.areaPeriods?.length ? alert.areaPeriods : [alert.noticePeriod || reliability.warningPeriod(alert)];
+    var guide = data.getGuides().find(function (entry) { return entry.name === alert.type; });
+    var detail = '#/detail?id=' + encodeURIComponent(alert.id) + (historical ? '&history=1' : '');
+    var scope = (alert.reportedAreas || []).join('、');
+    var notice = [alert.noticeUrl, alert.sourceUrl].find(function (url) {
+      return url && !/\/weather-warnings(?:\/|\?|$)/i.test(url);
+    });
+    var fields = [[t.affectedArea, scope ? i18n.areaName(scope, alert.cityName, l) || scope : localText('missing')],
+      [t.issueBy, alert.issuingAgency ? i18n.orgName(alert.issuingAgency, l) : localText('missing')]];
+    if (alert.issuedAt) fields.push([t.issueTime, reliability.beijingTime(alert.issuedAt, l)]);
+    periods.forEach(function (period) {
+      var location = period.name ? ' · ' + (i18n.areaName(period.name, alert.cityName, l) || period.name) : '';
+      if (period.start) fields.push([revisions.text('starts', l) + location, reliability.beijingTime(period.start, l)]);
+      if (period.end) fields.push([revisions.text('expires', l) + location, reliability.beijingTime(period.end, l)]);
+    });
+    return '<article class="alert-card local-warning-card ' + (historical ? 'local-warning-history' : 'lv-' + esc(alert.level)) + '"><div class="alert-card-top">' +
+      '<span class="level-badge">' + esc(alert.levelName) + '</span><span class="alert-card-type">' +
+      esc(i18n.disasterName(alert.type, l)) + '</span></div><h3><a href="' + detail + '">' + esc(alert.title) + '</a></h3>' +
+      '<p>' + esc(historical ? localText('pastNotice') : alert.status) + '</p>' +
+      (alert.scopeUnconfirmed ? '<p>' + esc(localText('scopeUnknown')) + '</p>' : '') + '<dl>' + fields.map(function (field) {
+        return '<div><dt>' + esc(field[0]) + '</dt><dd>' + esc(field[1]) + '</dd></div>';
+      }).join('') + '</dl>' +
+      (!historical && alert.instructions ? '<div class="local-agency-instructions"><strong>' + esc(revisions.text('instructions', l)) +
+        '</strong><p lang="zh-CN">' + esc(alert.instructions) + '</p></div>' : '') +
+      '<div class="local-warning-links">' + (notice ? '<a href="' + esc(notice) + '" target="_blank" rel="noopener noreferrer">' +
+        esc(safetyText('originalLink')) + ' ↗</a>' : '<a href="' + detail + '&section=original">' + esc(safetyText('original')) + ' →</a>') +
+      (guide ? '<a href="#/guide?topic=' + encodeURIComponent(guide.id) + '">' + esc(t.tabGuide) + ' →</a>' : '') + '</div></article>';
+  }
+
   function applyHomeFilter(alerts) {
     var now = Date.now();
     return (alerts || []).filter(function (a) {
@@ -733,7 +876,7 @@
   function opsKpi(label, value, sub, href) {
     return '<a class="ops-kpi" href="' + esc(href || '#/china') + '"><span>' + esc(label) + '</span><b>' + esc(value) + '</b><small>' + esc(sub || '') + '</small></a>';
   }
-  function homeDashboardHtml(s, t) {
+  function homeDashboardHtml() {
     return '<div class="ops-head"><div><h2>' + esc(web('situationOverview')) + '</h2><p>' + esc(web('overviewSubtitleBoth')) + '</p></div>' +
       '</div>' +
       '<div class="ops-kpis" id="opsKpis">' +
@@ -752,14 +895,9 @@
     var kpis = document.getElementById('opsKpis');
     if (!kpis) { return; }
     var s = homeState;
-    var t = T();
-    var ready = s.hasData && !s.loading && !s.error && reliability.freshness(s.checkedAt) === 'available';
-    var stateLabel = s.loading ? t.loading : (s.errorCode === 'outdated' || reliability.freshness(s.checkedAt) === 'outdated' ? safetyText('outdated') : safetyText('unavailable'));
-    var lastReport = ready ? null : api.getLastKnownCityWarnings(currentRegion());
-    var list = ready ? s.shownAlerts : lastReport ? localizeList(lastReport.alerts.filter(function (alert) {
-      return !s.district || alertAffectsDistrict(alert, s.district);
-    }), lang()) : [];
-    var checkLabel = lastReport ? stateLabel + ' · ' + reliability.checkedAt(lastReport.checkedAt, lang()) : stateLabel;
+    var local = localWarningState();
+    var statusLabel = localText(local.label);
+    var list = local.active;
     var priority = list.filter(function (a) { return a.level === 'red' || a.level === 'orange'; });
     var crit = priority.slice().sort(function (a, b) {
       return Number(b.level === 'red') - Number(a.level === 'red') || alertMs(b) - alertMs(a);
@@ -769,22 +907,22 @@
       return '<a href="#/detail?id=' + encodeURIComponent(a.id) + '"><span>' + esc(a.levelName + ' · ' + i18n.disasterName(a.type, lang())) + '</span><b>' + esc(a.area || '') + '</b></a>';
     }
     var critEl = document.getElementById('opsCritical');
-    if (critEl) { critEl.innerHTML = crit.length ? crit.map(item).join('') : '<a class="ops-empty" href="#/china">' + esc(ready ? safetyText('noPriority') : checkLabel) + '</a>'; }
+    if (critEl) { critEl.innerHTML = crit.length ? crit.map(item).join('') : '<a class="ops-empty" href="#/china">' + esc(local.certain ? safetyText('noPriority') : statusLabel) + '</a>'; }
     var recentEl = document.getElementById('opsRecent');
     if (recentEl) {
       recentEl.innerHTML = recent.length ? recent.map(function (a) {
         return '<a href="#/detail?id=' + encodeURIComponent(a.id) + '"><span>' + esc(a.time || '') + '</span><b>' + esc(a.title || '') + '</b></a>';
-      }).join('') : '<a class="ops-empty" href="#/china">' + esc(ready ? safetyText('lastNoAlerts') : checkLabel) + '</a>';
+      }).join('') : '<a class="ops-empty" href="#/china">' + esc(statusLabel) + '</a>';
     }
     var upd = document.getElementById('opsUpdated');
     if (upd) {
-      upd.innerHTML = '<a class="ops-row" href="#/china"><span>' + esc(safetyText('localNotices')) + '</span><b>' + esc(lastReport ? formatNow(lastReport.checkedAt) : s.lastUpdate || '—') + '</b></a>' +
+      upd.innerHTML = '<a class="ops-row" href="#/china"><span>' + esc(localText('recentCheck')) + '</span><b>' + esc(reliability.beijingTime(local.checkedAt, lang())) + '</b></a>' +
         '<a class="ops-row" href="#/global"><span>' + esc(web('activeQuakes')) + '</span><b id="opsGlobalTime">—</b></a>' +
         '<a class="ops-row" href="#/global"><span>' + esc(web('globalTab')) + '</span><b>' + esc(web('selectHint')) + ' →</b></a>';
     }
     var scope = [i18n.placeName(s.city, lang()), s.district && i18n.districtName(s.district, lang())].filter(Boolean).join(' · ');
-    kpis.innerHTML = opsKpi(safetyText('localNotices'), ready || lastReport ? String(list.length) : '—', ready ? scope : [scope, checkLabel].filter(Boolean).join(' · '), '#/china?section=alerts') +
-      opsKpi(safetyText('priorityNotices'), ready || lastReport ? String(priority.length) : '—', ready ? scope : checkLabel, '#/china?section=alerts&level=critical') +
+    kpis.innerHTML = opsKpi(safetyText('localNotices'), local.certain ? String(list.length) : '—', [scope, statusLabel].join(' · '), '#/china?section=alerts') +
+      opsKpi(safetyText('priorityNotices'), local.certain ? String(priority.length) : '—', local.certain ? scope : statusLabel, '#/china?section=alerts&level=critical') +
       opsKpi(web('activeQuakes'), '—', web('last24h'), '#/disasters?mode=live&type=EQ&source=quake') +
       opsKpi(web('maxMagnitude'), '—', web('last24h'), '#/disasters?mode=live&type=EQ&source=quake&sort=magnitude');
     if (!window.NDGlobal) return;
@@ -917,9 +1055,35 @@
     if (globe) { globe.resize(); }
   }
 
+  function hydrateMainLocal() {
+    var panel = viewEl.querySelector('.main-local');
+    var s = homeState;
+    var l = lang();
+    var state = localWarningState();
+    panel.querySelector('h2').textContent = [i18n.placeName(s.city, l), s.district && i18n.districtName(s.district, l)].filter(Boolean).join(' · ');
+    panel.querySelector('[data-local-district]').textContent = s.district ? i18n.districtName(s.district, l) : T(l).allDistricts;
+    var save = panel.querySelector('[data-local-save]');
+    var mark = s.adcode ? savedPlaces.markButton('cn-' + s.adcode) : '';
+    if (save.ndMark !== mark) { save.innerHTML = mark; save.ndMark = mark; }
+    var summary = panel.querySelector('[data-local-summary]');
+    var html = localStatusSummary(state);
+    if (summary.ndSummary !== html) { summary.innerHTML = html; summary.ndSummary = html; }
+    var cards = panel.querySelector('[data-local-warnings]');
+    function rank(alert) {
+      var index = reliability.alertLevels.indexOf(alert.level);
+      return index === -1 ? reliability.alertLevels.length : index;
+    }
+    var notices = state.active.slice().sort(function (a, b) {
+      return rank(a) - rank(b);
+    });
+    var cardHtml = notices.slice(0, 2).map(function (alert) { return localWarningCard(alert, false); }).join('') +
+      state.past.slice(0, Math.max(0, 2 - notices.length)).map(function (alert) { return localWarningCard(alert, true); }).join('');
+    if (cards.ndCards !== cardHtml) { cards.innerHTML = cardHtml; cards.ndCards = cardHtml; }
+    panel.querySelector('[data-more-local]').hidden = notices.length + state.past.length <= 2;
+  }
+
   function renderMainPage() {
     var l = lang();
-    var t = T(l);
     var s = homeState;
     var html = '<div class="main-landing">' +
       '<div class="main-landing-inner">' +
@@ -940,13 +1104,22 @@
             '<a class="btn btn-outline" href="#/global">' + esc(web('mainGlobalCta')) + ' →</a>' +
           '</div>' +
         '</section>' +
+        '<section class="main-local saved-places" aria-labelledby="mainLocalHeading"><h2 id="mainLocalHeading"></h2>' +
+          '<div data-local-summary></div><div class="saved-places-actions">' +
+          '<button type="button" class="btn btn-outline" data-action="open-picker">' + esc(T(l).ctaChooseCity) + '</button>' +
+          '<button type="button" class="btn btn-outline" data-action="open-district" data-local-district></button>' +
+          '<span data-local-save></span></div>' +
+          '<div class="alert-grid local-warning-grid" data-local-warnings></div>' +
+          '<a href="#/china?section=alerts" data-more-local hidden>' + esc(safetyText('localNotices')) + ' →</a>' +
+        '</section>' +
         savedPlaces.panel() +
-        '<section class="main-overview" aria-label="' + esc(web('situationOverview')) + '">' + homeDashboardHtml(s, t) + '</section>' +
+        '<section class="main-overview" aria-label="' + esc(web('situationOverview')) + '">' + homeDashboardHtml() + '</section>' +
       '</div>' +
     '</div>';
     viewEl.innerHTML = html;
     document.title = web('mainTab');
     document.body.classList.add('main-page');
+    hydrateMainLocal();
     renderMainGlobe();
     savedPlaces.render();
     hydrateHomeDashboard();
@@ -960,6 +1133,7 @@
       var source = viewEl.querySelector('[data-main-source]');
       if (!source) { renderMainPage(); return; }
       source.textContent = homeState.dataSource || web('mainEyebrow');
+      hydrateMainLocal();
       renderMainGlobe();
       hydrateHomeDashboard();
     }
@@ -1276,16 +1450,16 @@
     var l = lang();
     var t = T(l);
     var s = homeState;
-    var dataReady = s.hasData && !s.loading && !s.error && reliability.freshness(s.checkedAt) === 'available';
-    var dataState = s.loading ? t.loading : (reliability.freshness(s.checkedAt) === 'outdated' ? safetyText('outdated') : web('dataUnavailable'));
+    var local = localWarningState();
+    var dataReady = local.ready;
+    var dataState = localText(local.label);
+    var levelStats = calcStats(local.active);
     if (!s.loading && (s.rawAlerts.length || s.rawWeather)) { deriveHome(l); }
-    var lastReport = !dataReady && !s.loading ? api.getLastKnownCityWarnings(currentRegion()) : null;
-    var availableAlerts = dataReady ? s.shownAlerts : lastReport ? localizeList(lastReport.alerts.filter(function (alert) {
-      return !s.district || alertAffectsDistrict(alert, s.district);
-    }), l) : [];
-    var filteredAlerts = applyHomeFilter(availableAlerts);
-    var lastIssued = Math.max(0, ...(dataReady ? s.rawAlerts : lastReport?.alerts || []).map(function (alert) { return alertMs(alert) || 0; }));
-    var changeObserved = localWarningVersions.get(s.adcode)?.changedAt;
+    var availableAlerts = local.active.concat(local.past);
+    var filteredAlerts = applyHomeFilter(local.active);
+    var filteredPast = applyHomeFilter(local.past);
+    var lastIssued = Math.max(0, ...local.active.map(function (alert) { return alertMs(alert) || 0; }));
+    var changeObserved = dataReady && localWarningVersions.get(s.adcode)?.changedAt;
     if (s.city && !s.loading && !s.rawWeather) loadFallbackWeather(currentRegion(), homeRequest);
     var displayCity = i18n.placeName(s.city, l);
     var displayProvince = s.province ? i18n.placeName(s.province, l) : '';
@@ -1325,7 +1499,7 @@
               '<div class="hero-city">' + esc(displayCity) +
                 '<small>' + esc(displayProvince) + '</small></div>' +
               '<button class="district-pill" data-action="open-district"><span class="status-dot status-' +
-                (!dataReady ? 'unknown' : s.levelStats.red ? 'high' : s.shownAlerts.length ? 'normal' : 'none') + '" title="' + esc(dataReady ? (s.shownAlerts.length ? safetyText('lastAlerts') : safetyText('lastNoAlerts')) : dataState) + '"></span>' +
+                (levelStats.red ? 'high' : local.active.length ? 'normal' : local.certain ? 'none' : 'unknown') + '" title="' + esc(dataState) + '"></span>' +
                 esc(districtLabel) + ' <b>›</b></button>' +
               '<button class="btn btn-green btn-lg" data-action="open-picker"><span class="h2-ic btn-ic">' + SVG.iPin + '</span>' + esc(t.ctaChooseCity) + '</button>' +
               savedPlaces.markButton('cn-' + s.adcode) +
@@ -1335,17 +1509,17 @@
           weatherCard +
         '</div>' +
 
+        localStatusSummary(local) +
         '<div class="china-support-actions"><span>' + window.NDLocale.phrase('当地援助与急救资源','Local assistance & first-aid resources',l) + '</span>' + window.NDRescue.button('China', homeState.city, lang()) + '</div>' +
         '<div class="stat-row">' +
-          statBox('lv-red', dataReady ? s.levelStats.red : null, t.redAlert) +
-          statBox('lv-orange', dataReady ? s.levelStats.orange : null, t.orangeAlert) +
-          statBox('lv-yellow', dataReady ? s.levelStats.yellow : null, t.yellowAlert) +
-          statBox('lv-blue', dataReady ? s.levelStats.blue : null, t.blueAlert) +
+          statBox('lv-red', local.certain ? levelStats.red : null, t.redAlert) +
+          statBox('lv-orange', local.certain ? levelStats.orange : null, t.orangeAlert) +
+          statBox('lv-yellow', local.certain ? levelStats.yellow : null, t.yellowAlert) +
+          statBox('lv-blue', local.certain ? levelStats.blue : null, t.blueAlert) +
         '</div>' +
-        '<p class="home-freshness" role="status">' + (!dataReady ? esc(dataState) + (s.lastUpdate ? ' · ' : '') : '') +
-          (s.checkedAt ? esc(window.NDAlertTools.t('checked', l) + ' · ' + window.NDCore.formatLocalDate(s.checkedAt, l)) : '') +
-          (lastIssued ? ' / ' + esc(window.NDAlertTools.t('reported', l) + ' · ' + window.NDCore.formatLocalDate(lastIssued, l)) : '') +
-          (changeObserved ? ' / ' + esc(window.NDAlertTools.t('observed', l) + ' · ' + window.NDCore.formatLocalDate(changeObserved, l)) : '') +
+        '<p class="home-freshness">' +
+          (lastIssued ? esc(window.NDAlertTools.t('reported', l) + ' · ' + reliability.beijingTime(lastIssued, l)) : '') +
+          (changeObserved ? (lastIssued ? ' / ' : '') + esc(window.NDAlertTools.t('observed', l) + ' · ' + reliability.beijingTime(changeObserved, l)) : '') +
           '</p>' + refreshStatus() +
       '</div></section>';
 
@@ -1371,49 +1545,25 @@
     html += '<div class="container"><div class="home-overview">' + nationalPanel +
       '<section class="overview-panel local-panel" aria-labelledby="localHeading">' +
       '<div class="section-head"><h2 id="localHeading"><span class="h2-ic">' + SVG.iBell + '</span>' + esc(safetyText('localNotices')) + '</h2>' +
-      '<span class="head-hint">' + esc(dataReady ? i18n.tpl('total', { n: filteredAlerts.length }, l) : dataState) +
-      (s.fromCache ? ' · ' + esc(t.cached) : '') +
+      '<span class="head-hint">' + esc(local.certain ? i18n.tpl('total', { n: filteredAlerts.length }, l) : dataState) +
       '</span></div>';
     html += alertFilterBar(availableAlerts, t);
 
-    var warningStatusCard = !dataReady && !s.loading;
-    if (s.error) {
-      var expectedGap = s.errorCode === 'pending' || s.errorCode === 'outdated';
-      html += '<div class="state-box' + (expectedGap ? '' : ' error') + '"><span class="state-icon">' + (expectedGap ? '…' : '!') + '</span>' +
-        '<div>' + esc(expectedGap ? web(s.errorCode === 'pending' ? 'pendingData' : 'outdatedData') : t.fetchFailed) + '</div>' +
-        '<button class="btn btn-green" data-action="refresh">' + esc(safetyText('refreshPublished')) + '</button>' + refreshStatus();
-    } else if (s.loading) {
+    if (!availableAlerts.length && s.loading) {
       html += '<div class="state-box"><div class="spinner"></div>' + esc(t.loading) + '</div>';
-    } else if (!dataReady) {
+    } else if (!availableAlerts.length && !dataReady) {
       html += '<div class="state-box">' + esc(dataState) +
-        '<button class="btn btn-green" data-action="refresh">' + esc(safetyText('refreshPublished')) + '</button>' + refreshStatus();
-    } else if (filteredAlerts.length === 0) {
-      html += '<div class="state-box">' + esc(s.shownAlerts.length ? web('noMatch') : safetyText('lastNoAlerts')) + '</div>';
+        '<button class="btn btn-green" data-action="refresh">' + esc(safetyText('refreshPublished')) + '</button>' +
+        '<a href="#/database?category=china">' + esc(web('database')) + '</a></div>' + refreshStatus() +
+        helpDisclosure('china-warning-status', safetyText('localNotices'), [web('snapshotHint')]);
+    } else if (!filteredAlerts.length && !filteredPast.length) {
+      html += '<div class="state-box">' + esc(availableAlerts.length ? web('noMatch') : dataState) + '</div>';
     }
-    if (lastReport && availableAlerts.length) {
-      html += '<p class="history-notice">' + esc(safetyText('outdated')) + ' · ' +
-        esc(reliability.checkedAt(lastReport.checkedAt, l)) + '</p>';
-      if (!filteredAlerts.length) html += '<div class="state-box">' + esc(web('noMatch')) + '</div>';
-    }
-    if (warningStatusCard) {
-      html += helpDisclosure('china-warning-status', safetyText('localNotices'), [
-        web('snapshotHint'), lastReport && availableAlerts.length ? safetyText('historyNotice') : ''
-      ]);
-    }
-    if (filteredAlerts.length) {
+    if (filteredAlerts.length || filteredPast.length) {
       html += '<div class="alert-grid">' + filteredAlerts.map(function (a) {
-        return '<a class="alert-card lv-' + a.level + '" href="#/detail?id=' + encodeURIComponent(a.id) + (lastReport ? '&history=1' : '') + '">' +
-          '<div class="alert-card-top">' +
-            '<span class="level-badge">' + esc(a.levelName) + '</span>' +
-            '<span class="alert-card-type">' + esc(i18n.disasterName(a.type, l)) + '</span>' +
-          '</div>' +
-          '<h3>' + esc(a.title) + '</h3>' +
-          '<div class="alert-card-area">' + esc(a.area) + '</div>' +
-          '<span class="alert-card-cta">' + esc(lastReport ? safetyText('outdated') : a.status) + ' →</span>' +
-        '</a>';
-      }).join('') + '</div>';
+        return localWarningCard(a, false);
+      }).join('') + filteredPast.map(function (a) { return localWarningCard(a, true); }).join('') + '</div>';
     }
-    if (warningStatusCard) html += '</div>';
     html += '</section>';
 
     /* ---- 预警动态时间线 ---- */
@@ -1438,9 +1588,7 @@
 
     /* ---- 类型分布 + TOP 风险 ---- */
     var typeCount = {}, typeOrder = [];
-    var shownRaw = !dataReady ? [] : s.district
-      ? s.rawAlerts.filter(function (a) { return alertAffectsDistrict(a, s.district); })
-      : s.rawAlerts;
+    var shownRaw = local.active;
     shownRaw.forEach(function (a) {
       if (!typeCount[a.type]) { typeCount[a.type] = 0; typeOrder.push(a.type); }
       typeCount[a.type] += 1;
@@ -1465,12 +1613,12 @@
 
     html += '<div class="container"><div class="home-analytics">' +
       '<section class="panel-card"><h2 class="panel-card-title"><span class="h2-ic">' + SVG.iChart + '</span>' + esc(t.typeDist) + '</h2>' +
-        (dataReady ? '<canvas id="typeDonut" data-h="180"></canvas>' : '<div class="state-box">' + esc(dataState) + '</div>') + '</section>' +
+        (local.certain ? '<canvas id="typeDonut" data-h="180"></canvas>' : '<div class="state-box">' + esc(dataState) + '</div>') + '</section>' +
       '<section class="panel-card"><h2 class="panel-card-title"><span class="h2-ic">' + SVG.iWarn + '</span>' + esc(safetyText('hazards')) + '</h2>' +
         (topRisks.length ? topRisks.map(function (r) {
           var nm = i18n.riskItem(r.key, l);
           return '<a class="potential-hazard detail-card-link" href="#/detail?id=' + encodeURIComponent(r.alertId) + '&section=hazards"><b>' + esc(nm.name) + '</b><p>' + esc(nm.note) + '</p></a>';
-        }).join('') : '<div class="state-box">' + esc(dataReady ? safetyText('lastNoAlerts') : dataState) + '</div>') +
+        }).join('') : '<div class="state-box">' + esc(dataState) + '</div>') +
       '</section>';
 
     /* ---- 趋势（全国城市汇总） ---- */
@@ -1527,7 +1675,7 @@
 
     /* 中国态势图 */
     var wrap = document.getElementById('chinaMapWrap');
-    if (wrap) {
+    if (wrap && __require('china-geo') && __require('china-holo')) {
       chinaMap = __require('china-holo').create(wrap, inspectMapCity);
       wrap.addEventListener('click', function (event) {
         if (!event.defaultPrevented && !event.target.closest('.ch-city')) location.hash = '#/map';
@@ -1535,7 +1683,7 @@
       updateChinaMapStatus();
       setChinaBase(chinaBase);
       hydrateNationalStatus();   /* 立即显示上次扫描结果 */
-      sweepNationalStatus();     /* 后台刷新全国城市状态 */
+      sweepNationalStatus();
       mountChinaMapSheet(wrap, wrap);
       if (focusedSavedCity) {
         viewEl.querySelector('[data-action="focus-saved-city"][data-city="' + CSS.escape(focusedSavedCity) + '"]')?.focus({ preventScroll: true });
@@ -1650,15 +1798,16 @@
     if (freshness === 'available' && (state.unavailable || navigator.onLine === false)) freshness = 'unavailable';
     var signature = [adcode, state.checkedAt, state.count, freshness, lang()].join('|');
     if (box.dataset.signature !== signature) {
-      var warning = api.getLastKnownCityWarnings({ city: city.name, province: city.province, adcode: adcode });
-      var notices = warning && warning.alerts ? localizeList(warning.alerts, lang()) : [];
+      var known = freshness === 'available';
+      var warning = known && api.getLastKnownCityWarnings({ city: city.name, province: city.province, adcode: adcode });
+      var notices = warning ? localizeList(warning.alerts, lang()) : [];
       var cityLink = '#/china?city=' + encodeURIComponent(adcode) + '&section=alerts';
-      box.innerHTML = '<div><b>' + esc(i18n.placeName(city.name, lang())) + '</b><span class="freshness-tag freshness-' + freshness + '">' + esc(safetyText(freshness)) + '</span>' +
-      '<p>' + esc(reliability.checkedAt(state.checkedAt, lang())) + '</p>' +
-      (Number.isInteger(state.count) ? '<p>' + esc(safetyText('scanCount').replace('{n}', state.count)) + '</p>' : '') +
-      (freshness !== 'available' && notices.length ? '<p>' + esc(safetyText('historyNotice')) + '</p>' : '') +
+      box.innerHTML = '<div><b>' + esc(i18n.placeName(city.name, lang())) + '</b><span class="freshness-tag freshness-' + freshness + '">' + esc(known ? safetyText('available') : localText('unknown')) + '</span>' +
+      '<p>' + esc(localText('success') + ' · ' + reliability.beijingTime(state.checkedAt, lang())) + '</p>' +
+      (known && Number.isInteger(state.count) ? '<p>' + esc(safetyText('scanCount').replace('{n}', state.count)) + '</p>' : '') +
+      (!known ? '<p class="local-official">' + officialWarningsLink(adcode) + '</p>' : '') +
       (notices.length ? '<ul>' + notices.slice(0, 3).map(function (alert) {
-        return '<li><a href="#/detail?id=' + encodeURIComponent(alert.id) + (freshness !== 'available' ? '&history=1' : '') +
+        return '<li><a href="#/detail?id=' + encodeURIComponent(alert.id) +
           '">' + esc(alert.title) + '</a></li>';
       }).join('') + '</ul>' : '') +
       '<a href="' + cityLink + '">' + esc(safetyText('localNotices')) + ' →</a></div>' +
@@ -1702,9 +1851,7 @@
     } else if (homeState.pickerView === 'city') {
       head = i18n.placeName(homeState.pickerProvince, l);
       back = '<button class="picker-back" data-action="back-province">‹ ' + esc(t.selectProvince) + '</button>';
-      var rows = homeState.pickerCitiesLoading
-        ? '<div class="state-box" style="padding:30px"><div class="spinner"></div>' + esc(t.loading) + '</div>'
-        : homeState.cities.map(function (c) {
+      var rows = homeState.cities.map(function (c) {
           return '<button class="picker-city" data-action="select-city" data-name="' + esc(c.name) + '">' +
             '<span class="pc-left"><span class="status-dot status-' + esc(c.status) + '"></span>' +
             esc(c.label) + '</span>' +
@@ -1722,9 +1869,7 @@
         '<span class="pc-left"><span class="status-dot status-' + allCls + '"></span><b>' + esc(t.allDistricts) + '</b></span>' +
         '<span class="pp-arrow">›</span></button>';
 
-      var dRows = homeState.districtLoading
-        ? '<div class="state-box" style="padding:30px"><div class="spinner"></div>' + esc(t.loading) + '</div>'
-        : homeState.districtList.map(function (d) {
+      var dRows = homeState.districtList.map(function (d) {
           return '<button class="picker-city" data-action="select-district" data-name="' + esc(d.name) + '">' +
             '<span class="pc-left"><span class="status-dot status-' + esc(d.status) + '"></span>' + esc(i18n.districtName(d.name, l)) +
             (homeState.district === d.name ? ' <b>✓</b>' : '') + '</span>' +
@@ -1732,7 +1877,7 @@
         }).join('');
 
       body = back + allRow + dRows +
-        helpDisclosure('china-picker-district', head, [t.districtCoverNote]);
+        helpDisclosure('china-picker-district', head, [localText('cityFeed')]);
     }
 
     pickerEl.innerHTML =
@@ -1760,14 +1905,18 @@
     homeState.pickerVisible = true;
     homeState.pickerView = 'district';
     homeState.pickerProvince = homeState.province;
-    homeState.pickerCity = { name: homeState.city, adcode: homeState.adcode };
-    homeState.districtLoading = true;
-    homeState.districtList = [];
+    loadPickerDistricts({ name: homeState.city, adcode: homeState.adcode });
+  }
+
+  function loadPickerDistricts(city) {
+    homeState.pickerCity = city;
+    homeState.districtList = districtStatuses(city.adcode, city.name, null);
     renderPicker();
-    api.fetchAll(currentRegion()).then(function (res) {
-      if (!res.ok) { retainCityStatus(currentRegion()); }
-      homeState.districtList = districtStatuses(homeState.adcode, res.ok ? (res.alerts || []) : null);
-      homeState.districtLoading = false;
+    var region = { province: homeState.pickerProvince, city: city.name, adcode: city.adcode };
+    api.fetchAll(region, { requirePublished: true }).then(function (res) {
+      if (homeState.pickerView !== 'district' || homeState.pickerCity !== city || !homeState.pickerVisible) return;
+      if (!res.ok) retainCityStatus(region);
+      homeState.districtList = districtStatuses(city.adcode, city.name, res.ok && !res.mock ? res.alerts : null);
       renderPicker();
     });
   }
@@ -1779,12 +1928,13 @@
     homeState.pickerView = 'city';
     homeState.pickerProvince = p.name;
     homeState.cities = cities.getCitiesOfProvince(name).map(function (c) {
-      return { name: c.name, adcode: c.adcode, label: i18n.placeName(c.name, l), status: 'loading', count: 0, countText: '' };
+      return { name: c.name, adcode: c.adcode, label: i18n.placeName(c.name, l), status: 'unknown', countText: '' };
     });
-    homeState.pickerCitiesLoading = true;
     renderPicker();
+    var pendingCities = homeState.cities;
     var cityList = homeState.cities.map(function (c) { return { name: c.name, adcode: c.adcode }; });
-    api.fetchCitiesStatus(cityList).then(function (statuses) {
+    api.fetchCitiesStatus(cityList, { requirePublished: true }).then(function (statuses) {
+      if (homeState.pickerView !== 'city' || homeState.cities !== pendingCities || !homeState.pickerVisible) return;
       var map = {};
       statuses.forEach(function (st) { map[st.name] = st; });
       homeState.cities = cityList.map(function (c) {
@@ -1801,7 +1951,6 @@
           countText: st.count > 0 ? i18n.tpl('alertCount', { n: st.count }, l) : ''
         };
       });
-      homeState.pickerCitiesLoading = false;
       renderPicker();
       refreshMaps();
     });
@@ -1811,30 +1960,7 @@
     var item = homeState.cities.find(function (c) { return c.name === name; });
     if (!item) { return; }
     homeState.pickerView = 'district';
-    homeState.pickerCity = { name: name, adcode: item.adcode };
-    homeState.districtLoading = true;
-    homeState.districtList = [];
-    renderPicker();
-    api.fetchAll({
-      province: homeState.pickerProvince,
-      city: name,
-      adcode: item.adcode
-    }).then(function (res) {
-      var raw = res.alerts || [];
-      homeState.districtList = districtStatuses(item.adcode, res.ok ? raw : null);
-      if (item.adcode && res.ok) {
-        sessionStatus[item.adcode] = {
-          level: reliability.highestAlertLevel(raw),
-          count: raw.length,
-          checkedAt: res.fetchedAt
-        };
-      } else if (item.adcode) {
-        retainCityStatus({ city: name, adcode: item.adcode });
-      }
-      homeState.districtLoading = false;
-      renderPicker();
-      refreshMaps();
-    });
+    loadPickerDistricts({ name: name, adcode: item.adcode });
   }
 
   function selectDistrict(name) {
@@ -1979,7 +2105,7 @@
     var a = localizeAlert(alert);
     var revisions = window.NDAlertRevisions;
     var period = reliability.warningPeriod(alert);
-    var instructions = api.officialInstructions(alert.content);
+    var instructions = alert.instructions || api.officialInstructions(alert.content);
     var outdated = historical || reliability.freshness(alert.checkedAt) === 'outdated';
     function canShowInstructions() {
       return !historical && navigator.onLine !== false && reliability.freshness(alert.checkedAt) === 'available' &&
@@ -1996,24 +2122,24 @@
       : '';
 
     var html =
-      '<section class="detail-hero lv-' + a.level + '"><div class="container">' + window.NDRescue.button('China', a.area, lang()) +
+      '<section class="detail-hero' + (historical ? '' : ' lv-' + a.level) + '"><div class="container">' + window.NDRescue.button('China', a.area, lang()) +
         '<a class="back-link" href="#/china">‹ ' + esc(web('chinaTab')) + '</a>' +
         '<div><span class="level-badge">' + esc(a.levelName) + '</span></div>' +
         '<h1>' + esc(a.title) + '</h1>' +
         (outdated ? helpDisclosure('china-detail-history', a.title, [safetyText('historyNotice')]) : '') +
         '<div class="detail-meta"><span>' + esc(i18n.disasterName(a.type, l)) + '</span>' +
-        '<span class="dot-sep">•</span><span>' + esc(a.source) + '</span><span class="dot-sep">•</span><span data-warning-validity>' + esc(outdated ? safetyText('outdated') : a.status) + '</span></div>' +
+        '<span class="dot-sep">•</span><span>' + esc(a.source) + '</span><span class="dot-sep">•</span><span data-warning-validity>' + esc(outdated ? localText('pastNotice') : a.status) + '</span></div>' +
         '<div class="detail-summary">' +
           '<div><span>' + esc(t.affectedArea) + '</span><b>' + esc(a.area) + '</b></div>' +
           '<div><span>' + esc(web('severity')) + '</span><b>' + esc(a.levelName) + '</b></div>' +
-          '<div><span>' + revisions.text('starts', l) + '</span><b>' + esc(window.NDCore.formatLocalDate(period.start, l)) + '</b></div>' +
-          '<div><span>' + revisions.text('expires', l) + '</span><b>' + esc(window.NDCore.formatLocalDate(period.end, l)) + '</b></div>' +
+          '<div><span>' + revisions.text('starts', l) + '</span><b>' + esc(reliability.beijingTime(period.start, l)) + '</b></div>' +
+          '<div><span>' + revisions.text('expires', l) + '</span><b>' + esc(reliability.beijingTime(period.end, l)) + '</b></div>' +
         '</div>' +
         '<div data-warning-changes>' + revisions.html(alert.cancelled ? ['cancelled'] : [], l) + '</div>' +
         (instructions && canShowInstructions() ? '<div class="agency-instructions"><h2>' + revisions.text('instructions', l) +
           '</h2><p lang="zh-CN">' + esc(instructions) + '</p></div>' : '') +
         (alert.sourceUrl ? '<a class="btn btn-outline official-link" href="' + esc(alert.sourceUrl) + '" target="_blank" rel="noopener noreferrer">' + esc(safetyText('originalLink')) + ' ↗</a>' : '') +
-        '<p class="home-freshness">' + esc(reliability.checkedAt(alert.checkedAt, l)) + '</p>' +
+        '<p class="home-freshness">' + esc(localText('success') + ' · ' + reliability.beijingTime(alert.checkedAt, l)) + '</p>' +
       '</div></section>';
 
     html += '<section class="section"><div class="container detail-grid">' +
@@ -2027,7 +2153,7 @@
           '<div class="alert-body">' + esc(a.content) + '</div>' +
           '<div class="source-line"><span>' + esc(t.affectedArea) + '：</span><span class="source-tag">' + esc(a.area) + '</span></div>' +
           (a.focusArea ? '<div class="source-line"><span>' + esc(t.focusArea) + '：</span><span class="source-tag">' + esc(a.focusArea) + '</span></div>' : '') +
-          '<details class="official-notice"><summary>' + esc(safetyText('original')) + '</summary><div lang="zh-CN"><h3>' + esc(alert.title) + '</h3><p class="alert-body">' + esc(alert.content) + '</p></div></details>' +
+          '<details class="official-notice"' + (parseQuery(location.hash.split('?')[1]).section === 'original' ? ' open' : '') + '><summary>' + esc(safetyText('original')) + '</summary><div lang="zh-CN"><h3>' + esc(alert.title) + '</h3><p class="alert-body">' + esc(alert.content) + '</p></div></details>' +
         '</div>';
 
     /* 影响范围图 */
@@ -2064,7 +2190,7 @@
 
     /* 倒计时 */
     var scheduledEnd = reliability.warningPeriod(alert).end;
-    var end = scheduledEnd && reliability.warningValidity(alert) !== 'cancelled' ? new Date(scheduledEnd) : null;
+    var end = !outdated && scheduledEnd && reliability.warningValidity(alert) !== 'cancelled' ? new Date(scheduledEnd) : null;
     html += '<div class="dcard"><div class="dcard-title"><span class="title-bar"></span>' + esc(t.countdown) + '</div>' +
       '<div class="countdown-box" id="countdownBox">' + (end ? '' : '—') + '</div></div>';
 
@@ -2091,6 +2217,7 @@
 
     document.title = l === 'zh' ? (a.type + '预警') : i18n.disasterName(a.type, l);
     explainView();
+    if (parseQuery(location.hash.split('?')[1]).section === 'original') focusDetails('.official-notice summary');
     var agencyInstructions = viewEl.querySelector('.detail-hero .agency-instructions');
     startCountdown(end, function () {
       if (!agencyInstructions?.isConnected) return false;

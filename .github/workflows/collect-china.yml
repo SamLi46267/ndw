@@ -1,0 +1,97 @@
+name: Collect China warnings
+
+on:
+  schedule:
+    - cron: '4,19,34,49 * * * *'
+  workflow_dispatch:
+  issues:
+    types: [opened]
+  workflow_run:
+    workflows: ['Collect GDACS events', 'Collect NWS alerts', 'Deploy to GitHub Pages']
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  collect:
+    if: >-
+      (github.event_name != 'issues' || github.event.issue.title == '[Data update] Refresh warning data') &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.head_repository.full_name == github.repository &&
+         (github.event.workflow_run.event == 'schedule' || github.event.workflow_run.event == 'push') &&
+         (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.conclusion == 'failure')))
+    concurrency:
+      group: china-warning-collect
+      queue: max
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      publish: ${{ steps.collect.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Set data commit identity
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - name: Read requested city
+        if: github.event_name == 'issues'
+        id: request
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import os, re
+          body = os.environ.get('ISSUE_BODY', '')
+          match = re.search(r'###\s*City to prioritize[^\n]*\n+\s*(.+)', body)
+          city = match.group(1).strip() if match else ''
+          print('city=' + ('' if city == '_No response_' else city))
+          PY
+      - name: Reserve quota and collect
+        id: collect
+        env:
+          WEATHERCN_API_KEY: ${{ secrets.WEATHERCN_API_KEY }}
+          PRIORITY_CITY: ${{ steps.request.outputs.city }}
+          RECOVERY_ONLY: ${{ github.event_name == 'workflow_run' && '1' || '0' }}
+        run: node backend/collect.mjs run
+
+  publish:
+    needs: collect
+    if: needs.collect.outputs.publish == 'true' || github.event_name == 'issues'
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page-url }}
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - id: publish
+        uses: ./.github/actions/publish-pages
+        with:
+          verify-warnings: 'true'
+      - name: Complete manual data request
+        if: github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          UPDATE_ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: gh issue close "$UPDATE_ISSUE_NUMBER" --reason completed
