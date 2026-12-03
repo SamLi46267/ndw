@@ -95,9 +95,8 @@
         try { if (raw) live = convert(raw, snapshot); } catch (_) { /* Keep usable published data. */ }
         const received = [live, snapshot].filter(valid).sort((a, b) => Date.parse(b[timestamp]) - Date.parse(a[timestamp]))[0];
         if (received && (!cached || Date.parse(received[timestamp]) >= Date.parse(cached[timestamp]))) {
-          const changeObservedAt = cached && root.NDAlertTools.compare(records(cached, index), records(received, index)).changed ?
-            now : cached?.changeObservedAt;
-          cached = { ...received, changeObservedAt };
+          cached = received;
+          root.NDCore.recordDataCheck(index === 0 ? 'USGS' : 'GDACS', cached[timestamp]);
           if (index === 1) root.NDAlertRevisions.rememberGdacsLive(cached);
         }
         return { data: cached || null, fetched: Boolean(received), live: Boolean(live) };
@@ -122,7 +121,7 @@
     });
   }
 
-  function summary(results, previous, attemptedAt, lang) {
+  function summary(results, previous, lang) {
     const tools = root.NDAlertTools;
     const fallback = results.some(result => !result.live);
     const known = previous.some(Boolean);
@@ -130,8 +129,7 @@
     const before = known ? previous.flatMap(records) : null;
     return [
       fallback ? tools.t(results.some(result => result.data) ? 'fallback' : 'unavailable', lang) : '',
-      results.some(result => result.fetched) ? tools.feedback(lang, before, next) : '',
-      tools.t('attempt', lang) + ' · ' + root.NDCore.formatLocalDate(attemptedAt, lang)
+      results.some(result => result.fetched) ? tools.feedback(lang, before, next) : ''
     ].filter(Boolean).join(' · ');
   }
 

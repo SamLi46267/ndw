@@ -242,7 +242,16 @@
     return text ? 'var(--magnitude-' + band + ', ' + color + ')' : color;
   }
 
+  var dataChecks = {};
+  function recordDataCheck(source, value) {
+    var timestamp = typeof value === 'number' ? value : Date.parse(value);
+    if (Number.isFinite(timestamp) && timestamp > 0 && timestamp <= Date.now() + 300000 &&
+        timestamp > (dataChecks[source] || 0)) dataChecks[source] = timestamp;
+  }
+
   window.NDCore = {
+    dataChecks: dataChecks,
+    recordDataCheck: recordDataCheck,
     magnitudeColor: magnitudeColor,
     esc: esc,
     pad: pad,

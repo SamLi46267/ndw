@@ -239,7 +239,6 @@
         summary = '<p>' + esc(result?.uncertain ? NDAlertTools.t(result.checkedAt ? 'fallback' : 'unavailable', l) :
           !result ? NDAlertTools.t('checking', l) : result.fallback ? NDAlertTools.t('fallback', l) :
             result.rows.length ? '' : t(place.id === 'nearby' ? 'nearbyEmpty' : 'noAlerts', l)) +
-          (result?.checkedAt ? ' <span>' + esc(NDAlertTools.t('checked', l) + ' · ' + NDCore.formatLocalDate(result.checkedAt, l)) + '</span>' : '') +
           '</p>';
         if (result?.rows.length) summary += '<ul>' + result.rows.slice(0, 3).map(row => renderWarning(row, place, l)).join('') + '</ul>';
         if (result?.rows.length > 3) summary += '<a href="' + esc(placeUrl(place)) + '">' + esc(t('more', l)) + ' (' + result.rows.length + ')</a>';

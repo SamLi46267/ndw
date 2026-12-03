@@ -324,11 +324,9 @@
     ]);
   }
 
-  function sourceTimes(name, checked, latest, change) {
+  function sourceTimes(name, latest) {
     var tools = window.NDAlertTools;
-    return '<span>' + esc(name + ' · ' + tools.t('checked', lang()) + ' ' + fmt(checked)) +
-      ' · ' + esc(tools.t('reported', lang()) + ' ' + fmt(latest)) +
-      (change ? ' · ' + esc(tools.t('observed', lang()) + ' ' + fmt(change)) : '') + '</span>';
+    return '<span>' + esc(name + ' · ' + tools.t('reported', lang()) + ' ' + fmt(latest)) + '</span>';
   }
 
   function header(data, quakes) {
@@ -340,10 +338,10 @@
     var hasQuakeData = !isLive || !!quakeWindow;
     var freshnessLabel = window.__modules.reliability.text(quakeWindow ? 'outdated' : 'unavailable', lang());
     var windowLabel = !isLive ? web('records') : quakeWindow?.fresh ? web('last24h') :
-      quakeWindow ? freshnessLabel + ' · 24 h → ' + fmt(quakeWindow.checkedAt) : freshnessLabel;
+      freshnessLabel;
     var tsu = quakes.filter(function (q) { return q.tsunami; }).length;
     var source = isLive ? (data.sourceName || data.source || 'USGS') : (data.source || 'CnOpenData');
-    var dataTime = isLive ? data.fetchedAt : (data.range ? data.range[1] : '');
+    var dataTime = data.range ? data.range[1] : '';
     var listHref = '#/disasters?mode=' + state.mode + (isLive ? '' : '&days=' + historyDays());
     var quakeHref = listHref + '&source=quake&type=EQ' +
       (isLive ? '' : '&catalog=recent&minMag=' + state.hmin) +
@@ -419,8 +417,8 @@
         '<div class="global-layers"><span class="gfl">' + esc(web('layers')) + '</span>' + layers + '</div>' +
       '</div></details>' +
       '<div class="global-meta">' +
-        (isLive ? sourceTimes(source, dataTime, feeds.latest(data, 0), data.changeObservedAt) +
-          sourceTimes('GDACS', cache.gdacsRaw && (cache.gdacsRaw.checkedAt || cache.gdacsRaw.generatedAt), feeds.latest(cache.gdacsRaw, 1), cache.gdacsRaw?.changeObservedAt) :
+        (isLive ? sourceTimes(source, feeds.latest(data, 0)) +
+          sourceTimes('GDACS', feeds.latest(cache.gdacsRaw, 1)) :
           '<span>' + esc(source + ' · ' + web('dataTime') + ' ' + fmt(dataTime)) + '</span>') +
         (state.layers.gdacs && state.gdacsType !== 'EQ' ? '<span>' + esc(hazardTypeLabel(state.gdacsType)) + ' · GDACS ' + (gdacsAvailable ? gdacs.length : '—') + '</span>' : '') +
         (isLive ? '' : '<span>' + esc(web('historyRange')) + ': ' + esc(fmt(data.range && data.range[0], true)) + ' → ' + esc(fmt(data.range && data.range[1], true)) + '</span>') +
@@ -1245,7 +1243,6 @@
     }
     if (dataRefresh) return dataRefresh;
     var previous = [state.live, cache.gdacsRaw];
-    var attemptedAt = Date.now();
     state.el.querySelector('[data-g="refresh"]')?.setAttribute('aria-disabled', 'true');
     dataRefresh = Promise.all([feeds.quakes(), refreshGdacs()]).then(function (results) {
       var quake = results[0];
@@ -1256,7 +1253,7 @@
       }
       if (state.checking) {
         state.checking = false;
-        state.refreshMessage = feeds.summary(results, previous, attemptedAt, lang());
+        state.refreshMessage = feeds.summary(results, previous, lang());
       }
     }).finally(function () {
       dataRefresh = null;

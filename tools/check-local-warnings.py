@@ -102,8 +102,10 @@ def main(browser):
         expect(card).to_contain_text(text)
     expect(card.get_by_role("link", name=re.compile("查看官方来源"))).to_have_attribute("href", SYNTHETIC_NOTICE["Link"])
     expect(card.get_by_role("link", name=re.compile("防御指南"))).to_have_attribute("href", "#/guide?topic=rainstorm")
-    expect(panel.locator(".local-check-times dd").nth(0)).to_contain_text("11:40 北京时间 (UTC+08:00)")
-    expect(panel.locator(".local-check-times dd").nth(1)).to_contain_text("12:00 北京时间 (UTC+08:00)")
+    expect(panel).not_to_contain_text("11:40 北京时间")
+    expect(panel).not_to_contain_text("12:00 北京时间")
+    page.goto(BASE + "/#/settings?section=data-checks")
+    expect(page.locator('[data-check-source="china"]')).to_contain_text("11:40 北京时间 (UTC+08:00)")
     page.goto(BASE + "/#/china")
     expect(page.locator(".hero .local-status strong")).to_have_text("有生效预警")
     expect(page.locator("#chinaMapWrap svg")).to_have_count(0)
@@ -128,19 +130,18 @@ def main(browser):
     select_place(page, "深圳市", "__ALL__")
     expect(panel.locator("h2")).to_have_text("深圳市")
     verify_fallback(page, panel)
-    expect(panel.locator(".local-check-times dd").nth(0)).to_have_text("—")
+    expect(panel.locator(".local-check-times")).to_have_count(0)
     select_place(page, "广州市", "__ALL__")
     expect(panel.locator(".local-status strong")).to_have_text("暂无生效预警")
     cached_mode["fail"] = True
     page.goto(BASE + "/#/china")
     page.locator(".hero [data-action=refresh]").click()
-    expect(page.locator(".hero .local-status strong")).to_have_text("最近一次成功查询")
-    expect(page.locator(".hero .local-check-times dd").nth(0)).to_contain_text("11:59")
-    expect(page.locator(".hero .local-check-times dd").nth(1)).to_contain_text("12:00")
+    expect(page.locator(".hero .local-status strong")).to_have_text("最近一次查询结果")
+    expect(page.locator(".hero")).not_to_contain_text("11:59")
     expect(page.locator(".hero .stat-num")).to_have_text(["—", "—", "—", "—"])
     expect(page.locator("#mapCoverage")).to_contain_text("0 / 77")
     page.goto(BASE + "/#/home")
-    verify_fallback(page, panel, "最近一次成功查询")
+    verify_fallback(page, panel, "最近一次查询结果")
     assert not errors, errors
     context.close()
     print("PASS initial loading, fresh empty, unsupported city, failed refresh with fresh cached zero")
@@ -149,7 +150,7 @@ def main(browser):
     ended_notice = {**reported_notice, "Area": [{**SYNTHETIC_NOTICE["Area"][0], "EndTime": "2026-07-10T11:50:00+08:00"}]}
     cancelled_notice = {**reported_notice, "HeadlineText": "【合成测试】解除暴雨橙色预警"}
     fixtures = [
-        ("stale empty", snapshot(NOW_MS - 7 * 3600000, []), "最近一次成功查询", "05:00", False),
+        ("stale empty", snapshot(NOW_MS - 7 * 3600000, []), "最近一次查询结果", "05:00", False),
         ("stale with a record in its stated period", snapshot(NOW_MS - 7 * 3600000, [reported_notice]), "最近一次预警记录", "05:00", True),
         ("warning ended after last successful check", snapshot(NOW_MS - 20 * 60000, [ended_notice]), "最近一次预警记录", "11:40", True),
         ("cancellation is historical", snapshot(NOW_MS - 60000, [cancelled_notice]), "最近一次预警记录", "11:59", True),
@@ -166,7 +167,9 @@ def main(browser):
         expect(panel.locator(".local-status span")).to_have_count(0)
         verify_fallback(page, panel, label)
         expect(panel.get_by_role("link", name=re.compile("广州市气象台预警信号"))).to_have_attribute("href", "https://www.tqyb.com.cn/weatherAlarm/")
-        expect(panel.locator(".local-check-times dd").first).to_contain_text(checked_at)
+        expect(panel.locator(".local-check-times")).to_have_count(0)
+        if checked_at != "—":
+            expect(panel).not_to_contain_text(checked_at + " 北京时间")
         expect(page.locator("#connectionNotice")).to_be_hidden()
         expect(panel.locator(".local-warning-card")).to_have_count(int(has_record))
         if has_record:

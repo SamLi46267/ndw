@@ -10,8 +10,8 @@
  function sourceLink(raw){var url=GdacsStatus.reportUrl(raw);return url?'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+t('官方报告','Official report')+' ↗</a>':'';}
  function normalise(data,index){
   if(!data)return [];
-  if(index===0){return (mode==='live'?(GdacsStatus.quakeWindow(data,Date.now())?.quakes || []).map(function(q){return {id:q.id,name:q.place,time:q.timestamp,mag:q.magnitude,lon:q.longitude,lat:q.latitude,depth:q.depth_km,url:q.url,alert:String(q.alert||'').toLowerCase(),tsunami:!!q.tsunami};}):GdacsStatus.uniqueCatalogRows(data.rows||[]).map(function(r){return {catalogType:r[6],id:r[7]||r[0]+':'+r[1]+':'+r[2],name:r[5],time:r[0],lon:r[1],lat:r[2],depth:r[3],mag:r[4]};})).map(function(q){return Object.assign(q,{type:GdacsStatus.isEarthquakeType(q.catalogType)?'EQ':q.catalogType,kind:'quake',country:'',source:data.sourceName||data.source||'—',checked:mode==='live'?data.fetchedAt:null,summary:'M'+q.mag,time:+q.time});});}
-  return (data.features||[]).filter(function(f){return mode==='history'||GdacsStatus.active(f.properties||{},Date.now());}).map(function(f){var p=f.properties||{},c=(f.geometry&&f.geometry.coordinates)||[];return {id:[p.eventtype,p.eventid,p.episodeid].join(':'),type:p.eventtype,kind:'gdacs',report:p,active:p._active!==false,alert:String(p.alertlevel||'').toLowerCase(),name:/^event in rss format$/i.test(p.name||'')?(p.htmldescription||typeName(p.eventtype)+' · '+p.country):(p.name||p.description),country:p.country,lon:c[0],lat:c[1],time:GdacsStatus.reportTime(p),from:p.fromdate,to:p.todate,checked:p._verifiedAt||data.checkedAt||data.generatedAt,summary:[window.NDLocale.text(String(p.alertlevel||'').replace(/^./,function(c){return c.toUpperCase();}),language),p.severitydata&&p.severitydata.severitytext].filter(Boolean).join(' · '),body:p.htmldescription||p.description,source:p.source||'GDACS',url:p.url&&p.url.report,overdue:mode==='live'&&!GdacsStatus.fresh(p,Date.now())};});
+  if(index===0){return (mode==='live'?(GdacsStatus.quakeWindow(data,Date.now())?.quakes || []).map(function(q){return {id:q.id,name:q.place,time:q.timestamp,mag:q.magnitude,lon:q.longitude,lat:q.latitude,depth:q.depth_km,url:q.url,alert:String(q.alert||'').toLowerCase(),tsunami:!!q.tsunami};}):GdacsStatus.uniqueCatalogRows(data.rows||[]).map(function(r){return {catalogType:r[6],id:r[7]||r[0]+':'+r[1]+':'+r[2],name:r[5],time:r[0],lon:r[1],lat:r[2],depth:r[3],mag:r[4]};})).map(function(q){return Object.assign(q,{type:GdacsStatus.isEarthquakeType(q.catalogType)?'EQ':q.catalogType,kind:'quake',country:'',source:data.sourceName||data.source||'—',summary:'M'+q.mag,time:+q.time});});}
+  return (data.features||[]).filter(function(f){return mode==='history'||GdacsStatus.active(f.properties||{},Date.now());}).map(function(f){var p=f.properties||{},c=(f.geometry&&f.geometry.coordinates)||[];return {id:[p.eventtype,p.eventid,p.episodeid].join(':'),type:p.eventtype,kind:'gdacs',report:p,active:p._active!==false,alert:String(p.alertlevel||'').toLowerCase(),name:/^event in rss format$/i.test(p.name||'')?(p.htmldescription||typeName(p.eventtype)+' · '+p.country):(p.name||p.description),country:p.country,lon:c[0],lat:c[1],time:GdacsStatus.reportTime(p),from:p.fromdate,to:p.todate,summary:[window.NDLocale.text(String(p.alertlevel||'').replace(/^./,function(c){return c.toUpperCase();}),language),p.severitydata&&p.severitydata.severitytext].filter(Boolean).join(' · '),body:p.htmldescription||p.description,source:p.source||'GDACS',url:p.url&&p.url.report,overdue:mode==='live'&&!GdacsStatus.fresh(p,Date.now())};});
  }
  function coordinates(r){
   if(!Number.isFinite(r.lat)||!Number.isFinite(r.lon)||Math.abs(r.lat)>90||Math.abs(r.lon)>180)return '—';
@@ -42,7 +42,7 @@
    return '<details class="disaster-record" data-event-id="' + esc(r.id) + '" data-hazard="' + esc(r.type) + '" data-alert="' + esc(r.alert || 'unknown') + '"><summary><span class="rescue-type">'+esc(typeName(r.type))+'</span><h2>'+esc(r.name||'—')+'</h2><span>'+(r.country?esc(r.country)+' · ':'')+esc(date(r.time))+'</span><strong'+magnitudeStyle+'>'+esc(r.summary||'')+'</strong><span class="record-open">'+t('查看详情','View details')+' +</span></summary><div class="disaster-record-body">'+(r.overdue?'<p class="history-notice">'+t('上次报告；当前状态等待更新确认。','Last reported; current status awaits a fresh update.')+'</p>':'')+(r.kind==='gdacs'?'<div data-gdacs-revisions></div>':'')+sourceLink(r.url)+'<dl><dt>'+t('来源','Source')+'</dt><dd>'+esc(r.source)+'</dd><dt>'+t('坐标','Coordinates')+'</dt><dd>'+coordinates(r)+'</dd>'+
      (r.kind==='quake'?'<dt>'+t('深度','Depth')+'</dt><dd>'+(Number.isFinite(r.depth)?esc(r.depth)+' km':'—')+'</dd>':
       '<dt>'+t('报告时间范围','Reported period')+'</dt><dd>'+esc(date(r.from))+' → '+esc(date(r.to))+'</dd>')+
-     (r.checked?'<dt>'+t('上次采集','Last checked')+'</dt><dd>'+esc(date(r.checked))+'</dd>':'')+'</dl>'+(r.body?'<p class="rescue-type">'+t('来源原文','Original source text')+'</p><p class="disaster-original">'+esc(r.body)+'</p>':'')+' '+window.NDRescue.button(r.country||r.name,'',language)+'</div></details>';}).join('')||'<p>'+t('没有匹配记录。','No matching records.')+'</p>';
+     '</dl>'+(r.body?'<p class="rescue-type">'+t('来源原文','Original source text')+'</p><p class="disaster-original">'+esc(r.body)+'</p>':'')+' '+window.NDRescue.button(r.country||r.name,'',language)+'</div></details>';}).join('')||'<p>'+t('没有匹配记录。','No matching records.')+'</p>';
   view.querySelector('[data-disaster-prev]').disabled=page===1;view.querySelector('[data-disaster-next]').disabled=page===pages;
   view.querySelectorAll('[data-event-id]').forEach(function(el){if(openEvents.has(el.dataset.eventId))el.open=true;});
   if(requestedEvent){var target=Array.from(view.querySelectorAll('[data-event-id]')).find(function(el){return el.dataset.eventId===requestedEvent;});if(target)target.open=true;requestedEvent='';}
@@ -79,7 +79,6 @@
    clearTimeout(refreshTimer);
    if(!document.hidden||!snapshots.some(Boolean)){
     refreshing=true;
-    var attemptedAt=Date.now();
     if(refreshButton)refreshButton.setAttribute('aria-disabled','true');
     if(manual){
      window.NDAlertRevisions.refreshGdacsArchive();
@@ -97,7 +96,7 @@
     if(!isCurrent())return;
     refreshing=false;
     if(refreshButton)refreshButton.removeAttribute('aria-disabled');
-    if(manual)refreshStatus.textContent=NDGlobalFeeds.summary(sources,snapshots,attemptedAt,language);
+    if(manual)refreshStatus.textContent=NDGlobalFeeds.summary(sources,snapshots,language);
     var updates=sources.map(function(source){return source.data;});
     updates.forEach(function(update,index){
      if(update)snapshots[index]=update;
@@ -119,12 +118,9 @@
     var provenance=view.querySelector('[data-disaster-sources]');
     provenance.textContent=snapshots.map(function(data,index){
      if(!data)return '';
-     var checked=index===0?data.fetchedAt:data.checkedAt;
-     if(!checked)return '';
-     var source=(index===0?(data.source||'USGS'):'GDACS')+' · '+NDAlertTools.t('checked',language)+' '+date(checked);
+     var source=index===0?(data.source||'USGS'):'GDACS';
      if(mode==='live'){
       source+=' · '+NDAlertTools.t('reported',language)+' '+date(NDGlobalFeeds.latest(data,index));
-      if(data.changeObservedAt)source+=' · '+NDAlertTools.t('observed',language)+' '+date(data.changeObservedAt);
      }
      return source;
     }).filter(Boolean).join('  /  ');

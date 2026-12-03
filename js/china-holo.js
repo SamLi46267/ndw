@@ -146,7 +146,7 @@
         if (state === 'available' && (s.unavailable || navigator.onLine === false)) state = 'unavailable';
         var language = window.__modules.i18n.getLang();
         var hasHistory = s && Number.isInteger(s.count) && s.count >= 0 && reliability.freshness(s.checkedAt) !== 'unavailable';
-        var description = reliability.text(state, language) + '. ' + reliability.checkedAt(s && s.checkedAt, language);
+        var description = reliability.text(state, language);
         if (hasHistory) description += '. ' + reliability.text('scanCount', language).replace('{n}', s.count);
         if (hasHistory && state !== 'available') description += '. ' + reliability.text('historyNotice', language);
         var level = hasHistory && state === 'available' && alertLevels.includes(s.level) ? s.level : '';

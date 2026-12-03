@@ -32,7 +32,7 @@
       filter: 'State or territory', all: 'All covered areas', refresh: 'Refresh', map: 'Official NWS map',
       loading: 'Checking the NWS feed…', failed: 'The NWS feed is unavailable. Check the official map for current warnings.',
       empty: 'No qualifying unexpired messages in this response.', issued: 'Issued', expires: 'Message expires', issuer: 'Issued by',
-      checked: 'Feed checked', updated: 'Feed last changed', agency: 'Official message', instructions: 'Issuer instructions',
+      updated: 'Feed last changed', agency: 'Official message', instructions: 'Issuer instructions',
       published: 'Published NWS snapshot', overdue: 'Snapshot update overdue',
       mapTitle: "Alerts by state", mapHelp: "Choose a state to filter the list. Color shows the highest severity reported by the NWS for that state.", mapCount: "Alert count", bulletinsTitle: "Active bulletins", mapFailed: "Map unavailable",
       mapHighest: 'Highest reported severity', mapClear: 'No active alerts', mapSeverityUnknown: 'Severity unknown',
@@ -46,7 +46,7 @@
       filter: '州或属地', all: '全部覆盖地区', refresh: '刷新', map: 'NWS 官方地图',
       loading: '正在查询 NWS 通报…', failed: '暂时无法获取 NWS 数据。请查看官方地图了解当前预警。',
       empty: '此次响应中没有符合条件且尚未过期的通报。', issued: '发布', expires: '通报到期', issuer: '发布机构',
-      checked: '数据查询时间', updated: '数据源最后变更', agency: '官方通报原文', instructions: '发布机构建议',
+      updated: '数据源最后变更', agency: '官方通报原文', instructions: '发布机构建议',
       published: '已发布的 NWS 快照', overdue: '快照更新已延迟',
       mapTitle: "按州查看预警", mapHelp: "选择州以筛选列表。颜色表示 NWS 在该州报告的最高预警等级。", mapCount: "通告数量", bulletinsTitle: "有效通告", mapFailed: "地图不可用",
       mapHighest: '最高预警等级', mapClear: '无有效预警', mapSeverityUnknown: '等级未知',
@@ -60,7 +60,7 @@
       filter: 'Estado o territorio', all: 'Todas las zonas cubiertas', refresh: 'Actualizar', map: 'Mapa oficial del NWS',
       loading: 'Consultando el NWS…', failed: 'El servicio del NWS no está disponible. Consulta el mapa oficial para ver los avisos actuales.',
       empty: 'Esta respuesta no contiene mensajes vigentes que cumplan los criterios.', issued: 'Emisión', expires: 'Caducidad del mensaje', issuer: 'Emisor',
-      checked: 'Consulta', updated: 'Último cambio en la fuente', agency: 'Mensaje oficial', instructions: 'Instrucciones del emisor',
+      updated: 'Último cambio en la fuente', agency: 'Mensaje oficial', instructions: 'Instrucciones del emisor',
       published: 'Instantánea publicada del NWS', overdue: 'Actualización de la instantánea retrasada',
       mapTitle: "Alertas por estado", mapHelp: "Elige un estado para filtrar la lista. El color indica la gravedad más alta comunicada por el NWS para ese estado.", mapCount: "Número de alertas", bulletinsTitle: "Boletines vigentes", mapFailed: "Mapa no disponible",
       mapHighest: 'Gravedad máxima comunicada', mapClear: 'Sin alertas vigentes', mapSeverityUnknown: 'Gravedad desconocida',
@@ -74,7 +74,7 @@
       filter: 'État ou territoire', all: 'Toutes les zones couvertes', refresh: 'Actualiser', map: 'Carte officielle du NWS',
       loading: 'Consultation du NWS…', failed: 'Le flux du NWS est indisponible. Consultez la carte officielle pour les alertes en cours.',
       empty: 'Cette réponse ne contient aucun message en cours de validité répondant aux critères.', issued: 'Émission', expires: 'Expiration du message', issuer: 'Émetteur',
-      checked: 'Flux consulté', updated: 'Dernière modification du flux', agency: 'Message officiel', instructions: 'Consignes de l’émetteur',
+      updated: 'Dernière modification du flux', agency: 'Message officiel', instructions: 'Consignes de l’émetteur',
       published: 'Instantané publié du NWS', overdue: 'Actualisation de l’instantané en retard',
       mapTitle: "Alertes par État", mapHelp: "Choisissez un État pour filtrer la liste. La couleur indique la gravité maximale signalée par le NWS pour cet État.", mapCount: "Nombre d’alertes", bulletinsTitle: "Bulletins en vigueur", mapFailed: "Carte indisponible",
       mapHighest: 'Gravité maximale signalée', mapClear: 'Aucune alerte en vigueur', mapSeverityUnknown: 'Gravité inconnue',
@@ -88,7 +88,7 @@
       filter: 'Stato o territorio', all: 'Tutte le aree coperte', refresh: 'Aggiorna', map: 'Mappa ufficiale del NWS',
       loading: 'Consultazione del NWS…', failed: 'Il servizio NWS non è disponibile. Consulta la mappa ufficiale per le allerte in corso.',
       empty: 'Questa risposta non contiene messaggi validi che soddisfino i criteri.', issued: 'Emissione', expires: 'Scadenza del messaggio', issuer: 'Ente emittente',
-      checked: 'Ultima consultazione', updated: 'Ultima modifica alla fonte', agency: 'Messaggio ufficiale', instructions: 'Istruzioni dell’ente emittente',
+      updated: 'Ultima modifica alla fonte', agency: 'Messaggio ufficiale', instructions: 'Istruzioni dell’ente emittente',
       published: 'Dati NWS pubblicati', overdue: 'Aggiornamento dei dati in ritardo',
       mapTitle: "Allerte per Stato", mapHelp: "Scegli uno Stato per filtrare l’elenco. Il colore indica il livello più alto segnalato dal NWS per quello Stato.", mapCount: "Numero di allerte", bulletinsTitle: "Bollettini in vigore", mapFailed: "Mappa non disponibile",
       mapHighest: 'Gravità massima segnalata', mapClear: 'Nessuna allerta in vigore', mapSeverityUnknown: 'Gravità sconosciuta',
@@ -213,7 +213,9 @@
       });
       if (payload?.pagination?.next) throw Error('Use the complete published NWS snapshot');
       const checkedAt = now();
-      return { ...readFeed(payload, checkedAt, area), checkedAt, published: false };
+      const result = { ...readFeed(payload, checkedAt, area), checkedAt, published: false };
+      root.NDCore?.recordDataCheck?.('NWS', checkedAt);
+      return result;
     } catch (error) {
       if (signal.aborted) throw error;
       const payload = await get(snapshotPath, 8000);
@@ -222,10 +224,12 @@
       if (!Number.isFinite(checkedAt) || checkedAt > readAt + 300000 || readAt - checkedAt >= maxSnapshotAge) {
         throw Error('NWS snapshot unavailable or too old');
       }
-      return {
+      const result = {
         ...readFeed(payload, readAt, Object.hasOwn(areas, area) ? area : ''),
         checkedAt, published: true
       };
+      root.NDCore?.recordDataCheck?.('NWS', checkedAt);
+      return result;
     }
   }
 
@@ -517,11 +521,9 @@
         status.textContent = t.failed;
         return;
       }
-      const source = feed.published && !feed.retained ? t.published + ' · ' : '';
-      const delayed = (feed.published || feed.retained) && now - feed.checkedAt >= 30 * 60000 ? ' · ' + t.overdue : '';
-      status.innerHTML = source + t.checked + ' · ' + clock(feed.checkedAt) + delayed +
-        (feed.updated ? ' / ' + t.updated + ' · ' + clock(feed.updated) : '') +
-        (feed.changeObservedAt ? ' / ' + tools.t('observed', lang) + ' · ' + clock(feed.changeObservedAt) : '');
+      const source = feed.published && !feed.retained ? t.published : '';
+      const delayed = (feed.published || feed.retained) && now - feed.checkedAt >= 30 * 60000 ? t.overdue : '';
+      status.innerHTML = [source, delayed, feed.updated ? t.updated + ' · ' + clock(feed.updated) : ''].filter(Boolean).join(' · ');
       const nextChanges = valid.map(row => row.expires).concat(canceledRows.map(row => row.sent + maxSnapshotAge));
       for (const row of feed.reports.values()) {
         if (row.effective > now && row.effective < row.expires) nextChanges.push(row.effective);
@@ -567,26 +569,24 @@
         const result = await loadCurrentBulletins(request.signal);
         if (pending !== request) return;
         const previous = feed;
-        const changeObservedAt = previous && tools.compare(versions(previous), versions(result)).changed ? Date.now() : previous?.changeObservedAt;
-        feed = { ...result, changeObservedAt };
+        feed = result;
         updateRows();
         const fallback = result.published || result.retained;
         if (!manual && (fallback || previous?.retained || previous?.published)) {
           refreshStatus.textContent = fallback ? tools.t('fallback', lang) : '';
         }
         if (manual) refreshStatus.textContent = [fallback ? tools.t('fallback', lang) : '',
-          result.retained ? '' : tools.feedback(lang, versions(previous), versions(result)),
-          tools.t('attempt', lang) + ' · ' + formatter.format(attemptedAt)].filter(Boolean).join(' · ');
+          result.retained ? '' : tools.feedback(lang, versions(previous), versions(result))].filter(Boolean).join(' · ');
       } catch (error) {
         if (pending !== request) return;
         if (feed) {
           feed = { ...feed, retained: true };
           updateRows();
-          refreshStatus.textContent = tools.t('fallback', lang) + ' · ' + tools.t('attempt', lang) + ' · ' + formatter.format(attemptedAt);
+          refreshStatus.textContent = tools.t('fallback', lang);
         } else {
           clearRows();
           status.textContent = t.failed;
-          if (manual) refreshStatus.textContent = tools.t('attempt', lang) + ' · ' + formatter.format(attemptedAt);
+          refreshStatus.textContent = '';
         }
       } finally {
         if (pending === request) {
