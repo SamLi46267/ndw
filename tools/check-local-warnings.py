@@ -67,11 +67,9 @@ def snapshot(checked_at, notices):
     return {"version": 1, "entries": {GUANGZHOU_ROUTE: {"checkedAt": checked_at, "data": notices}}}
 
 
-def verify_fallback(page, panel, label="查看当地官方预警"):
+def verify_fallback(panel, label="查看当地官方预警"):
     expect(panel.locator(".local-status strong")).to_have_text(label)
     expect(panel.get_by_role("link", name=re.compile("中国气象局实时预警"))).to_have_attribute("href", CMA_URL)
-    expect(page.locator("#opsKpis .ops-kpi b").nth(0)).to_have_text("—")
-    expect(page.locator("#opsKpis .ops-kpi b").nth(1)).to_have_text("—")
 
 
 def select_place(page, city, district):
@@ -87,7 +85,8 @@ def main(browser):
     )
     expect(panel.locator("h2")).to_have_text("广州市")
     expect(panel.locator(".local-status strong")).to_have_text("有生效预警")
-    assert panel.bounding_box()["y"] < page.locator(".main-overview").bounding_box()["y"]
+    expect(page.locator(".main-overview")).to_have_count(0)
+    expect(page.locator(".saved-places[data-saved-panel]")).to_be_visible()
     assert panel.locator(".local-status").bounding_box()["y"] < 844
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     assert page.evaluate("document.querySelector('#bgGlobe').getContext('2d') === null")
@@ -122,14 +121,13 @@ def main(browser):
             route.fulfill(json=snapshot(NOW_MS - 60000, []))
 
     context, page, panel, errors = open_home(browser, fresh_then_fail, hold_snapshot=True)
-    verify_fallback(page, panel)
+    verify_fallback(panel)
     expect(panel.locator(".local-status span")).to_be_visible()
     page.evaluate("window.releaseWarningSnapshot()")
     expect(panel.locator(".local-status strong")).to_have_text("暂无生效预警")
-    expect(page.locator("#opsKpis .ops-kpi b").nth(0)).to_have_text("0")
     select_place(page, "深圳市", "__ALL__")
     expect(panel.locator("h2")).to_have_text("深圳市")
-    verify_fallback(page, panel)
+    verify_fallback(panel)
     expect(panel.locator(".local-check-times")).to_have_count(0)
     select_place(page, "广州市", "__ALL__")
     expect(panel.locator(".local-status strong")).to_have_text("暂无生效预警")
@@ -141,7 +139,7 @@ def main(browser):
     expect(page.locator(".hero .stat-num")).to_have_text(["—", "—", "—", "—"])
     expect(page.locator("#mapCoverage")).to_contain_text("0 / 77")
     page.goto(BASE + "/#/home")
-    verify_fallback(page, panel, "最近一次查询结果")
+    verify_fallback(panel, "最近一次查询结果")
     assert not errors, errors
     context.close()
     print("PASS initial loading, fresh empty, unsupported city, failed refresh with fresh cached zero")
@@ -165,7 +163,7 @@ def main(browser):
 
         context, page, panel, errors = open_home(browser, respond)
         expect(panel.locator(".local-status span")).to_have_count(0)
-        verify_fallback(page, panel, label)
+        verify_fallback(panel, label)
         expect(panel.get_by_role("link", name=re.compile("广州市气象台预警信号"))).to_have_attribute("href", "https://www.tqyb.com.cn/weatherAlarm/")
         expect(panel.locator(".local-check-times")).to_have_count(0)
         if checked_at != "—":
@@ -188,10 +186,10 @@ def main(browser):
     feed["payload"] = {"version": 1, "entries": {}}
     for _ in range(2):
         page.reload()
-        verify_fallback(page, panel, "最近一次预警记录")
+        verify_fallback(panel, "最近一次预警记录")
         expect(panel.locator(".local-warning-history")).to_have_count(1)
     context.set_offline(True)
-    verify_fallback(page, panel, "当前离线")
+    verify_fallback(panel, "当前离线")
     expect(page.locator("#connectionNotice")).to_be_visible()
     expect(panel.locator(".local-warning-history")).to_have_count(1)
     expect(panel.locator(".local-agency-instructions")).to_have_count(0)
@@ -208,7 +206,7 @@ def main(browser):
     card = panel.locator(".local-warning-card")
     expect(card.locator("dd")).to_have_text(["未提供", "未提供", re.compile("11:20 北京时间")])
     expect(card.locator(".local-agency-instructions")).to_have_count(0)
-    verify_fallback(page, panel, "最近一次预警记录")
+    verify_fallback(panel, "最近一次预警记录")
     card.get_by_role("link", name=re.compile("官方原文")).click()
     expect(page.locator(".official-notice")).to_have_attribute("open", "")
     expect(page.locator(".official-notice")).to_contain_text(partial_notice["Text"])
@@ -221,6 +219,7 @@ def main(browser):
     )
     expect(panel.locator(".local-status strong")).to_have_text("暂无生效预警")
     expect(page.locator("#navbar .nav-links")).to_be_visible()
+    expect(page.locator(".main-overview")).to_have_count(0)
     page.locator('.home-lang [data-code="en"]').click()
     expect(panel.locator(".local-status strong")).to_have_text("No active warnings")
     assert not errors, errors

@@ -858,79 +858,6 @@
         '<option value="7d"' + (homeFilter.time === '7d' ? ' selected' : '') + '>' + esc(web('last7d')) + '</option>' +
       '</select></div>';
   }
-  function opsKpi(label, value, sub, href) {
-    return '<a class="ops-kpi" href="' + esc(href || '#/china') + '"><span>' + esc(label) + '</span><b>' + esc(value) + '</b><small>' + esc(sub || '') + '</small></a>';
-  }
-  function homeDashboardHtml() {
-    return '<div class="ops-head"><div><h2>' + esc(web('situationOverview')) + '</h2><p>' + esc(web('overviewSubtitleBoth')) + '</p></div>' +
-      '</div>' +
-      '<div class="ops-kpis" id="opsKpis">' +
-        opsKpi(safetyText('localNotices'), '—', '', '#/china?section=alerts') +
-        opsKpi(safetyText('priorityNotices'), '—', '', '#/china?section=alerts&level=critical') +
-        opsKpi(web('activeQuakes'), '—', '', '#/disasters?mode=live&type=EQ&source=quake') +
-        opsKpi(web('maxMagnitude'), '—', '', '#/disasters?mode=live&type=EQ&source=quake&sort=magnitude') +
-      '</div>' +
-      '<div class="ops-grid">' +
-        '<div class="ops-card"><h3>' + esc(safetyText('priorityNotices')) + '</h3><div class="ops-list" id="opsCritical"><a class="ops-empty" href="#/china">…</a></div></div>' +
-        '<div class="ops-card"><h3>' + esc(web('recentWarnings')) + '</h3><div class="ops-list" id="opsRecent"><a class="ops-empty" href="#/china">…</a></div></div>' +
-        '<div class="ops-card"><h3>' + esc(T().settingsTitle) + '</h3><div class="ops-list">' +
-          '<a href="#/settings?section=data-checks">' + esc(localText('recentCheck')) + ' →</a></div></div>' +
-      '</div>';
-  }
-  function hydrateHomeDashboard() {
-    var kpis = document.getElementById('opsKpis');
-    if (!kpis) { return; }
-    var s = homeState;
-    var local = localWarningState();
-    var statusLabel = localText(local.label);
-    var list = local.active;
-    var priority = list.filter(function (a) { return a.level === 'red' || a.level === 'orange'; });
-    var crit = priority.slice().sort(function (a, b) {
-      return Number(b.level === 'red') - Number(a.level === 'red') || alertMs(b) - alertMs(a);
-    }).slice(0, 4);
-    var recent = list.slice().sort(function (a, b) { return (alertMs(b) || 0) - (alertMs(a) || 0); }).slice(0, 5);
-    function item(a) {
-      return '<a href="#/detail?id=' + encodeURIComponent(a.id) + '"><span>' + esc(a.levelName + ' · ' + i18n.disasterName(a.type, lang())) + '</span><b>' + esc(a.area || '') + '</b></a>';
-    }
-    var critEl = document.getElementById('opsCritical');
-    if (critEl) { critEl.innerHTML = crit.length ? crit.map(item).join('') : '<a class="ops-empty" href="#/china">' + esc(local.certain ? safetyText('noPriority') : statusLabel) + '</a>'; }
-    var recentEl = document.getElementById('opsRecent');
-    if (recentEl) {
-      recentEl.innerHTML = recent.length ? recent.map(function (a) {
-        return '<a href="#/detail?id=' + encodeURIComponent(a.id) + '"><span>' + esc(a.time || '') + '</span><b>' + esc(a.title || '') + '</b></a>';
-      }).join('') : '<a class="ops-empty" href="#/china">' + esc(statusLabel) + '</a>';
-    }
-    var scope = [i18n.placeName(s.city, lang()), s.district && i18n.districtName(s.district, lang())].filter(Boolean).join(' · ');
-    kpis.innerHTML = opsKpi(safetyText('localNotices'), local.certain ? String(list.length) : '—', [scope, statusLabel].join(' · '), '#/china?section=alerts') +
-      opsKpi(safetyText('priorityNotices'), local.certain ? String(priority.length) : '—', local.certain ? scope : statusLabel, '#/china?section=alerts&level=critical') +
-      opsKpi(web('activeQuakes'), '—', web('last24h'), '#/disasters?mode=live&type=EQ&source=quake') +
-      opsKpi(web('maxMagnitude'), '—', web('last24h'), '#/disasters?mode=live&type=EQ&source=quake&sort=magnitude');
-    if (!window.NDGlobal) return;
-    var firstKpi = kpis.firstElementChild;
-    window.NDGlobal.loadLive().then(function (data) {
-      if (!firstKpi.isConnected) return;
-      var report = GdacsStatus.quakeWindow(data, Date.now());
-      var cards = kpis.querySelectorAll('.ops-kpi');
-      if (!report || !report.fresh) {
-        var status = report ?
-          safetyText('outdated') : safetyText('unavailable');
-        cards[2].querySelector('small').textContent = status;
-        cards[3].querySelector('small').textContent = status;
-      }
-      if (!report) return;
-      var quakes = report.quakes;
-      cards[2].querySelector('b').textContent = String(quakes.length);
-      if (!quakes.length) return;
-      var maximum = Math.max.apply(null, quakes.map(function (q) { return Number(q.magnitude); }));
-      var magnitude = cards[3].querySelector('b');
-      magnitude.textContent = 'M' + maximum.toFixed(1);
-      magnitude.style.color = window.NDCore.magnitudeColor(maximum, true);
-    }).catch(function () {
-      if (!firstKpi.isConnected) return;
-      Array.from(kpis.querySelectorAll('.ops-kpi small')).slice(2).forEach(function (el) { el.textContent = safetyText('unavailable'); });
-    });
-  }
-
   function renderGlobalInto(el, embedded) {
     if (!el) { return; }
     if (!window.NDGlobal) {
@@ -1091,7 +1018,6 @@
           '<a href="#/china?section=alerts" data-more-local hidden>' + esc(safetyText('localNotices')) + ' →</a>' +
         '</section>' +
         savedPlaces.panel() +
-        '<section class="main-overview" aria-label="' + esc(web('situationOverview')) + '">' + homeDashboardHtml() + '</section>' +
       '</div>' +
     '</div>';
     viewEl.innerHTML = html;
@@ -1100,7 +1026,6 @@
     hydrateMainLocal();
     renderMainGlobe();
     savedPlaces.render();
-    hydrateHomeDashboard();
     explainView();
   }
 
@@ -1113,7 +1038,6 @@
       source.textContent = homeState.dataSource || web('mainEyebrow');
       hydrateMainLocal();
       renderMainGlobe();
-      hydrateHomeDashboard();
     }
   }
 
@@ -1676,7 +1600,6 @@
     if (dc) { charts.donut(dc, donutData); }
     var tl = document.getElementById('trendLine');
     if (tl) { charts.line(tl, days, vals); }
-    hydrateHomeDashboard();
     setScanButtonState(nationalSweeping);
   }
 

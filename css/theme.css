@@ -66,7 +66,6 @@
 [data-theme="light"] .main-copy :is(button, .btn) { text-shadow: none; }
 [data-theme="light"] .main-copy :is(.home-lang-btn:not(.active), .btn-outline) { background: var(--card-solid); }
 [data-theme="light"] .main-copy :is(.home-lang-btn:not(.active), .btn-outline):hover { background: var(--holo-soft); }
-[data-theme="light"] .main-overview { background: var(--card-solid); box-shadow: var(--shadow-card); }
 [data-theme="light"] .home-lang-btn.active { background: var(--holo); border-color: var(--holo); color: #fff; }
 
 [data-theme="light"] :is(.btn-green, .home-dashboard .hero .btn-green) { background: var(--holo); border-color: var(--holo); color: #fff; }
@@ -76,7 +75,7 @@
 [data-theme="light"] :is(.context-help summary, .search-status, .phone-number, .product-card .product-icon) { color: var(--holo); }
 [data-theme="light"] .contact-status { color: var(--orange) !important; }
 
-[data-theme="light"] :is(.ops-kpi, .ops-card, .overview-panel, .home-analytics .panel-card, .page-top, .guide-side, .guide-content, .dcard, .set-card, .phone-card, .aid-card, .wizard-card, .plan-card, .product-card, .sheet, .db-modal-card, .db-table-wrap, .db-stats > button, .rescue-detail, .rescue-place, .rescue-org, .disaster-record) { background: var(--card-solid); color: var(--text); border-color: var(--border); }
+[data-theme="light"] :is(.overview-panel, .home-analytics .panel-card, .page-top, .guide-side, .guide-content, .dcard, .set-card, .phone-card, .aid-card, .wizard-card, .plan-card, .product-card, .sheet, .db-modal-card, .db-table-wrap, .db-stats > button, .rescue-detail, .rescue-place, .rescue-org, .disaster-record) { background: var(--card-solid); color: var(--text); border-color: var(--border); }
 [data-theme="light"] :is(.local-panel .alert-card, .detail-summary > div, .guide-cause, .guide-note, .priority-actions, .city-inspection, .china-support-actions, .db-table th, .weather-card, .rescue-org > .rescue-scope-label) { background: var(--card-2); color: var(--text); border-color: var(--border); }
 [data-theme="light"] :is(.local-panel .alert-card, .disaster-record) { border-inline-start-color: var(--hazard, var(--border)); }
 [data-theme="light"] :is(.local-panel .alert-card:hover, .guide-side-item.active, .phone-card:hover, .product-card:hover, .rescue-place:hover, .rescue-org:hover, .search-item:hover, .search-item.active, .db-table tbody tr:hover) { background: var(--card-hover); color: var(--text); }
