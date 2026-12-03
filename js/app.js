@@ -186,7 +186,8 @@
 
   function renderNav(activePath) {
     var l = lang();
-    var items = navItems(l);
+    var [home, china, global, ...remaining] = navItems(l);
+    var items = [home, global, china, ...remaining];
     function navLink(it) {
       return '<a class="nav-link ' + (it.path === activePath ? 'active' : '') + '" href="' + it.hash + '"' + (it.path === activePath ? ' aria-current="page"' : '') + '>' +
         it.icon + '<span>' + esc(it.label) + '</span></a>';
