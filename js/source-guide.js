@@ -185,6 +185,15 @@
 
   function render(lang) {
     var page = Object.hasOwn(copy, lang) ? copy[lang] : copy.en;
+    var analytics = root.NDAnalytics;
+    var analyticsNotice = '';
+    if (analytics?.configured) {
+      var esc = root.NDCore.esc;
+      var text = analytics.text(lang);
+      analyticsNotice = '<details><summary>' + esc(text.title) + '</summary><p>' + esc(text.disclosure) +
+        '</p><p class="source-guide-links"><a href="' + esc(analytics.privacyURL) +
+        '" target="_blank" rel="noopener noreferrer">' + esc(text.privacy) + ' ↗</a></p></details>';
+    }
     return '<section class="source-guide" id="source-guide" aria-labelledby="source-guide-title">' +
       '<h1 id="source-guide-title">' + page.title + '</h1><p>' + page.intro + '</p>' +
       '<div class="source-guide-list">' + sources.map(function (source) {
@@ -194,7 +203,7 @@
           source.links.map(function (href, index) {
             return '<a href="' + href + '">' + row.links[index] + '</a>';
           }).join(' ') + '</p></details>';
-      }).join('') + '</div></section>';
+      }).join('') + analyticsNotice + '</div></section>';
   }
 
   root.NDSourceGuide = { render: render };

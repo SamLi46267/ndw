@@ -2,7 +2,7 @@
 const CACHE = 'ndw-shell-99a481a13b89dddb';
 const ASSETS = [
   './', './index.html', './favicon.svg', './manifest.webmanifest', './css/styles.css', './css/interface.css', './css/theme.css',
-  './js/shim.js', './js/config.js', './js/data.js', './js/guide-en.js', './js/guide-locales.js',
+  './js/shim.js', './js/config.js', './js/analytics.js', './js/data.js', './js/guide-en.js', './js/guide-locales.js',
   './js/cities.js', './js/districts.js', './js/china-geo.js', './js/pinyin-pro.js', './js/ui-locales.js',
   './js/i18n.js',
   './js/reliability.js', './js/explanations.js', './js/risk.js', './js/api.js', './js/globe-land.js', './js/holo-globe.js', './js/china-holo.js',

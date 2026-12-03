@@ -2635,6 +2635,16 @@
 
     html += staticCard(localText('recentCheck'), '<div id="settingsDataChecks" tabindex="-1"></div>');
 
+    var analytics = window.NDAnalytics;
+    if (analytics?.configured) {
+      var analyticsText = analytics.text(l);
+      html += staticCard(analyticsText.title,
+        '<p>' + esc(analyticsText.disclosure) + '</p>' +
+        '<p><a href="' + esc(analytics.privacyURL) + '" target="_blank" rel="noopener noreferrer">' +
+        esc(analyticsText.privacy) + ' ↗</a></p>' +
+        switchRow(analyticsText.toggle, analytics.enabled(), 'toggle-analytics'));
+    }
+
     /* 缓存 + 请求统计 */
     html += staticCard(t.cache,
       '<div class="set-row"><span class="set-row-label">' + esc(cacheInfo) + '</span>' +
@@ -3054,6 +3064,14 @@
         break;
       case 'toggle-notif': settingsUI.notifExpanded = !settingsUI.notifExpanded; renderSettings(); break;
       case 'toggle-notif-switch': toggleNotif(); break;
+      case 'toggle-analytics': {
+        var analytics = window.NDAnalytics;
+        if (!analytics.setConsent(el.checked)) {
+          el.checked = analytics.enabled();
+          wx.showToast({ title: analytics.text(lang()).failedToSave, icon: 'none' });
+        }
+        break;
+      }
       case 'notif-interval':
         wx.setStorageSync('notif_interval', d.value || '30');
         renderSettings();

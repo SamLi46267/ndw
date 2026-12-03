@@ -60,6 +60,20 @@ and archive to `main` after Pages serves and verifies the staged snapshot.
 Refresh and Rescan discard browser snapshot caches; they only download public
 JSON and never call the provider directly. Do not edit the generated JSON by hand.
 
+## Optional visitor analytics
+
+Add `geowarning.cn` under **Cloudflare → Web Analytics → Add a site**.
+Copy the public `token` from the manual installation snippet into
+`cloudflareWebAnalyticsToken` in `js/config.js`, then bump the config script
+version in `index.html`. Leave the token empty to disable analytics.
+GitHub Pages hosting and DNS can stay in place.
+
+The beacon loads after visitors opt in through **Settings → Visitor analytics**.
+It measures page loads and browser performance. Internal hash-route tracking
+is disabled to avoid tracking navigation through location and search
+routes. See [Cloudflare's manual setup](https://developers.cloudflare.com/web-analytics/get-started/)
+and [data collection FAQ](https://developers.cloudflare.com/web-analytics/faq/).
+
 ## Reliability and offline behavior
 
 Map cities show their actual successful-check time. Labels are thinned to avoid
