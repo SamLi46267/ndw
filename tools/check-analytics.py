@@ -45,7 +45,7 @@ def open_test(browser, *, configured=False, consent=False, fail=False, service_w
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
     if consent:
-        page.add_init_script(f"localStorage.setItem('{CONSENT_KEY}', '1');")
+        page.add_init_script(f"sessionStorage.setItem('{CONSENT_KEY}', '1');")
     page.goto(BASE + "/")
     return context, page, requests, errors
 
@@ -72,6 +72,9 @@ def run(browser):
         assert banner.evaluate("(el) => el.matches(':modal') && getComputedStyle(el).borderRadius === '0px'")
         assert banner.evaluate("(el) => getComputedStyle(el, '::backdrop').backgroundColor") != "rgba(0, 0, 0, 0)"
         assert "cloudflare" not in banner.inner_text().lower()
+        assert banner.locator("button").evaluate_all(
+            "(buttons) => buttons.every(button => getComputedStyle(button).borderRadius === '0px')"
+        )
         banner.locator(f'[data-value="{choice}"]').press("Enter")
         expect(banner).not_to_be_visible()
         if choice == "accept":
@@ -85,8 +88,16 @@ def run(browser):
         else:
             assert not requests
         assert not errors
+        if choice == "decline":
+            page.evaluate("scrollTo(0, 200)")
+            page.wait_for_function("scrollY >= 100 && document.querySelector('#bgGlobe').getBoundingClientRect().top <= -100")
+        request_count = len(requests)
+        next_visit = context.new_page()
+        next_visit.goto(BASE + "/")
+        expect(next_visit.locator("#analyticsPrompt")).to_be_visible()
+        assert len(requests) == request_count
         context.close()
-    print("PASS first-visit choices are keyboard accessible and persist after reload")
+    print("PASS consent resets in a fresh tab, controls are square, and the globe scrolls with the page")
 
     context, page, requests, errors = open_test(browser, configured=True)
     expect(page.locator(".main-local")).to_be_visible()

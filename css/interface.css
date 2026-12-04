@@ -705,10 +705,10 @@ body.gmap-lock .global-side { display: none; }
 .main-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
 body.main-page .bg-globe {
   display: block;
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  inset: 0 0 auto;
   width: 100%;
-  height: 100%;
+  height: 100vh;
   z-index: 0;
   opacity: .76;
   filter: blur(.65px);
@@ -1817,7 +1817,7 @@ dialog.db-modal-card::backdrop { background: transparent; }
 .analytics-prompt h2 { margin: 0; font-size: 1rem; }
 .analytics-prompt p { margin: .35rem 0 .75rem; color: var(--text-mid); }
 .analytics-choices { display: flex; flex-wrap: wrap; gap: .5rem; }
-.analytics-choices .btn { flex: 1 1 8rem; }
+.analytics-choices .btn { flex: 1 1 8rem; border-radius: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
   .analytics-prompt[open] { animation: analytics-slide-up 220ms ease-out; }

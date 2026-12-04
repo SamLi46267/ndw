@@ -18,7 +18,7 @@ function fixture({ id = fixtureId, consent = false, online = true, storageFails 
       createElement: () => ({ remove() { this.removed = true; }, setAttribute(name, value) { this[name] = value; } }),
       head: { appendChild(script) { scripts.push(script); } }
     },
-    localStorage: {
+    sessionStorage: {
       getItem: key => storage.get(key) ?? null,
       setItem(key, value) {
         if (storageFails) throw Error('Storage unavailable');
