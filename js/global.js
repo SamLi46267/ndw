@@ -893,12 +893,12 @@
     }[g.type] || [];
     return '<div class="gdetail gdacs-detail">' + (state.mode === 'live' && !GdacsStatus.fresh(g.status, Date.now()) ? '<p class="history-notice">' + window.NDLocale.phrase('上次报告 · 等待 GDACS 更新','Last reported · awaiting GDACS refresh',lang()) + '</p>' : '') + window.NDRescue.button(g.country, g.name, lang()) +
       '<div class="gdetail-top"><div><div class="gkicker">GDACS · ' + esc(typeLabel) + '</div>' +
-        '<h3>' + esc(g.name || '—') + '</h3><div class="gcoords">' + esc(g.country || '') + ' · ' + coordinates(g) + '</div></div>' +
+        '<h3>' + esc(g.name || '—') + '</h3><div class="gcoords">' + (g.country ? '<strong class="ghazard-place">' + esc(g.country) + '</strong> · ' : '') + coordinates(g) + '</div></div>' +
         '<div class="gdacs-badge" style="color:' + gdacsAlertColor(g.alert, true) + '">' + esc(alertLabel) + '</div></div>' +
       '<div class="gcards">' +
-        '<div><span>' + esc(web('disasterType')) + '</span><b>' + esc(typeLabel) + '</b></div>' +
+        '<div class="ghazard-fact"><span>' + esc(web('disasterType')) + '</span><b>' + esc(typeLabel) + '</b></div>' +
         '<div><span>' + esc(web('gdacsAlert')) + '</span><b>' + esc(alertLabel) + '</b></div>' +
-        '<div><span>' + esc(web('countryLabel')) + '</span><b>' + esc(g.country || '—') + '</b></div>' +
+        '<div class="ghazard-fact"><span>' + esc(web('countryLabel')) + '</span><b>' + esc(g.country || '—') + '</b></div>' +
       '</div>' +
       '<div class="grows">' +
         '<div><span>' + esc(window.NDLocale.phrase('报告时间范围','Reported period',lang())) + '</span><b>' + esc(fmt(g.from)) + ' → ' + esc(fmt(g.to)) + '</b></div>' +
@@ -914,10 +914,10 @@
   }
 
   function quakeItem(q) {
-    return '<button type="button" class="gitem" data-quake="' + esc(q.id) + '"><b style="color:' + window.NDCore.magnitudeColor(q.mag, true) + '">M' + q.mag.toFixed(1) + '</b><span>' + esc(q.place) + '</span><small>' + esc(fmt(q.time)) + '</small></button>';
+    return '<button type="button" class="gitem" data-quake="' + esc(q.id) + '"><b style="color:' + window.NDCore.magnitudeColor(q.mag, true) + '">' + esc(web('earthquakeType')) + ' · M' + q.mag.toFixed(1) + '</b><span>' + esc(q.place) + '</span><small>' + esc(fmt(q.time)) + '</small></button>';
   }
   function gdacsItem(g) {
-    return '<button type="button" class="gitem gitem-gdacs" data-gdacs="' + esc(g.id) + '"><b style="color:' + gdacsColor(g.type, true) + '">' + esc(g.type) + '</b><span>' + esc(g.name) + '</span><small>' + esc(gdacsAlertLabel(g.alert)) + ' · ' + esc(web('gdacsUpdated')) + ' ' + esc(fmt(GdacsStatus.reportTime(g.status))) + '</small></button>';
+    return '<button type="button" class="gitem gitem-gdacs" data-gdacs="' + esc(g.id) + '"><b style="color:' + gdacsColor(g.type, true) + '">' + esc(gdacsTypeLabel(g.type)) + '</b><span>' + esc(g.name) + '</span><small>' + esc(gdacsAlertLabel(g.alert)) + ' · ' + esc(web('gdacsUpdated')) + ' ' + esc(fmt(GdacsStatus.reportTime(g.status))) + '</small></button>';
   }
 
   function mapSummary(event) {
@@ -934,7 +934,7 @@
       '<button type="button" class="gmap-summary-close" data-g="close-summary" aria-describedby="gmap-summary-details" aria-label="' + esc(window.NDCore.T().close) + '">×</button>' +
       '<div id="gmap-summary-details"><div class="gkicker">' + esc(type) + ' <span class="gmap-summary-status">' + esc(status) + '</span></div>' +
       '<h3>' + esc((gdacs ? event.name : event.place) || '—') + '</h3>' +
-      '<p>' + (location ? esc(location) + ' · ' : '') + esc(fmt(time)) + '</p>' +
+      '<p>' + (location ? (gdacs ? '<strong class="ghazard-place">' + esc(location) + '</strong>' : esc(location)) + ' · ' : '') + esc(fmt(time)) + '</p>' +
       (overdue ? '<p>' + esc(label('lastListed')) + '</p>' : '') +
       (event.url ? '<p><a href="' + esc(event.url) + '" target="_blank" rel="noopener noreferrer">' +
         esc(window.NDLocale.phrase('官方报告','Official report',lang())) + ' ↗</a></p>' : '') + '</div></div>';
