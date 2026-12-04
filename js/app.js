@@ -1489,8 +1489,8 @@
       '<div class="map-meta"><a class="map-hint" href="#/map">' + esc(web('expandMap')) + ' ↗</a>' +
       '<p class="map-hint" id="mapCoverage" role="status">' + esc(web('coverage')) + ': ' + api.getSnapshotInfo().checked + ' / ' + api.getSnapshotInfo().total + '</p>' +
       '</div>' +
-      refreshStatus() + '<div data-china-saved></div><div class="map-preview"><div class="china-map-wrap" id="chinaMapWrap"></div></div>' +
-      window.NDAlertTools.mapList(l) + '<div id="cityInspection" class="city-inspection" role="status"></div>' +
+      refreshStatus() + '<div data-china-saved></div>' + '<div id="cityInspection" class="city-inspection" role="status"></div>' +
+      '<div class="map-preview"><div class="china-map-wrap" id="chinaMapWrap"></div></div>' + window.NDAlertTools.mapList(l) +
       chinaMapLegend(t) +
       helpDisclosure('china-map-preview', t.nationalSituation, [explanations.get('map', l), explanations.get('freshness', l)]) +
     '</section>';
@@ -1709,10 +1709,10 @@
       '<div class="expanded-map-meta"><span id="mapCoverage" role="status">' + esc(web('coverage')) + ': ' + info.checked + ' / ' + info.total + '</span>' +
         chinaMapLegend(t) +
       '</div>' +
-      refreshStatus() + '<div data-china-saved></div>' + window.NDAlertTools.mapControlButton('expandedMapViewport', l) +
+      refreshStatus() + '<div data-china-saved></div>' + '<div id="cityInspection" class="city-inspection" role="status"></div>' + window.NDAlertTools.mapControlButton('expandedMapViewport', l) +
       '<div class="expanded-map-viewport" id="expandedMapViewport" data-map-control data-map-surface role="region" tabindex="0" aria-labelledby="expandedMapHeading">' +
         '<div id="expandedMap"></div>' +
-      '</div>' + window.NDAlertTools.mapList(l) + '<div id="cityInspection" class="city-inspection" role="status"></div>' +
+      '</div>' + window.NDAlertTools.mapList(l) +
     '</div></section>';
     document.title = t.nationalSituation;
     explainView();

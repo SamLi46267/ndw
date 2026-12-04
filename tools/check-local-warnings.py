@@ -356,6 +356,7 @@ def verify_selected_city_card(browser):
         city.press("Enter")
         box = page.locator("#cityInspection")
         expect(box.locator(".city-inspection-name")).to_have_text("Guangzhou")
+        assert box.evaluate("(el) => el.getBoundingClientRect().bottom <= document.getElementById('chinaMapWrap').getBoundingClientRect().top")
         if fresh:
             expect(box).to_have_attribute("data-alert-level", "orange")
             expect(box.locator(".city-inspection-count")).to_have_text("Warnings at last scan: 1")
@@ -423,7 +424,9 @@ def verify_map_weather_selection(browser):
 
     page.goto(BASE + "/#/map")
     page.locator('#expandedMap .ch-city[data-city="110100"]').press("Enter")
-    expect(page.locator("#cityInspection")).to_contain_text("北京市")
+    box = page.locator("#cityInspection")
+    expect(box).to_contain_text("北京市")
+    assert box.evaluate("(el) => el.getBoundingClientRect().bottom <= document.getElementById('expandedMapViewport').getBoundingClientRect().top")
     page.locator('.expanded-map-page a.back-link').click()
     expect(page.locator(".hero-city")).to_contain_text("北京市")
     expect(card.locator(".weather-temp")).to_contain_text("6")
