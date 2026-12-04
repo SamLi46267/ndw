@@ -17,15 +17,15 @@ function collection(features) {
   return { type: 'FeatureCollection', features, updated: iso(-1000) };
 }
 
-test('the U.S. alert map renders all selectable states and territories', () => {
+test('states and territory maps render in separate groups', () => {
   const data = JSON.parse(readFileSync(new URL('../assets/us-states-map.json', import.meta.url), 'utf8'));
-  const html = bulletins.mapHtml(data);
-  const mapped = new Set(Array.from(html.matchAll(/data-state="([A-Z]{2})"/g), match => match[1]));
-  assert.deepEqual(mapped, new Set(Object.keys(bulletins.areas)));
-  for (const code of ['AS', 'GU', 'PR', 'VI']) {
-    const inset = html.match(new RegExp(`<g class="bulletin-territory" data-state="${code}">(.+?)</g>`));
-    assert.match(inset[1], /<path class="bulletin-state" d="M[^"]+Z"/);
-  }
+  const mapped = html => new Set(Array.from(html.matchAll(/data-state="([A-Z]{2})"/g), match => match[1]));
+  const mainland = mapped(bulletins.mapHtml(data));
+  const tiles = bulletins.territoryMapsHtml(data);
+  const territories = mapped(tiles);
+  assert.deepEqual(territories, new Set(['AS', 'GU', 'PR', 'VI']));
+  assert.deepEqual(mainland, new Set(Object.keys(bulletins.areas).filter(code => !territories.has(code))));
+  assert.equal((tiles.match(/<path class="bulletin-state"/g) || []).length, 4);
 });
 
 test('NWS shows unexpired, effective actual bulletins and removes superseded and canceled IDs', () => {

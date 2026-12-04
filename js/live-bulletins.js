@@ -289,6 +289,9 @@
   }
 
   function mapPanel(t, lang) {
+    const locale = Math.max(0, ['zh', 'en', 'es', 'fr', 'it'].indexOf(lang));
+    const territories = ['美国属地', 'U.S. territories', 'Territorios de EE. UU.', 'Territoires américains', 'Territori degli Stati Uniti'][locale];
+    const otherCountries = ['其他国家', 'Other countries', 'Otros países', 'Autres pays', 'Altri paesi'][locale];
     return '<section class="bulletin-map-card" aria-labelledby="nwsMapTitle">' +
         '<h2 id="nwsMapTitle">' + t.mapTitle + '</h2>' +
         explanations.disclosure(lang, 'us-map-controls', t.mapTitle, [tools.t('activateHint', lang), t.mapHelp, t.mapPan]) +
@@ -301,7 +304,10 @@
           '<span data-map-level="unspecified">' + t.mapSeverityUnknown + '</span>' +
           '<span data-map-level="unavailable" class="bulletin-map-unknown">' + t.mapUnknown + '</span>' +
           '<a href="https://github.com/topojson/us-atlas" target="_blank" rel="noopener noreferrer">U.S. Census Bureau / US Atlas ↗</a></div>' +
-        '</section>';
+        '<section class="bulletin-territory-section" aria-labelledby="nwsTerritoryTitle"><h3 id="nwsTerritoryTitle">' + territories +
+          '</h3><div class="bulletin-territory-maps"></div></section>' +
+        '<section class="bulletin-other-countries"><h3>' + otherCountries + '</h3><a class="btn btn-outline" href="#/global">' +
+          esc(root.NDCore?.WEB.globalTab[lang] || 'Global Hazards') + ' →</a></section></section>';
   }
 
   function mapHtml(data) {
@@ -325,19 +331,19 @@
       }
     }
     const [left, top, width, height] = data.viewBox;
-    const territories = Object.entries(data.territories || {});
-    const bottom = Math.max(top + height, ...territories.map(([, [, y, , h]]) => y + h + 8));
-    const territoryHtml = territories.map(([code, [x, y, w, h, path]]) =>
-      '<g class="bulletin-territory" data-state="' + esc(code) + '"><title>' + esc(areas[code]) + '</title>' +
-      '<rect class="bulletin-territory-frame" x="' + Number(x) + '" y="' + Number(y) + '" width="' + Number(w) +
-      '" height="' + Number(h) + '" rx="8"/><path class="bulletin-state" d="' + esc(path) + '"/>' +
-      '<text x="' + (Number(x) + Number(w) / 2) + '" y="' + (Number(y) + Number(h) - 16) + '">' + esc(areas[code]) + '</text></g>'
-    ).join('');
-    return '<svg viewBox="' + esc([left, top, width + 58, bottom - top].join(' ')) + '" class="bulletin-state-map" aria-hidden="true">' +
+    return '<svg viewBox="' + esc([left, top, width + 58, height].join(' ')) + '" class="bulletin-state-map" aria-hidden="true">' +
       '<g class="bulletin-map-insets"><path d="M-64 445H162L211 516V612H-64Z"/><rect x="215" y="520" width="128" height="92" rx="8"/></g>' +
       '<g>' + paths.join('') + '</g><g class="bulletin-state-labels">' + labels.join('') + '</g>' +
-      '<g class="bulletin-state-callouts">' + callouts.join('') + '</g>' +
-      '<g class="bulletin-state-labels">' + territoryHtml + '</g></svg>';
+      '<g class="bulletin-state-callouts">' + callouts.join('') + '</g></svg>';
+  }
+
+  function territoryMapsHtml(data) {
+    return Object.entries(data.territories || {}).map(([code, [x, y, width, height, path]]) =>
+      '<button type="button" class="bulletin-territory-tile" data-state="' + esc(code) + '" aria-pressed="false">' +
+      '<svg class="bulletin-state-map" viewBox="' + [x, y, width, height].map(Number).join(' ') + '" aria-hidden="true">' +
+      '<title>' + esc(areas[code]) + '</title><path class="bulletin-state" d="' + esc(path) + '"/></svg>' +
+      '<span>' + esc(areas[code]) + '</span></button>'
+    ).join('');
   }
 
   function stateSummaries(rows) {
@@ -398,6 +404,7 @@
     section.querySelector('.bulletin-status').after(refreshStatus);
     const map = section.querySelector('.bulletin-map');
     const selection = section.querySelector('.bulletin-map-selection');
+    const territoryMaps = section.querySelector('.bulletin-territory-maps');
     const unknown = section.querySelector('.bulletin-map-unknown');
     const savedNav = section.querySelector('[data-nws-saved-places]');
     let savedCodes = new Set();
@@ -413,6 +420,7 @@
         .then(data => {
           if (!section.isConnected || mapRequest.signal.aborted) return;
           map.innerHTML = mapHtml(data);
+          territoryMaps.innerHTML = territoryMapsHtml(data);
           if (feed) updateRows();
           else updateMap(null);
         }).catch(() => {
@@ -462,13 +470,18 @@
       }
       selection.hidden = !select.value;
       selection.textContent = select.value ? stateDescription(select.value) : '';
-      map.querySelectorAll('[data-state]').forEach(node => {
+      section.querySelectorAll('.bulletin-map [data-state], .bulletin-territory-maps [data-state]').forEach(node => {
         const state = node.dataset.state;
         const summary = summaries[state];
         node.dataset.mapLevel = !valid ? 'unavailable' : summary ? (summary.severity || 'unspecified') : 'clear';
         node.classList.toggle('is-selected', select.value === state);
         node.classList.toggle('is-saved', savedCodes.has(state));
-        node.querySelector('title').textContent = stateDescription(state);
+        const description = stateDescription(state);
+        node.querySelector('title').textContent = description;
+        if (node.matches('button')) {
+          node.setAttribute('aria-pressed', String(select.value === state));
+          node.setAttribute('aria-label', description);
+        }
       });
     }
 
@@ -625,9 +638,7 @@
       selectArea();
       const region = map.querySelector('[data-state="' + select.value + '"]');
       tools.centerInScroll(region, viewport);
-      if (region?.classList.contains('bulletin-territory')) {
-        region.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      }
+      if (!region) territoryMaps.querySelector('[data-state="' + select.value + '"]')?.scrollIntoView({ block: 'nearest' });
     }
     function updateSavedPlaces() {
       savedCodes = new Set(root.ndwPlaces?.mapPlaces('us').map(place => place.code));
@@ -647,6 +658,7 @@
     const selectArea = () => { selectedAlert = ''; openSelected = false; changeArea(); };
     select.addEventListener('change', selectArea);
     map?.addEventListener('click', selectState);
+    territoryMaps?.addEventListener('click', selectState);
     const refresh = () => load(true);
     button.addEventListener('click', refresh);
     mapSheet?.addEventListener('click', selectMapAlert);
@@ -662,6 +674,7 @@
       clearInterval(poll);
       mapRequest?.abort();
       map?.removeEventListener('click', selectState);
+      territoryMaps?.removeEventListener('click', selectState);
       clearTimeout(expiryTimer);
       if (pending) pending.abort();
       pending = null;
@@ -684,6 +697,6 @@
   }
 
   const api = { render, mount, unmount, loadCurrentBulletins, activeRows, maxSnapshotAge, areas, severityLabel, severityLabels };
-  if (typeof module === 'object' && module.exports) module.exports = { ...api, readFeed, loadBulletins, newestBulletins, stateSummaries, mapHtml, rowHtml, messages };
+  if (typeof module === 'object' && module.exports) module.exports = { ...api, readFeed, loadBulletins, newestBulletins, stateSummaries, mapHtml, territoryMapsHtml, rowHtml, messages };
   else root.NDLiveBulletins = api;
 })(typeof window === 'object' ? window : globalThis);

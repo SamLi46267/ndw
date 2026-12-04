@@ -1215,19 +1215,6 @@ a.potential-hazard:hover b { text-decoration: underline; }
 .bulletin-state-labels, .bulletin-state-callouts {
   font-size: 19px; font-weight: 750; text-anchor: middle; dominant-baseline: central;
 }
-.bulletin-territory-frame {
-  fill: var(--nws-grid);
-  stroke: var(--nws-outline);
-  vector-effect: non-scaling-stroke;
-  cursor: pointer;
-}
-.bulletin-territory:is(:hover, .is-selected) .bulletin-territory-frame { stroke: var(--nws-selection); stroke-width: 2; }
-.bulletin-territory.is-saved .bulletin-territory-frame {
-  stroke: var(--holo);
-  stroke-width: 2.5;
-  stroke-dasharray: 4 2;
-}
-.bulletin-territory.is-saved.is-selected .bulletin-territory-frame { stroke-width: 3.5; }
 .bulletin-state-map text {
   pointer-events: none; fill: var(--nws-label);
   paint-order: stroke; stroke: var(--nws-label-outline); stroke-width: 3px; stroke-linejoin: round;
@@ -1420,7 +1407,7 @@ dialog.db-modal-card::backdrop { background: transparent; }
   }
   .nav-drawer { --reveal-offset: -6px; }
   .gmap-summary { --reveal-offset: 4px; }
-  :root:not(.reduce-motion) :is(.gcountry, .ch-dot, .bulletin-state, .bulletin-state-callout rect, .bulletin-territory-frame) {
+  :root:not(.reduce-motion) :is(.gcountry, .ch-dot, .bulletin-state, .bulletin-state-callout rect) {
     transition: fill 150ms ease-out, stroke 150ms ease-out, filter 150ms ease-out;
   }
   :root:not(.reduce-motion) :is(.gzoom button, .gmap-summary-close, .compact-help summary, .map-scan-btn, .map-saved-places button) {
@@ -2024,3 +2011,28 @@ dialog.db-modal-card::backdrop { background: transparent; }
   .real-time-card-grid { grid-template-columns: minmax(0, 1fr); }
   .real-time-warnings { grid-template-areas: 'local' 'activity'; }
 }
+
+.bulletin-territory-section, .bulletin-other-countries {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.bulletin-territory-section h3, .bulletin-other-countries h3 { margin-bottom: 10px; font-size: 1rem; }
+.bulletin-territory-maps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
+  gap: 8px;
+}
+.bulletin-territory-tile {
+  padding: 8px;
+  min-width: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--nws-water);
+  color: var(--nws-label);
+  overflow-wrap: anywhere;
+  font: inherit;
+  cursor: pointer;
+}
+.bulletin-territory-tile:is(:hover, .is-selected) { border-color: var(--nws-selection); }
+.bulletin-territory-tile.is-saved { border-style: dashed; }
