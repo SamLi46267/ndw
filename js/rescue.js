@@ -4,7 +4,6 @@
   function t(zh,en) { return window.NDLocale.phrase(zh,en,language); }
   function esc(v) { return String(v || '').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   function href(values) { return '#/rescue' + (Object.keys(values).length ? '?' + Object.keys(values).filter(function(k){return values[k] && k!=='state' && k!=='city';}).map(function(k){return k+'='+encodeURIComponent(values[k]);}).join('&') : ''); }
-  function button(region,local,lang) { return '<a class="btn btn-outline rescue-button" href="'+esc(href({country:region}))+'">'+window.NDLocale.phrase('救援联系','Rescue contacts',lang)+'</a>'; }
   function kind(r) {
     if(r.entryType==='national-directory')return 'directory';
     if(/training/i.test(r.kind))return 'training';
@@ -86,6 +85,5 @@
   }
   document.addEventListener('input',function(e){if(e.target.matches('[data-rescue-search]'))results();});
   document.addEventListener('change',function(e){if(e.target.matches('[data-rescue-filter]')){filter=e.target.value;results();}});
-  document.addEventListener('submit',function(e){if(e.target.matches('[data-rescue-form]')){e.preventDefault();location.hash=href({region:e.target.elements.region.value});}});
-  window.NDRescue={button:button,render:render,open:function(region){location.hash=href({region:region});}};
+  window.NDRescue={render:render,open:function(region){location.hash=href({region:region});}};
 })();

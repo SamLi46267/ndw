@@ -848,7 +848,6 @@ body:not(.main-page) .bg-globe { opacity: 0; visibility: hidden; }
 .global-page .global-layout { gap: 12px; }
 .global-page .global-side { padding: 14px; }
 .global-page .disaster-list-actions { padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
-.global-page .global-side .rescue-button { margin-bottom: 10px; }
 .global-page .glist-label { margin-top: 12px; }
 .global-page .gitem { padding: 8px 10px; }
 .global-page .gitem small, .global-page .gcoords, .global-page .gside-head span { font-size: .8rem; }
@@ -888,11 +887,8 @@ body:not(.main-page) .bg-globe { opacity: 0; visibility: hidden; }
 }
 .hazard-units { margin-top: 18px; padding: 14px 18px; border: 1px solid var(--border); border-radius: 10px; color: var(--text-mid); line-height: 1.7; }
 .hazard-units summary { cursor: pointer; color: var(--text); }
-.rescue-section { margin-top: 24px; padding: 22px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
-.rescue-section h2 { margin-top: 0; }
-.rescue-section form { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; }
-.rescue-section label, .rescue-dialog label { display: grid; gap: 8px; flex: 1; }
-.rescue-section input, .rescue-dialog input { padding: 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; width: 100%; box-sizing: border-box; }
+.rescue-dialog label { display: grid; gap: 8px; flex: 1; }
+.rescue-dialog input { padding: 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; width: 100%; box-sizing: border-box; }
 .rescue-dialog { width: min(800px, calc(100% - 32px)); max-height: 85vh; overflow-y: auto; background: var(--panel); color: var(--text); border: 1px solid var(--border-strong); border-radius: 16px; padding: 24px; }
 .rescue-dialog::backdrop { background: rgba(0,0,0,.75); }
 .rescue-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -914,7 +910,6 @@ body:not(.main-page) .bg-globe { opacity: 0; visibility: hidden; }
 .rescue-page .rescue-card { margin: 0; padding: 22px; background: var(--panel); }
 .rescue-card h2 { font-size: 1.18rem; line-height: 1.45; }
 .rescue-kind { color: var(--holo); font-size: .8rem; }
-a.rescue-button { text-decoration: none; }
 /* Controls use explicit high-contrast colors, including native option menus. */
 .rescue-search-bar select, .rescue-search-bar select option { color: #f4f7fb; background-color: #17252d; color-scheme: dark; }
 .rescue-search-bar select:focus-visible, .rescue-search-bar input:focus-visible { outline: 2px solid #a8e6d3; outline-offset: 3px; }
@@ -944,9 +939,6 @@ a.rescue-button { text-decoration: none; }
 .gdacs-overdue .gmarker-inner > circle { stroke-dasharray: 2 2; }
 .gdacs-overdue .gmarker-inner { opacity: .7; animation: none; }
 /* Distinct, readable rescue panel beside the global monitoring workflow. */
-.global-page .rescue-section { background: #19343b; border-color: #6f9e9c; color: #f3f8fa; box-shadow: inset 4px 0 #b0e8d4; }
-.global-page .rescue-section p { color: #d2e4e7; }
-.global-page .rescue-section input { background: #0e2028; color: #f3f8fa; border-color: #84aaa9; }
 .disaster-list-actions { display: grid; gap: 10px; margin-bottom: 22px; }
 .disaster-list-actions a { text-decoration: none; text-align: center; min-height: 46px; }
 .disaster-list-page { padding: 34px 0 64px; }
@@ -968,13 +960,6 @@ a.rescue-button { text-decoration: none; }
 .disaster-pager { display: flex; gap: 14px; justify-content: center; padding: 24px 0; }
 .disaster-record summary:focus-visible { outline: 2px solid #b7ead7; outline-offset: 3px; }
 /* Pastel mint with dark text and deliberate control contrast. */
-.global-page .rescue-section { margin-top: 36px; padding: 28px; background: #d8eee7; color: #17352f; border-color: #9dbdb1; box-shadow: inset 5px 0 #71a892; }
-.global-page .rescue-section p { color: #294d43; }
-.global-page .rescue-section input { background: #f7fcfa; color: #17352f; border-color: #648b7d; }
-.global-page .rescue-section input::placeholder { color: #506d63; }
-.global-page .rescue-section .btn { background: #214f42; color: #fff; border-color: #214f42; }
-.global-page .rescue-section .btn:hover { background: #15392f; }
-.china-support-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin: 22px 0; padding: 18px 20px; border: 1px solid #536e69; border-radius: 12px; background: #162b29; color: #d6ece4; }
 /* Hazard colors show type; alert colors retain the source's severity label. */
 .disaster-record { --hazard: #a7cdd1; border-inline-start: 5px solid var(--hazard); }
 .disaster-record[data-hazard="EQ"] { --hazard: #d4ae58; }
@@ -1005,7 +990,7 @@ a.rescue-button { text-decoration: none; }
 .resource-food { --resource-bg: #f2e8bb; --resource-fg: #554717; }
 .rescue-org { border-top: 3px solid var(--resource-bg,#cfe5f1); }
 .rescue-detail .resource-symbol { margin-bottom: 20px; }
-@media(max-width:760px) { .global-page .global-filters, .global-page .global-layers { width: 100%; box-sizing: border-box; } .global-page .rescue-section { padding: 22px; } }
+@media(max-width:760px) { .global-page .global-filters, .global-page .global-layers { width: 100%; box-sizing: border-box; } }
 /* Unit annotations retain the typography of their numeric parent. */
 .global-page .gkpi .unit-help, .global-page .gitem .unit-help { display: inline; font: inherit; color: inherit; letter-spacing: inherit; text-transform: none; }
 .search-status { padding: 10px 16px 4px; font-size: .8rem; color: #c0d8d5; }
@@ -1020,23 +1005,18 @@ a.rescue-button { text-decoration: none; }
   --global-panel-muted: #c0d1d6;
   --panel: #0c151b;
 }
-.global-page :is(.gkpi, .global-filters, .global-layers, .global-side, .global-mode, .global-meta, .rescue-section, .gcards > div, .gitem, .global-panel) {
+.global-page :is(.gkpi, .global-filters, .global-layers, .global-side, .global-mode, .global-meta, .gcards > div, .gitem, .global-panel) {
   background: var(--global-panel-background);
   border-color: var(--global-panel-border);
   color: var(--global-panel-text);
 }
-.global-page .rescue-section { box-shadow: none; }
-.global-page .rescue-section p, .global-page .rescue-section label { color: var(--global-panel-muted); }
-.global-page .rescue-section input, .global-page .global-filters select {
+.global-page .global-filters select {
   background: #111d24;
   color: var(--global-panel-text);
   border-color: #657b83;
   color-scheme: dark;
 }
 .global-page .global-filters option { background: #111d24; color: var(--global-panel-text); }
-.global-page .rescue-section input::placeholder { color: #b4c5cb; }
-.global-page .rescue-section .btn { background: #253e46; color: #edf5f8; border-color: #78959e; }
-.global-page .rescue-section .btn:hover { background: #34525b; }
 .global-page .gitem:hover { background: #1a2d35; }
 
 /* Explicit badge selectors prevent generic card text rules overriding icons. */
@@ -1295,7 +1275,6 @@ dialog.db-modal-card::backdrop { background: transparent; }
 .global-page .global-side :is(.disaster-list-actions, .btn) { min-width: 0; }
 @media (max-width: 540px) {
   .set-row:has(.btn) { align-items: start; flex-direction: column; }
-  .global-page .rescue-section form, .global-page .rescue-section input { min-width: 0; max-width: 100%; }
 }
 
 /* Gameplay previews on the Products landing page. */

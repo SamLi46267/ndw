@@ -1466,7 +1466,6 @@
         '</div>' +
 
         localStatusSummary(local) +
-        '<div class="china-support-actions"><span>' + window.NDLocale.phrase('当地援助与急救资源','Local assistance & first-aid resources',l) + '</span>' + window.NDRescue.button('China', homeState.city, lang()) + '</div>' +
         '<div class="stat-row">' +
           statBox('lv-red', local.certain ? levelStats.red : null, t.redAlert) +
           statBox('lv-orange', local.certain ? levelStats.orange : null, t.orangeAlert) +
@@ -1707,7 +1706,6 @@
           '<button class="map-scan-btn" data-action="refresh-map"' + (nationalSweeping ? ' disabled' : '') + '>' + SVG.refresh + esc(safetyText('refreshPublished')) + '</button>' +
         '</div>' +
       '</div>' +
-      window.NDRescue.button('China', '', lang()) +
       '<div class="expanded-map-meta"><span id="mapCoverage" role="status">' + esc(web('coverage')) + ': ' + info.checked + ' / ' + info.total + '</span>' +
         chinaMapLegend(t) +
       '</div>' +
@@ -1805,8 +1803,7 @@
             '">' + esc(alert.title) + '</a></li>';
         }).join('') + '</ul>' : '') +
         '<a class="city-inspection-link" href="' + cityLink + '">' + esc(safetyText('localNotices')) + ' →</a></div>' +
-        '<div class="city-inspection-actions">' + savedPlaces.markButton('cn-' + adcode) +
-        window.NDRescue.button('China', city.name, lang()) + '</div>';
+        '<div class="city-inspection-actions">' + savedPlaces.markButton('cn-' + adcode) + '</div>';
       box.dataset.signature = signature;
     }
     viewEl.querySelectorAll('.ch-city').forEach(function (node) { node.classList.toggle('is-selected', node.getAttribute('data-city') === adcode); });
@@ -2116,7 +2113,7 @@
       : '';
 
     var html =
-      '<section class="detail-hero' + (historical ? '' : ' lv-' + a.level) + '"><div class="container">' + window.NDRescue.button('China', a.area, lang()) +
+      '<section class="detail-hero' + (historical ? '' : ' lv-' + a.level) + '"><div class="container">' +
         '<a class="back-link" href="#/china">‹ ' + esc(web('chinaTab')) + '</a>' +
         '<div><span class="level-badge">' + esc(a.levelName) + '</span></div>' +
         '<h1>' + esc(a.title) + '</h1>' +
