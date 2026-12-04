@@ -1503,6 +1503,7 @@
     updateChinaMapSheet.dispose?.();
     var previousSheet = viewEl.querySelector('.national-panel .map-alert-sheet');
     var focusedMapRow = previousSheet?.contains(document.activeElement) && document.activeElement.dataset.mapRow;
+    var focusedMarker = document.activeElement.closest('#chinaMapWrap .ch-city')?.dataset.city;
     var sheetWasFocused = document.activeElement === previousSheet?.querySelector('summary');
     var focusedHelp = viewEl.contains(document.activeElement) && document.activeElement.closest('details[data-help]');
     var focusedSavedCity = viewEl.contains(document.activeElement) &&
@@ -1519,7 +1520,7 @@
     /* 中国态势图 */
     var wrap = document.getElementById('chinaMapWrap');
     if (wrap && __require('china-geo') && __require('china-holo')) {
-      chinaMap = __require('china-holo').create(wrap, inspectMapCity);
+      chinaMap = __require('china-holo').create(wrap, selectMapCity);
       wrap.addEventListener('click', function (event) {
         if (!event.defaultPrevented && !event.target.closest('.ch-city')) location.hash = '#/map';
       });
@@ -1530,6 +1531,9 @@
       mountChinaMapSheet(wrap, wrap);
       if (focusedSavedCity) {
         viewEl.querySelector('[data-action="focus-saved-city"][data-city="' + CSS.escape(focusedSavedCity) + '"]')?.focus({ preventScroll: true });
+      }
+      if (focusedMarker) {
+        wrap.querySelector('.ch-city[data-city="' + CSS.escape(focusedMarker) + '"]')?.focus({ preventScroll: true });
       }
       if (focusedMapRow || sheetWasFocused) requestAnimationFrame(function () {
         if (!wrap.isConnected) return;
@@ -1715,7 +1719,7 @@
     document.title = t.nationalSituation;
     explainView();
     var map = document.getElementById('expandedMap');
-    chinaMap = __require('china-holo').create(map, inspectMapCity);
+    chinaMap = __require('china-holo').create(map, selectMapCity);
     updateChinaMapStatus();
     setChinaBase(chinaBase);
     hydrateNationalStatus();
@@ -1757,11 +1761,20 @@
       if (!row) return;
       var marker = markers.find(function (item) { return item.dataset.city === row.dataset.mapRow; });
       window.NDAlertTools.centerInScroll(marker?.querySelector('.ch-dot'), viewport);
-      inspectMapCity(row.dataset.mapRow);
+      selectMapCity(row.dataset.mapRow);
     });
     if (selectedMapCity) inspectMapCity(selectedMapCity);
   }
   var chinaSheetOpen = false;
+
+  function selectMapCity(adcode) {
+    var city = districts.getCityGeo(adcode);
+    if (!city) return;
+    inspectMapCity(adcode);
+    if (String(homeState.adcode) !== adcode || homeState.district) {
+      applyRegion({ province: city.province, city: city.name, adcode: adcode, district: '' });
+    }
+  }
 
   function inspectMapCity(adcode) {
     var city = districts.getCityGeo(adcode);
@@ -3071,7 +3084,7 @@
         var marker = viewEl.querySelector('.ch-city[data-city="' + CSS.escape(d.city) + '"] .ch-dot');
         var viewport = document.getElementById('expandedMapViewport');
         if (marker && viewport) window.NDAlertTools.centerInScroll(marker, viewport);
-        inspectMapCity(d.city);
+        selectMapCity(d.city);
         break;
       }
       case 'toggle-map-fit': {

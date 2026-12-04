@@ -347,6 +347,62 @@ def verify_selected_city_card(browser):
     print("PASS selected city highlights fresh severity and keeps historical data neutral")
 
 
+def verify_map_weather_selection(browser):
+    context, page, _, errors = open_home(
+        browser, lambda route: route.fulfill(json=snapshot(NOW_MS - 60000, [])), desktop=True
+    )
+    def modelled_weather(route):
+        latitude = float(re.search(r"latitude=([0-9.]+)", route.request.url)[1])
+        if latitude > 39:
+            temperature, code = 6, 73
+        elif latitude > 30:
+            temperature, code = 17, 63
+        else:
+            temperature, code = 27, 2
+        route.fulfill(json={"current": {"time": "2026-07-10T11:45:00+08:00",
+            "temperature_2m": temperature, "weather_code": code, "wind_speed_10m": 9, "is_day": 1}})
+
+    page.route("https://api.open-meteo.com/v1/forecast?*", modelled_weather)
+    page.goto(BASE + "/#/china")
+    card = page.locator(".weather-card")
+    expect(card.locator(".weather-temp")).to_contain_text("27")
+    page.evaluate("""() => {
+      const originalFetch = window.fetch.bind(window);
+      const gate = new Promise(resolve => { window.releaseBeijingWeather = resolve; });
+      window.fetch = async (url, ...options) => {
+        const response = await originalFetch(url, ...options);
+        if (String(url).startsWith('https://api.open-meteo.com/') &&
+            Number(new URL(url).searchParams.get('latitude')) > 39) await gate;
+        return response;
+      };
+    }""")
+    beijing = page.locator('#chinaMapWrap .ch-city[data-city="110100"]')
+    with page.expect_response(re.compile(r"open-meteo.*latitude=39")):
+        beijing.press("Enter")
+    expect(page.locator(".hero-city")).to_contain_text("北京市")
+    expect(beijing).to_be_focused()
+    expect(card).to_have_count(0)
+    shanghai = page.locator('#chinaMapWrap .ch-city[data-city="310100"]')
+    shanghai.locator(".ch-dot").click()
+    expect(page.locator(".hero-city")).to_contain_text("上海市")
+    expect(page.locator("#cityInspection")).to_contain_text("上海市")
+    expect(card.locator(".weather-temp")).to_contain_text("17")
+    expect(card.locator(".weather-art")).to_have_attribute("data-weather-scene", "rain")
+    page.evaluate("window.releaseBeijingWeather()")
+    expect(card.locator(".weather-temp")).to_contain_text("17")
+
+    page.goto(BASE + "/#/map")
+    page.locator('#expandedMap .ch-city[data-city="110100"]').press("Enter")
+    expect(page.locator("#cityInspection")).to_contain_text("北京市")
+    page.locator('.expanded-map-page a.back-link').click()
+    expect(page.locator(".hero-city")).to_contain_text("北京市")
+    expect(card.locator(".weather-temp")).to_contain_text("6")
+    expect(card.locator(".weather-art")).to_have_attribute("data-weather-scene", "snow")
+    assert not errors, errors
+    context.close()
+    print("PASS map city changes update the weather, handle late results, and carry back from the expanded map")
+
+
 def verify_weather_illustrations(browser):
     scenarios = [
         (0, "clear"), (2, "partly-cloudy"), (3, "cloudy"), (45, "mist"),
@@ -397,6 +453,7 @@ if __name__ == "__main__":
             main(browser)
             verify_real_time_data(browser)
             verify_selected_city_card(browser)
+            verify_map_weather_selection(browser)
             verify_weather_illustrations(browser)
         finally:
             browser.close()
