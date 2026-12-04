@@ -612,6 +612,32 @@
       77: '米雪', 80: '阵雨', 81: '阵雨', 82: '阵雨', 85: '阵雪', 86: '阵雪', 95: '雷暴', 96: '雷暴伴冰雹', 99: '雷暴伴冰雹' };
     return names[code] || '';
   }
+  function weatherIllustration(weather) {
+    var condition = String(weather.weather || '').trim();
+    var scene;
+    if (/雷|冰雹/.test(condition)) scene = 'storm';
+    else if (/雪/.test(condition)) scene = 'snow';
+    else if (/雨/.test(condition)) scene = 'rain';
+    else if (/雾|霾/.test(condition)) scene = 'mist';
+    else if (/晴间多云|局部多云|少云|大部晴朗/.test(condition)) scene = 'partly-cloudy';
+    else if (/云|^阴/.test(condition)) scene = 'cloudy';
+    else if (/^(晴|晴朗|碧空)$/.test(condition)) scene = 'clear';
+    else return '';
+
+    var markup = '<span class="weather-art-glow"></span>';
+    if (scene === 'clear' || scene === 'partly-cloudy') {
+      markup += '<span class="weather-art-sky-light"></span>';
+    }
+    if (scene !== 'clear') markup += '<span class="weather-art-cloud"></span>';
+    if (scene === 'mist') markup += '<span class="weather-art-mist"></span>';
+    if (scene === 'rain' || scene === 'snow' || scene === 'storm') {
+      markup += '<span class="weather-art-fall"><i></i><i></i><i></i><i></i></span>';
+    }
+    if (scene === 'storm') markup += '<span class="weather-art-bolt"></span>';
+    return '<div class="weather-art weather-art-' + scene + (weather.isDay === false ? ' weather-art-night' : '') +
+      '" aria-hidden="true" data-weather-scene="' + scene + '">' + markup + '</div>';
+  }
+
   var weatherRequestedFor = 0;
   function loadFallbackWeather(region, requestId) {
     var geo = region && region.adcode ? districts.getCityGeo(region.adcode) : null;
@@ -619,7 +645,7 @@
     if ((location.hash || '#/home').split('?')[0] !== '#/china') return;
     weatherRequestedFor = requestId;
     fetch('https://api.open-meteo.com/v1/forecast?latitude=' + geo.lat + '&longitude=' + geo.lng +
-      '&current=temperature_2m,weather_code,wind_speed_10m&timezone=Asia%2FShanghai', { cache: 'no-store' })
+      '&current=temperature_2m,weather_code,wind_speed_10m,is_day&timezone=Asia%2FShanghai', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         if (requestId !== homeRequest || !j || !j.current || homeState.rawWeather) { return; }
@@ -630,7 +656,7 @@
         var wind = Number.isFinite(c.wind_speed_10m) ? Math.round(c.wind_speed_10m) + ' km/h' : '';
         var description = fallbackWeatherText(c.weather_code);
         if (!temp && !wind && !description) return;
-        homeState.rawWeather = { temp: temp, weather: description, wind: wind, observedAt: weatherAt };
+        homeState.rawWeather = { temp: temp, weather: description, wind: wind, observedAt: weatherAt, isDay: c.is_day !== 0 };
         homeState.weatherSource = 'Open-Meteo';
         deriveHome(lang());
         var path = (location.hash || '#/home').split('?')[0];
@@ -1399,8 +1425,10 @@
     var tempNum = s.weather && s.weather.temp ? parseFloat(s.weather.temp) : '';
     var tempUnit = s.weather && s.weather.temp ? String(s.weather.temp).replace(/^-?[0-9.]*/, '') : '';
 
+    var weatherArt = s.rawWeather ? weatherIllustration(s.rawWeather) : '';
     var weatherCard = s.weather
-      ? '<div class="weather-card">' +
+      ? '<div class="weather-card' + (weatherArt ? ' weather-card-illustrated' : '') + '">' +
+          '<div class="weather-card-reading">' +
           '<div class="wc-label">' + esc(s.weatherSource === 'Open-Meteo' ? safetyText('modelWeather') : t.realtimeWeather) + '</div>' +
           '<div class="weather-main">' +
             '<div class="weather-temp"><span class="h2-ic wc-ic">' + SVG.iTemp + '</span>' + esc(Number.isFinite(tempNum) ? tempNum : '—') + '<small>' + esc(tempUnit) + '</small></div>' +
@@ -1412,7 +1440,7 @@
           (s.weather.observedAt ? '<div class="wc-source">' + esc(formatNow(s.weather.observedAt)) + '</div>' : '') +
           helpDisclosure('china-weather', t.realtimeWeather, [t.cityWeatherNote]) +
           '<div class="wc-source">' + esc(i18n.tpl('providedBy', { source: s.weatherSource || s.dataSource }, l)) + '</div>' +
-        '</div>'
+          '</div>' + weatherArt + '</div>'
       : '';
 
     var loadingClass = s.loading ? ' is-loading' : '';

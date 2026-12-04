@@ -240,10 +240,54 @@ def main(browser):
     context.close()
     print("PASS desktop navigation and English status")
 
+def verify_weather_illustrations(browser):
+    scenarios = [
+        (0, "clear"), (2, "partly-cloudy"), (3, "cloudy"), (45, "mist"),
+        (63, "rain"), (73, "snow"), (95, "storm"), (999, None),
+    ]
+    for code, scene in scenarios:
+        desktop = code == 2
+        context, page, _, errors = open_home(
+            browser, lambda route: route.fulfill(json=snapshot(NOW_MS - 60000, [])),
+            desktop=desktop,
+        )
+        weather = {"time": "2026-07-10T11:45:00+08:00", "temperature_2m": 27,
+                   "wind_speed_10m": 9, "weather_code": code, "is_day": 0 if code == 0 else 1}
+        page.route("https://api.open-meteo.com/v1/forecast?*", lambda route: route.fulfill(json={"current": weather}))
+        page.goto(BASE + "/#/china")
+        card = page.locator(".weather-card")
+        expect(card).to_contain_text("27")
+        art = card.locator(".weather-art")
+        if scene:
+            expect(art).to_have_attribute("data-weather-scene", scene)
+            expect(art).to_have_attribute("aria-hidden", "true")
+            assert art.bounding_box()["x"] > card.locator(".weather-card-reading").bounding_box()["x"]
+        else:
+            expect(art).to_have_count(0)
+        if code == 0:
+            expect(card.locator(".weather-art-night")).to_be_visible()
+        if code == 2:
+            cloud = art.locator(".weather-art-cloud")
+            expect(cloud).to_have_css("animation-name", "weather-drift")
+            page.emulate_media(reduced_motion="reduce")
+            expect(cloud).to_have_css("animation-name", "none")
+            expect(card.locator(".weather-text")).to_have_text("晴间多云")
+            # Keep the illustration tied to the raw condition after translation.
+            page.goto(BASE + "/#/home")
+            page.locator('.home-lang [data-code="en"]').click()
+            page.goto(BASE + "/#/china")
+            expect(card.locator(".weather-text")).to_have_text("Partly Cloudy")
+            expect(art).to_have_attribute("data-weather-scene", "partly-cloudy")
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+        assert not errors, errors
+        context.close()
+    print("PASS weather scenes match modelled conditions, fit mobile, and honor reduced motion")
+
 if __name__ == "__main__":
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=os.environ.get("CHROME_BIN", "/usr/bin/chromium"))
         try:
             main(browser)
+            verify_weather_illustrations(browser)
         finally:
             browser.close()

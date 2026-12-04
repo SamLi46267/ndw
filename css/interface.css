@@ -1834,3 +1834,122 @@ dialog.db-modal-card::backdrop { background: transparent; }
     from { transform: translateY(100%); }
   }
 }
+
+/* Decorative weather illustration. The condition remains readable as text. */
+.weather-card-illustrated {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(72px, 30%);
+  align-items: center;
+  gap: clamp(8px, 2vw, 24px);
+}
+.weather-card-illustrated .weather-main { flex-wrap: wrap; gap: 6px 14px; }
+.weather-card-reading { min-width: 0; }
+.weather-art {
+  --weather-cloud: #d5edee;
+  --weather-shadow: #87adb9;
+  position: relative;
+  width: min(100%, 176px);
+  aspect-ratio: 1;
+  justify-self: center;
+  isolation: isolate;
+  pointer-events: none;
+}
+.weather-art > span, .weather-art-fall i { position: absolute; display: block; }
+.weather-art-glow {
+  inset: 2%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #7fcccc38, #7fcccc0c 60%, transparent 73%);
+}
+.weather-art-sky-light {
+  z-index: 1;
+  top: 16%;
+  left: 18%;
+  width: 44%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 34%, #fff1b1, #ffd278 57%, #f4a54f);
+  box-shadow: 0 0 1.25em #f4bd5877;
+}
+.weather-art-clear .weather-art-sky-light { top: 28%; left: 28%; }
+.weather-art-night .weather-art-sky-light {
+  background: radial-gradient(circle at 32% 28%, #f4faff, #badbee 72%);
+  box-shadow: 0 0 1.25em #b9e5ff58;
+}
+.weather-art-cloud {
+  z-index: 3;
+  top: 46%;
+  left: 18%;
+  width: 68%;
+  height: 23%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--weather-cloud), var(--weather-shadow));
+  box-shadow: 0 .22em .7em #091a2855;
+}
+.weather-art-cloud::before, .weather-art-cloud::after {
+  content: '';
+  position: absolute;
+  bottom: 45%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(165deg, var(--weather-cloud) 45%, transparent 84%);
+}
+.weather-art-cloud::before { left: 13%; width: 36%; }
+.weather-art-cloud::after { right: 13%; width: 53%; }
+.weather-art-partly-cloudy .weather-art-cloud { top: 52%; left: 28%; width: 61%; }
+.weather-art-storm { --weather-cloud: #bfd0ec; --weather-shadow: #6f8baa; }
+.weather-art-fall { z-index: 2; inset: 64% 20% 0 24%; }
+.weather-art-fall i {
+  top: 6%;
+  width: 6%;
+  height: 38%;
+  border-radius: 999px;
+  background: #8bd9ef;
+  transform: rotate(17deg);
+}
+.weather-art-fall i:nth-child(1) { left: 13%; }
+.weather-art-fall i:nth-child(2) { left: 35%; top: 20%; animation-delay: -.65s; }
+.weather-art-fall i:nth-child(3) { left: 57%; animation-delay: -.3s; }
+.weather-art-fall i:nth-child(4) { left: 80%; top: 18%; animation-delay: -.95s; }
+.weather-art-snow .weather-art-fall i {
+  width: 9%;
+  height: auto;
+  aspect-ratio: 1;
+  background: #e3f6ff;
+  box-shadow: 0 0 .3em #9ae3ff;
+}
+.weather-art-mist .weather-art-mist {
+  z-index: 4;
+  top: 68%;
+  left: 17%;
+  width: 68%;
+  height: 16%;
+  background: repeating-linear-gradient(to bottom, #a8d4de 0 14%, transparent 14% 42%);
+  border-radius: 20%;
+}
+.weather-art-bolt {
+  z-index: 4;
+  left: 42%;
+  top: 58%;
+  width: 23%;
+  height: 32%;
+  background: #ffe190;
+  clip-path: polygon(46% 0, 83% 0, 58% 38%, 90% 38%, 17% 100%, 38% 55%, 11% 55%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduce-motion) .weather-art-sky-light { animation: weather-glow 6s ease-in-out infinite alternate; }
+  :root:not(.reduce-motion) :is(.weather-art-cloud, .weather-art-mist .weather-art-mist) {
+    animation: weather-drift 5s ease-in-out infinite alternate;
+  }
+  :root:not(.reduce-motion) .weather-art-fall i { animation-name: weather-fall; animation-duration: 1.3s; animation-timing-function: linear; animation-iteration-count: infinite; }
+  :root:not(.reduce-motion) .weather-art-snow .weather-art-fall i { animation-duration: 2.35s; }
+  @keyframes weather-glow { to { transform: scale(1.1); } }
+  @keyframes weather-drift { to { transform: translateX(8%); } }
+  @keyframes weather-fall {
+    from { transform: translate(45%, -22%) rotate(17deg); opacity: .9; }
+    to { transform: translate(-135%, 125%) rotate(17deg); opacity: .15; }
+  }
+}
+@media (max-width: 480px) {
+  .weather-card-illustrated { padding: 18px; }
+  .weather-card-illustrated .weather-temp { font-size: 2.5rem; }
+}

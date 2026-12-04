@@ -678,6 +678,7 @@ function weathercnFetchWeather(apiKey, host, locationKey) {
         : '';
     return {
       weather: item.WeatherText || '',
+      isDay: item.IsDayTime,
       temp: temp,
       wind: wind,
       aqi: ''
