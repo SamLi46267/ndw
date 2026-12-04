@@ -68,7 +68,9 @@ Copy the public `token` from the manual installation snippet into
 version in `index.html`. Leave the token empty to disable analytics.
 GitHub Pages hosting and DNS can stay in place.
 
-The beacon loads after visitors opt in through **Settings → Visitor analytics**.
+The beacon loads after visitors accept the first-visit analytics prompt or opt
+in through **Settings → Visitor analytics**. The browser remembers either
+choice, and visitors can change it in Settings.
 It measures page loads and browser performance. Internal hash-route tracking
 is disabled to avoid tracking navigation through location and search
 routes. See [Cloudflare's manual setup](https://developers.cloudflare.com/web-analytics/get-started/)

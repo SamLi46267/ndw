@@ -58,9 +58,32 @@ def run(browser):
     page.goto(BASE + "/#/guide")
     page.reload()
     expect(page.locator(".guide-content")).to_be_visible()
+    expect(page.locator("#analyticsPrompt")).not_to_be_visible()
     assert not requests and not errors
     context.close()
     print("PASS unconfigured homepage and service-worker-cached guide stay tracking-free")
+
+    for choice in ("accept", "decline"):
+        context, page, requests, errors = open_test(browser, configured=True)
+        banner = page.locator("#analyticsPrompt")
+        expect(page.locator(".main-local")).to_be_visible()
+        expect(banner).to_be_visible()
+        assert not requests
+        banner.locator(f'[data-value="{choice}"]').press("Enter")
+        expect(banner).not_to_be_visible()
+        if choice == "accept":
+            page.wait_for_function("window.mockBeacon?.token")
+        else:
+            assert not requests
+        page.reload()
+        expect(banner).not_to_be_visible()
+        if choice == "accept":
+            page.wait_for_function("window.mockBeacon?.token")
+        else:
+            assert not requests
+        assert not errors
+        context.close()
+    print("PASS first-visit choices are keyboard accessible and persist after reload")
 
     context, page, requests, errors = open_test(browser, configured=True)
     expect(page.locator(".main-local")).to_be_visible()

@@ -228,6 +228,23 @@
   /* ================================================================
    * 页脚
    * ================================================================ */
+  function renderAnalyticsPrompt() {
+    var prompt = document.getElementById('analyticsPrompt');
+    var analytics = window.NDAnalytics;
+    prompt.hidden = !analytics?.needsChoice();
+    if (prompt.hidden || prompt.dataset.language === lang()) return;
+
+    var labels = analytics.text(lang());
+    prompt.dataset.language = lang();
+    prompt.innerHTML = '<h2 id="analyticsPromptTitle">' + esc(labels.title) + '</h2>' +
+      '<p>' + esc(labels.disclosure) + '</p>' +
+      '<div class="analytics-choices">' +
+      '<button type="button" class="btn btn-outline" data-action="analytics-choice" data-value="accept">' +
+      esc(labels.accept) + '</button>' +
+      '<button type="button" class="btn btn-outline" data-action="analytics-choice" data-value="decline">' +
+      esc(labels.decline) + '</button></div>';
+  }
+
   function renderFooter(compactMonitor) {
     var l = lang();
     var t = T(l);
@@ -2912,6 +2929,7 @@
     }
     renderFooter(['/china', '/map', '/detail', '/global', '/disasters', '/bulletins', '/bulletins/all'].includes(path));
     updateConnectionNotice();
+    renderAnalyticsPrompt();
     if (changedPage && !preservePosition) animateRoute();
   }
 
@@ -3064,12 +3082,25 @@
         break;
       case 'toggle-notif': settingsUI.notifExpanded = !settingsUI.notifExpanded; renderSettings(); break;
       case 'toggle-notif-switch': toggleNotif(); break;
+      case 'analytics-choice': {
+        var analytics = window.NDAnalytics;
+        if (analytics.setConsent(d.value === 'accept')) {
+          renderAnalyticsPrompt();
+          var setting = viewEl.querySelector('[data-action="toggle-analytics"]');
+          if (setting) setting.checked = analytics.enabled();
+          viewEl.focus({ preventScroll: true });
+        } else {
+          wx.showToast({ title: analytics.text(lang()).failedToSave, icon: 'none' });
+        }
+        break;
+      }
       case 'toggle-analytics': {
         var analytics = window.NDAnalytics;
         if (!analytics.setConsent(el.checked)) {
           el.checked = analytics.enabled();
           wx.showToast({ title: analytics.text(lang()).failedToSave, icon: 'none' });
         }
+        renderAnalyticsPrompt();
         break;
       }
       case 'notif-interval':

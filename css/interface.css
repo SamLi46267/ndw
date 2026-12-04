@@ -1795,3 +1795,18 @@ dialog.db-modal-card::backdrop { background: transparent; }
 .search-overlay.is-compact { padding: 4px; }
 .search-overlay.is-compact .search-bar { padding: 4px; gap: 4px; }
 .search-overlay.is-compact .search-bar > svg { display: none; }
+
+.analytics-prompt {
+  max-width: 48rem;
+  margin: .75rem auto;
+  padding: .875rem 1rem;
+  width: calc(100% - 2rem);
+  background: var(--card, var(--bg));
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.analytics-prompt h2 { margin: 0; font-size: 1rem; }
+.analytics-prompt p { margin: .35rem 0 .75rem; color: var(--text-mid); }
+.analytics-choices { display: flex; flex-wrap: wrap; gap: .5rem; }
+.analytics-choices .btn { flex: 1 1 8rem; }

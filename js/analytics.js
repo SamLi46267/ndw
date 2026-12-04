@@ -6,11 +6,11 @@
   var configured = /^[a-f0-9]{32}$/i.test(siteId);
   var consentKey = 'ndw-cloudflare-analytics-consent:' + siteId.toLowerCase();
   var script = null;
-  var consent = configured && readConsent();
+  var consent = configured && readConsent() === '1';
 
   function readConsent() {
-    try { return root.localStorage.getItem(consentKey) === '1'; }
-    catch (_) { return false; }
+    try { return root.localStorage.getItem(consentKey); }
+    catch (_) { return undefined; }
   }
 
   function startAnalytics() {
@@ -48,7 +48,7 @@
     root.addEventListener('online', startAnalytics);
     startAnalytics();
     root.addEventListener('storage', function (event) {
-      if ((event.key === consentKey || event.key === null) && consent && !readConsent()) withdraw();
+      if ((event.key === consentKey || event.key === null) && consent && readConsent() !== '1') withdraw();
     });
   }
 
@@ -59,14 +59,24 @@
     fr: ['Statistiques de visite', 'Autoriser Cloudflare Web Analytics', 'Avec votre accord, Cloudflare mesure les chargements de page et les performances du navigateur. Vous pouvez désactiver cette option dans les paramètres.', 'À propos de Cloudflare Web Analytics', 'Impossible d’enregistrer votre préférence de statistiques.'],
     it: ['Statistiche sulle visite', 'Consenti Cloudflare Web Analytics', 'Con il tuo consenso, Cloudflare misura i caricamenti di pagina e le prestazioni del browser. Puoi disattivare l’opzione nelle Impostazioni.', 'Informazioni su Cloudflare Web Analytics', 'Impossibile salvare la preferenza sulle statistiche.']
   };
+  var choices = {
+    zh: ['接受', '拒绝'],
+    en: ['Accept', 'Decline'],
+    es: ['Aceptar', 'Rechazar'],
+    fr: ['Accepter', 'Refuser'],
+    it: ['Accetta', 'Rifiuta']
+  };
+
   function text(language) {
     var [title, toggle, disclosure, privacy, failedToSave] = copy[language] || copy.en;
-    return { title: title, toggle: toggle, disclosure: disclosure, privacy: privacy, failedToSave: failedToSave };
+    var [accept, decline] = choices[language] || choices.en;
+    return { title, toggle, disclosure, privacy, failedToSave, accept, decline };
   }
 
   root.NDAnalytics = {
     configured: configured,
     enabled: function () { return consent; },
+    needsChoice: function () { return configured && readConsent() === null; },
     setConsent: setConsent,
     text: text,
     privacyURL: 'https://developers.cloudflare.com/web-analytics/about/'

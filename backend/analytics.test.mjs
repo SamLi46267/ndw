@@ -19,7 +19,7 @@ function fixture({ id = fixtureId, consent = false, online = true, storageFails 
       head: { appendChild(script) { scripts.push(script); } }
     },
     localStorage: {
-      getItem: key => storage.get(key),
+      getItem: key => storage.get(key) ?? null,
       setItem(key, value) {
         if (storageFails) throw Error('Storage unavailable');
         storage.set(key, value);
