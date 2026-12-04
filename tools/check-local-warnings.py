@@ -60,6 +60,9 @@ def open_home(browser, respond, *, desktop=False, hold_snapshot=False):
             "origin": BASE, "permission": {"name": "geolocation"}, "setting": "denied"
         })
     page.goto(BASE + "/")
+    prompt = page.locator("#analyticsPrompt")
+    if prompt.is_visible():
+        prompt.locator('[data-value="decline"]').click()
     return context, page, page.locator(".main-local"), errors
 
 
@@ -85,6 +88,17 @@ def main(browser):
     )
     expect(panel.locator("h2")).to_have_text("广州市")
     expect(panel.locator(".local-status strong")).to_have_text("有生效预警")
+    source = page.locator("[data-main-source]")
+    expect(source).to_have_text("华风爱科天气API（中国气象局授权）")
+    for code, label in {
+        "en": "WeatherCN API (CMA-authorized)",
+        "es": "API WeatherCN (autorizada por la AMC)",
+        "fr": "API WeatherCN (autorisée par l’AMC)",
+        "it": "API WeatherCN (autorizzata dall’AMC)",
+        "zh": "华风爱科天气API（中国气象局授权）",
+    }.items():
+        page.locator(f'.home-lang [data-code="{code}"]').click()
+        assert source.text_content() == label
     expect(page.locator(".main-overview")).to_have_count(0)
     expect(page.locator(".saved-places[data-saved-panel]")).to_be_visible()
     assert panel.locator(".local-status").bounding_box()["y"] < 844

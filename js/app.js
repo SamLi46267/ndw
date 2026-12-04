@@ -1012,13 +1012,17 @@
     panel.querySelector('[data-more-local]').hidden = notices.length + state.past.length <= 2;
   }
 
+  function mainSourceLabel() {
+    return i18n.dataSourceName(homeState.rawSource, lang()) || web('mainEyebrow');
+  }
+
   function renderMainPage() {
     var l = lang();
     var s = homeState;
     var html = '<div class="main-landing">' +
       '<div class="main-landing-inner">' +
         '<section class="main-copy">' +
-          '<div class="eyebrow"><span class="pulse-dot"></span><span data-main-source>' + esc(s.dataSource || web('mainEyebrow')) + '</span></div>' +
+          '<div class="eyebrow"><span class="pulse-dot"></span><span data-main-source>' + esc(mainSourceLabel()) + '</span></div>' +
             '<div class="home-lang">' +
               i18n.LANGUAGES.map(function (lg) {
                 var shortName = lg.code === 'zh' ? '中文' : lg.code.toUpperCase();
@@ -1060,7 +1064,7 @@
     else if (path === '#/home') {
       var source = viewEl.querySelector('[data-main-source]');
       if (!source) { renderMainPage(); return; }
-      source.textContent = homeState.dataSource || web('mainEyebrow');
+      source.textContent = mainSourceLabel();
       hydrateMainLocal();
       renderMainGlobe();
     }
