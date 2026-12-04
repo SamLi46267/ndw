@@ -28,7 +28,7 @@
     } catch (error) { /* Use the default theme when storage is unavailable. */ }
   </script>
   <link rel="stylesheet" href="css/styles.css?v=20261119disclaimer">
-  <link rel="stylesheet" href="css/interface.css?v=analytics-prompt">
+  <link rel="stylesheet" href="css/interface.css?v=analytics-banner">
   <link rel="stylesheet" href="css/theme.css?v=homepage-without-overview">
 </head>
 <body>
@@ -37,7 +37,7 @@
   <div id="app">
     <header id="navbar"></header>
     <div id="connectionNotice" role="status" hidden></div>
-    <section id="analyticsPrompt" class="analytics-prompt" aria-labelledby="analyticsPromptTitle" hidden></section>
+    <dialog id="analyticsPrompt" class="analytics-prompt" aria-labelledby="analyticsPromptTitle" aria-describedby="analyticsPromptDescription"></dialog>
     <main id="view" tabindex="-1"></main>
     <footer id="siteFooter" class="site-footer"></footer>
 
@@ -89,8 +89,8 @@
   <script src="js/source-guide.js?v=cloudflare-analytics"></script>
   <script src="js/live-bulletins.js?v=settings-check-times"></script>
   <script src="js/saved-places.js?v=settings-check-times"></script>
-  <script src="js/analytics.js?v=analytics-prompt"></script>
-  <script src="js/app.js?v=analytics-prompt"></script>
+  <script src="js/analytics.js?v=analytics-banner"></script>
+  <script src="js/app.js?v=analytics-banner"></script>
   <script src="js/offline.js?v=20261114n"></script>
 </body>
 </html>

@@ -228,21 +228,29 @@
   /* ================================================================
    * 页脚
    * ================================================================ */
+  document.getElementById('analyticsPrompt').addEventListener('cancel', function (event) {
+    event.currentTarget.dataset.dismissed = 'true';
+  });
+
   function renderAnalyticsPrompt() {
     var prompt = document.getElementById('analyticsPrompt');
     var analytics = window.NDAnalytics;
-    prompt.hidden = !analytics?.needsChoice();
-    if (prompt.hidden || prompt.dataset.language === lang()) return;
+    if (!analytics?.needsChoice() || prompt.dataset.dismissed) {
+      if (prompt.open) prompt.close();
+      return;
+    }
+    if (prompt.open && prompt.dataset.language === lang()) return;
 
     var labels = analytics.text(lang());
     prompt.dataset.language = lang();
-    prompt.innerHTML = '<h2 id="analyticsPromptTitle">' + esc(labels.title) + '</h2>' +
-      '<p>' + esc(labels.disclosure) + '</p>' +
+    prompt.innerHTML = '<h2 id="analyticsPromptTitle" tabindex="-1" autofocus>' + esc(labels.title) + '</h2>' +
+      '<p id="analyticsPromptDescription">' + esc(labels.disclosure) + '</p>' +
       '<div class="analytics-choices">' +
       '<button type="button" class="btn btn-outline" data-action="analytics-choice" data-value="accept">' +
       esc(labels.accept) + '</button>' +
       '<button type="button" class="btn btn-outline" data-action="analytics-choice" data-value="decline">' +
-      esc(labels.decline) + '</button></div>';
+      esc(labels.decline) + '</button></div><div id="analyticsPromptFeedback" role="status"></div>';
+    if (!prompt.open) prompt.showModal();
   }
 
   function renderFooter(compactMonitor) {
@@ -3090,7 +3098,7 @@
           if (setting) setting.checked = analytics.enabled();
           viewEl.focus({ preventScroll: true });
         } else {
-          wx.showToast({ title: analytics.text(lang()).failedToSave, icon: 'none' });
+          document.getElementById('analyticsPromptFeedback').textContent = analytics.text(lang()).failedToSave;
         }
         break;
       }

@@ -1797,16 +1797,31 @@ dialog.db-modal-card::backdrop { background: transparent; }
 .search-overlay.is-compact .search-bar > svg { display: none; }
 
 .analytics-prompt {
-  max-width: 48rem;
-  margin: .75rem auto;
-  padding: .875rem 1rem;
-  width: calc(100% - 2rem);
-  background: var(--card, var(--bg));
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  position: fixed;
+  inset: auto 0 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  max-height: 100%;
+  padding: .875rem max(1rem, env(safe-area-inset-right), calc((100% - 48rem) / 2))
+    calc(.875rem + env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left), calc((100% - 48rem) / 2));
+  background: var(--card);
+  color: var(--text);
+  border: 0;
+  border-top: 1px solid var(--border-strong);
+  border-radius: 0;
 }
 
+.analytics-prompt::backdrop { background: rgb(0 0 0 / 60%); }
 .analytics-prompt h2 { margin: 0; font-size: 1rem; }
 .analytics-prompt p { margin: .35rem 0 .75rem; color: var(--text-mid); }
 .analytics-choices { display: flex; flex-wrap: wrap; gap: .5rem; }
 .analytics-choices .btn { flex: 1 1 8rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .analytics-prompt[open] { animation: analytics-slide-up 220ms ease-out; }
+  @keyframes analytics-slide-up {
+    from { transform: translateY(100%); }
+  }
+}

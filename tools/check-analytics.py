@@ -69,6 +69,9 @@ def run(browser):
         expect(page.locator(".main-local")).to_be_visible()
         expect(banner).to_be_visible()
         assert not requests
+        assert banner.evaluate("(el) => el.matches(':modal') && getComputedStyle(el).borderRadius === '0px'")
+        assert banner.evaluate("(el) => getComputedStyle(el, '::backdrop').backgroundColor") != "rgba(0, 0, 0, 0)"
+        assert "cloudflare" not in banner.inner_text().lower()
         banner.locator(f'[data-value="{choice}"]').press("Enter")
         expect(banner).not_to_be_visible()
         if choice == "accept":
@@ -88,6 +91,7 @@ def run(browser):
     context, page, requests, errors = open_test(browser, configured=True)
     expect(page.locator(".main-local")).to_be_visible()
     assert not requests
+    page.keyboard.press("Escape")
     page.goto(BASE + "/#/settings")
     toggle = page.locator('[data-action="toggle-analytics"]')
     expect(toggle).not_to_be_checked()
