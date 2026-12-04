@@ -126,6 +126,7 @@
     searchTitle: { zh: '搜索', en: 'Search', es: 'Buscar', fr: 'Rechercher', it: 'Cerca' },
     searchPlaceholder: { zh: '搜索功能、城市、关键词…', en: 'Search features, cities, keywords…', es: 'Buscar funciones, ciudades, palabras clave…', fr: 'Rechercher fonctions, villes, mots-clés…', it: 'Cerca funzioni, città, parole chiave…' },
     searchEmpty: { zh: '没有匹配结果', en: 'No matches', es: 'Sin resultados', fr: 'Aucun résultat', it: 'Nessun risultato' },
+    realTimeData: { zh: '实时数据', en: 'Real-time Data', es: 'Datos en tiempo real', fr: 'Données en temps réel', it: 'Dati in tempo reale' },
     globalTab: { zh: '全球灾害', en: 'Global Hazards', es: 'Amenazas globales', fr: 'Risques mondiaux', it: 'Rischi globali' },
     mainTab: { zh: '主页', en: 'Main', es: 'Inicio', fr: 'Accueil', it: 'Home' },
     chinaTab: { zh: '中国', en: 'China', es: 'China', fr: 'Chine', it: 'Cina' },

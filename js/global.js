@@ -219,13 +219,14 @@
     return 'var(--text-mid)';
   }
   function gdacsTypeLabel(type) {
-    if (type === 'WF') { return web('gdacsWildfire'); }
-    if (type === 'FL') { return web('gdacsFlood'); }
-    if (type === 'TC') { return web('gdacsCyclone'); }
-    if (type === 'VO') return window.NDLocale.phrase('火山','Volcano',lang());
-    if (type === 'TS') return window.NDLocale.phrase('海啸','Tsunami',lang());
-    if (type === 'DR') return web('gdacsDrought');
-    return type || label('unknown');
+    var core = window.NDCore;
+    if (type === 'WF') { return core.web('gdacsWildfire'); }
+    if (type === 'FL') { return core.web('gdacsFlood'); }
+    if (type === 'TC') { return core.web('gdacsCyclone'); }
+    if (type === 'VO') return window.NDLocale.phrase('火山','Volcano',core.lang());
+    if (type === 'TS') return window.NDLocale.phrase('海啸','Tsunami',core.lang());
+    if (type === 'DR') return core.web('gdacsDrought');
+    return type || core.web('unknown');
   }
   function gdacsAlertLabel(alert) {
     if (alert === 'red') { return web('gdacsRed'); }
@@ -1367,6 +1368,8 @@
 
   window.NDGlobal = {
     render: render,
+    typeLabel: gdacsTypeLabel,
+    typeColor: gdacsColor,
     loadLive: function () { return fetchJson('public-data/global-earthquakes.json').then(function (d) { cache.live = d; return d; }); },
     cached: function () { return cache.live; },
     history: function () { return cache.history; }

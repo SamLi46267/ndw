@@ -683,7 +683,7 @@
     return severityLevels.includes(level) ? t.severity[level] : t.mapSeverityUnknown;
   }
 
-  const api = { render, mount, unmount, loadCurrentBulletins, activeRows, areas, severityLabel, severityLabels };
+  const api = { render, mount, unmount, loadCurrentBulletins, activeRows, maxSnapshotAge, areas, severityLabel, severityLabels };
   if (typeof module === 'object' && module.exports) module.exports = { ...api, readFeed, loadBulletins, newestBulletins, stateSummaries, mapHtml, rowHtml, messages };
   else root.NDLiveBulletins = api;
 })(typeof window === 'object' ? window : globalThis);

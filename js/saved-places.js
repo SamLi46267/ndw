@@ -125,7 +125,7 @@
     function placeUrl(place) {
       if (place.id === 'nearby') return '#/global?mode=live';
       const resolved = resolve(place.id);
-      return resolved.type === 'china' ? '#/china?city=' + resolved.city.adcode + '&section=alerts' :
+      return resolved.type === 'china' ? '#/real-time-data?city=' + resolved.city.adcode + '&section=alerts' :
         '#/bulletins/all?state=' + resolved.code;
     }
 

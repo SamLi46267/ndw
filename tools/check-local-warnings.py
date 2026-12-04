@@ -122,7 +122,10 @@ def main(browser):
     page.goto(BASE + "/#/china")
     expect(page.locator(".hero .local-status strong")).to_have_text("有生效预警")
     expect(page.locator("#chinaMapWrap svg")).to_have_count(0)
+    expect(page.locator(".local-panel")).to_have_count(0)
+    page.goto(BASE + "/#/china?section=alerts")
     expect(page.locator(".local-panel .local-warning-card")).to_contain_text("合成测试行动")
+    expect(page).to_have_url(re.compile(r"#/real-time-data\?section=alerts$"))
     assert not errors, errors
     context.close()
     print("PASS active Guangzhou rain, denied geolocation, manual district, China view without map")
@@ -240,6 +243,75 @@ def main(browser):
     context.close()
     print("PASS desktop navigation and English status")
 
+def verify_real_time_data(browser):
+    context, page, _, errors = open_home(
+        browser, lambda route: route.fulfill(json=snapshot(NOW_MS - 60000, [SYNTHETIC_NOTICE]))
+    )
+    page.locator('.home-lang [data-code="en"]').click()
+    at = NOW.isoformat()
+    good_gdacs = []
+    for event_type in ("WF", "FL", "TC"):
+        good_gdacs.append({"type": "Feature", "properties": {
+            "eventid": "synthetic-" + event_type, "eventtype": event_type, "_active": True,
+            "iscurrent": True, "_currentFeed": True, "_verifiedAt": at, "datemodified": at,
+        }})
+    quake = {"id": "synthetic-quake", "magnitude": 5.4, "timestamp": NOW_MS - 120000,
+             "latitude": 1, "longitude": 1}
+    active_nws = {"id": "synthetic-alert", "status": "Actual", "messageType": "Alert", "severity": "Severe",
+                  "event": "Synthetic test", "areaDesc": "Synthetic test area",
+                  "sent": "2026-07-10T03:55:00Z", "effective": "2026-07-10T03:55:00Z",
+                  "expires": "2026-07-10T05:00:00Z"}
+    expired_nws = {**active_nws, "id": "synthetic-expired", "severity": "Extreme", "expires": "2026-07-10T03:59:00Z"}
+    responses = {
+        "gdacs-events.json": {"checkedAt": at, "features": good_gdacs},
+        "global-earthquakes.json": {"fetchedAt": at, "earthquakes": [quake]},
+        "nws-active-alerts.json": {"type": "FeatureCollection", "checkedAt": at, "features": [
+            {"properties": active_nws}, {"properties": expired_nws},
+        ]},
+    }
+    for name, payload in responses.items():
+        page.route("**/public-data/" + name, lambda route, _request, payload=payload: route.fulfill(json=payload))
+
+    page.goto(BASE + "/#/real-time-data")
+    expect(page.locator(".real-time-page > h1")).to_have_text("Real-time Data")
+    if page.locator("#analyticsPrompt").is_visible():
+        page.locator('#analyticsPrompt [data-value="decline"]').click()
+    expect(page.locator('#navbar .navbar .nav-link[href="#/real-time-data"]')).to_have_attribute("aria-current", "page")
+    expect(page.locator(".real-time-region > header > h2")).to_have_text(["Global Hazards", "China", "United States"])
+    global_panel = page.locator("[data-real-time-global]")
+    expect(global_panel.locator(".real-time-bars")).to_have_count(2)
+    gdacs_bars = global_panel.locator(".real-time-bars").first
+    counts = gdacs_bars.locator("strong")
+    expect(counts).to_have_text(["1", "1", "1", "0", "0", "0"])
+    colors = gdacs_bars.locator("li b").evaluate_all("(nodes) => nodes.slice(0, 3).map(el => getComputedStyle(el).backgroundColor)")
+    assert len(set(colors)) == 3
+    expect(global_panel.locator(".real-time-bars").nth(1).get_by_text("5 ≤ M < 6")).to_be_visible()
+    expect(page.locator(".real-time-china .local-warning-card")).to_have_count(1)
+    page.locator('.real-time-china [data-action="alert-filter"][data-value="blue"]').click()
+    expect(page.locator(".real-time-china .local-warning-card")).to_have_count(0)
+    expect(page.locator(".real-time-china .activity-panel")).to_be_visible()
+    expect(page.locator(".real-time-china .home-analytics > section")).to_have_count(3)
+    expect(page.locator("[data-real-time-us] .real-time-bars strong")).to_have_text(["0", "1", "0", "0", "0"])
+    expect(page.locator("[data-real-time-us] .real-time-chart-source")).to_contain_text("Published snapshot")
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    page.set_viewport_size({"width": 1440, "height": 900})
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    context.set_offline(True)
+    expect(global_panel.locator(".real-time-chart-source").first).to_contain_text("Last reported")
+    expect(page.locator("[data-real-time-us] .real-time-chart-source")).to_contain_text("Last reported")
+    expect(page.locator(".real-time-china .local-warning-card:not(.local-warning-history)")).to_have_count(0)
+    context.set_offline(False)
+    page.goto(BASE + "/#/china?city=440100&section=alerts&level=orange")
+    expect(page.locator("#localHeading")).to_be_focused()
+    expect(page.locator(".local-panel .local-warning-card")).to_have_count(1)
+    page.goto(BASE + "/#/china")
+    expect(page.locator(".local-panel")).to_have_count(0)
+    expect(page.locator('.china-map-panel a[href="#/real-time-data?section=alerts"]')).to_be_visible()
+    assert not errors, errors
+    context.close()
+    print("PASS regional order, color-coded feed counts, moved China cards, filters, and legacy links")
+
+
 def verify_selected_city_card(browser):
     for fresh in (True, False):
         elapsed = 60000 if fresh else 25 * 3600000
@@ -323,6 +395,7 @@ if __name__ == "__main__":
         browser = playwright.chromium.launch(executable_path=os.environ.get("CHROME_BIN", "/usr/bin/chromium"))
         try:
             main(browser)
+            verify_real_time_data(browser)
             verify_selected_city_card(browser)
             verify_weather_illustrations(browser)
         finally:

@@ -1,0 +1,161 @@
+/* Regional charts use the same feed checks as the maps and bulletin list. */
+(function (root) {
+  'use strict';
+
+  const { esc, lang, T, web, magnitudeColor } = root.NDCore;
+  const feeds = root.NDGlobalFeeds;
+  const bulletins = root.NDLiveBulletins;
+  const status = root.GdacsStatus;
+  const labels = {
+    china: ['中国', 'China', 'China', 'Chine', 'Cina'],
+    us: ['美国', 'United States', 'Estados Unidos', 'États-Unis', 'Stati Uniti'],
+    gdacs: ['GDACS 灾害报告', 'GDACS hazard reports', 'Informes de amenazas de GDACS', 'Signalements de risques GDACS', 'Segnalazioni di rischio GDACS'],
+    magnitude: ['地震震级分布', 'Earthquakes by magnitude', 'Sismos por magnitud', 'Séismes par magnitude', 'Terremoti per magnitudo'],
+    severity: ['按严重程度统计的天气预警', 'Weather alerts by severity', 'Alertas meteorológicas por gravedad', 'Alertes météo par gravité', 'Allerte meteo per gravità'],
+    live: ['实时来源', 'Live source', 'Fuente en directo', 'Source en direct', 'Fonte in tempo reale'],
+    published: ['已发布快照', 'Published snapshot', 'Instantánea publicada', 'Instantané publié', 'Dati pubblicati'],
+    previous: ['最近一次报告', 'Last reported', 'Último informe', 'Dernier signalement', 'Ultimo rapporto'],
+    empty: ['此数据源暂无记录', 'No records in this feed', 'Sin registros en esta fuente', 'Aucun relevé dans cette source', 'Nessun dato in questa fonte']
+  };
+  const text = key => labels[key][Math.max(0, ['zh', 'en', 'es', 'fr', 'it'].indexOf(lang()))];
+  let cleanup;
+
+  function bars(rows) {
+    const max = Math.max(1, ...rows.map(row => row.value));
+    return '<ul class="real-time-bars">' + rows.map(row =>
+      '<li style="--series-color:' + esc(row.color) + '"><span>' + esc(row.label) +
+      '</span><strong>' + esc(row.value) + '</strong><i aria-hidden="true"><b style="width:' +
+      (100 * row.value / max) + '%"></b></i></li>').join('') + '</ul>';
+  }
+
+  function card(title, source, state, rows) {
+    return '<section class="panel-card real-time-chart"><h3>' + esc(title) + '</h3>' +
+      '<p class="real-time-chart-source">' + esc(source + (rows ? ' · ' + state : '')) + '</p>' +
+      (rows?.some(row => row.value > 0) ? bars(rows) :
+        '<p class="state-box">' + esc(rows ? text('empty') : web('dataUnavailable')) + '</p>') + '</section>';
+  }
+
+  function mode(result, current) {
+    if (!result?.data) return web('dataUnavailable');
+    if (!current || root.navigator.onLine === false || !result.fetched) return text('previous');
+    return text(result.live ? 'live' : 'published');
+  }
+
+  function renderGlobal(panel, gdacs, quakes) {
+    const now = Date.now();
+    const entries = gdacs?.data?.features || [];
+    const latest = new Map();
+    entries.forEach(feature => {
+      const p = feature.properties;
+      if (!p?.eventid || !status.active(p, now)) return;
+      const id = p.eventtype + ':' + p.eventid;
+      if (!latest.has(id) || status.reportTime(latest.get(id)) < status.reportTime(p)) latest.set(id, p);
+    });
+    const current = Date.parse(gdacs?.data?.checkedAt) > now - 1800000;
+    const reports = Array.from(latest.values());
+    const useCurrent = current && reports.every(p => status.fresh(p, now));
+    const typeRows = gdacs?.data ? ['WF', 'FL', 'TC', 'DR', 'VO', 'TS'].map(type => ({
+      label: root.NDGlobal.typeLabel(type),
+      value: reports.filter(p => p.eventtype === type).length,
+      color: ({ DR: 'var(--gdacs-other, #c9a227)', VO: 'var(--red)', TS: 'var(--holo)' })[type] || root.NDGlobal.typeColor(type, true)
+    })) : null;
+    const quakeWindow = status.quakeWindow(quakes?.data, now);
+    const bands = [[-Infinity, 3, 'M < 3', 3], [3, 4, '3 ≤ M < 4', 3], [4, 5, '4 ≤ M < 5', 4],
+      [5, 6, '5 ≤ M < 6', 5], [6, 7, '6 ≤ M < 7', 6], [7, Infinity, 'M ≥ 7', 7]];
+    const quakeRows = quakeWindow ? bands.map(([low, high, label, colorBand]) => ({
+      label, color: magnitudeColor(colorBand, true),
+      value: quakeWindow.quakes.filter(q => q.magnitude >= low && q.magnitude < high).length
+    })) : null;
+    panel.innerHTML = card(text('gdacs'), 'GDACS', mode(gdacs, useCurrent), typeRows) +
+      card(text('magnitude'), (quakes?.data?.source || 'USGS') + ' · ' + web('last24h'), mode(quakes, quakeWindow?.fresh), quakeRows);
+  }
+
+  function renderUS(panel, feed) {
+    if ((feed?.published || feed?.retained) && Date.now() - feed.checkedAt >= bulletins.maxSnapshotAge) feed = null;
+    const levels = { extreme: 'var(--red)', severe: 'var(--orange)', moderate: 'var(--yellow)', minor: 'var(--blue)', '': 'var(--text-mid)' };
+    const rows = feed ? bulletins.activeRows(feed, Date.now()) : [];
+    const series = feed ? Object.entries(levels).map(([level, color]) => ({
+      color, label: bulletins.severityLabel(level, lang()), value: rows.filter(row => row.severity === level).length
+    })) : null;
+    const state = feed ? text(feed.retained || root.navigator.onLine === false ? 'previous' : feed.published ? 'published' : 'live') : web('dataUnavailable');
+    panel.innerHTML = card(text('severity'), 'NWS', state, series);
+  }
+
+  function region(key, title, href, linkText, body) {
+    return '<section class="real-time-region real-time-' + key + '" aria-labelledby="realTimeTitle-' + key + '">' +
+      '<header><h2 id="realTimeTitle-' + key + '">' + esc(title) + '</h2>' +
+      '<a class="btn btn-outline" href="' + href + '">' + esc(linkText) + ' →</a></header>' + body + '</section>';
+  }
+
+  function unmount() {
+    cleanup?.();
+    cleanup = null;
+  }
+
+  function mount(view) {
+    unmount();
+    const loading = '<p class="state-box" role="status">' + esc(T().loading) + '</p>';
+    view.innerHTML = '<div class="container real-time-page"><h1>' + esc(web('realTimeData')) + '</h1>' +
+      region('global', web('globalTab'), '#/global', web('mainGlobalCta'),
+        '<div class="real-time-card-grid" data-real-time-global>' + loading + '</div>') +
+      region('china', text('china'), '#/china', web('mainChinaCta'), '<div id="realTimeChinaContent"></div>') +
+      region('us', text('us'), '#/bulletins', web('bulletinsNav'), '<div data-real-time-us>' + loading + '</div>') + '</div>';
+    const globalPanel = view.querySelector('[data-real-time-global]');
+    const usPanel = view.querySelector('[data-real-time-us]');
+    const controller = new AbortController();
+    let globalResult;
+    let usResult;
+    let pending;
+    let expiryTimer;
+    function paintUS() {
+      clearTimeout(expiryTimer);
+      renderUS(usPanel, usResult);
+      if (!usResult) return;
+      const now = Date.now();
+      const boundaries = Array.from(usResult.reports.values(), row => [row.effective, row.expires]).flat();
+      boundaries.push(...usResult.replacements.map(row => row.at));
+      if (usResult.published || usResult.retained) boundaries.push(usResult.checkedAt + bulletins.maxSnapshotAge);
+      const next = Math.min(...boundaries.filter(time => time > now));
+      if (Number.isFinite(next)) expiryTimer = setTimeout(paintUS, next - now);
+    }
+    function refresh() {
+      if (pending || document.hidden || root.navigator.onLine === false) return;
+      pending = Promise.allSettled([
+        Promise.all([feeds.gdacs().catch(() => null), feeds.quakes().catch(() => null)]).then(result => {
+          if (controller.signal.aborted) return;
+          globalResult = result;
+          renderGlobal(globalPanel, ...result);
+        }),
+        bulletins.loadCurrentBulletins(controller.signal).then(result => {
+          if (controller.signal.aborted) return;
+          usResult = result;
+          paintUS();
+        }, () => {
+          if (controller.signal.aborted) return;
+          usResult = null;
+          paintUS();
+        })
+      ]).finally(() => { pending = null; });
+    }
+    function offline() {
+      renderGlobal(globalPanel, ...(globalResult || []));
+      paintUS();
+    }
+    const interval = setInterval(refresh, feeds.interval);
+    root.addEventListener('online', refresh);
+    root.addEventListener('offline', offline);
+    document.addEventListener('visibilitychange', refresh);
+    cleanup = () => {
+      controller.abort();
+      clearInterval(interval);
+      clearTimeout(expiryTimer);
+      root.removeEventListener('online', refresh);
+      root.removeEventListener('offline', offline);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+    if (root.navigator.onLine === false) offline();
+    else refresh();
+  }
+
+  root.NDRealTimeData = { mount, unmount, bars };
+})(window);

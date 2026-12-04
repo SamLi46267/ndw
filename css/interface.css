@@ -1971,3 +1971,56 @@ dialog.db-modal-card::backdrop { background: transparent; }
   .weather-card-illustrated { padding: 18px; }
   .weather-card-illustrated .weather-temp { font-size: 2.5rem; }
 }
+
+/* Real-time data groups and the units shown by each feed. */
+.real-time-page { padding-block: clamp(24px, 4vw, 54px); }
+.real-time-page > h1 { margin: 0 0 26px; font-size: clamp(2rem, 4vw, 3.1rem); }
+.real-time-region {
+  --region-accent: #c5afff;
+  margin-bottom: 22px;
+  padding: clamp(12px, 2.5vw, 26px);
+  border: 1px solid var(--border);
+  border-inline-start: 5px solid var(--region-accent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--region-accent) 8%, var(--bg-alt));
+}
+.real-time-china { --region-accent: #ffc580; --chart-line: var(--region-accent); }
+.real-time-us { --region-accent: #85d9f2; }
+[data-theme="light"] .real-time-global { --region-accent: #6241a3; }
+[data-theme="light"] .real-time-china { --region-accent: #995003; }
+[data-theme="light"] .real-time-us { --region-accent: #156886; }
+.real-time-region > header, .real-time-china-location {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+}
+.real-time-region > header h2 { color: var(--region-accent); font-size: clamp(1.35rem, 3vw, 2rem); }
+.real-time-china-location { justify-content: flex-start; }
+.real-time-china-location strong { flex: 1 1 12rem; font-size: 1.1rem; }
+.real-time-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.real-time-warnings { grid-template-areas: 'local activity'; }
+.real-time-warnings .section-head h3, .real-time-page .panel-card-title,
+.real-time-chart h3 { font-size: clamp(1rem, 1.5vw, 1.2rem); }
+.real-time-chart, .real-time-warnings > section { min-width: 0; }
+.real-time-china canvas { max-width: 100%; }
+.real-time-chart-source { color: var(--text-mid); font-size: .85rem; margin: 5px 0 14px; }
+.real-time-bars { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
+.real-time-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+.real-time-bars li > span { overflow-wrap: anywhere; }
+.real-time-bars li > strong { font-variant-numeric: tabular-nums; }
+.real-time-bars li > i { grid-column: 1 / -1; height: 6px; background: var(--border); border-radius: 3px; }
+.real-time-bars li b { display: block; height: 100%; background: var(--series-color); border-radius: inherit; }
+.china-map-panel { padding-block: 18px; }
+.china-map-panel > .btn { margin-top: 14px; }
+@media (max-width: 760px) {
+  .real-time-card-grid { grid-template-columns: minmax(0, 1fr); }
+  .real-time-warnings { grid-template-areas: 'local' 'activity'; }
+}
