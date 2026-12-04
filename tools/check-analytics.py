@@ -30,9 +30,10 @@ def open_test(browser, *, configured=False, consent=False, fail=False, service_w
             else:
                 route.fulfill(content_type="application/javascript", body=STUB)
         elif route.request.url.startswith(BASE + "/"):
-            if configured and url.path == "/js/config.js":
+            if url.path == "/js/config.js":
+                token = SITE_ID if configured else ""
                 route.fulfill(content_type="application/javascript",
-                              body=CONFIG + f"\nwindow.__modules.config.cloudflareWebAnalyticsToken = '{SITE_ID}';")
+                              body=CONFIG + f"\nwindow.__modules.config.cloudflareWebAnalyticsToken = '{token}';")
             elif url.path == "/public-data/warnings.json":
                 route.fulfill(json={"version": 1, "entries": {}})
             else:

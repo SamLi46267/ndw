@@ -16,7 +16,7 @@
 module.exports = {
   dataSource: 'weathercn',
   // Public Cloudflare Web Analytics token from the beacon snippet. Empty disables analytics.
-  cloudflareWebAnalyticsToken: '',
+  cloudflareWebAnalyticsToken: 'dfb28eb981ca4d05a7887b62e4fd43b9',
 
   // 华风爱科天气 API（中国气象局官方授权，推荐）
   // 注册：https://platform.weathercn.com
