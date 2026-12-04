@@ -1670,7 +1670,25 @@ dialog.db-modal-card::backdrop { background: transparent; }
 .map-alert-rows > button > small { color: var(--text-mid); }
 .map-alert-rows > button[aria-pressed="true"] { border-color: var(--text-mid); background: var(--holo-soft); }
 .map-alert-rows .status-dot { display: inline-block; margin-inline-end: 5px; }
-.city-inspection ul { margin-block: 6px; padding-inline-start: 18px; }
+/* Match the map legend while preserving the last-scan wording and status. */
+.city-inspection[data-alert-level="red"], .city-inspection-notices [data-alert-level="red"] { --inspection-accent: var(--red); }
+.city-inspection[data-alert-level="orange"], .city-inspection-notices [data-alert-level="orange"] { --inspection-accent: var(--orange); }
+.city-inspection[data-alert-level="yellow"], .city-inspection-notices [data-alert-level="yellow"] { --inspection-accent: var(--yellow); }
+.city-inspection[data-alert-level="blue"], .city-inspection-notices [data-alert-level="blue"] { --inspection-accent: var(--blue); }
+.city-inspection:not(:empty)[data-alert-level] {
+  border-inline-start: 4px solid var(--inspection-accent);
+  background-image: linear-gradient(115deg, color-mix(in srgb, var(--inspection-accent) 12%, transparent), transparent 70%);
+}
+.city-inspection-details { min-width: 0; overflow-wrap: anywhere; }
+.city-inspection-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.city-inspection-name { font-size: clamp(1.3rem, 2vw, 1.6rem); line-height: 1.15; color: var(--text); }
+.city-inspection-heading .freshness-tag { margin: 0; font-size: .86rem; }
+.city-inspection .city-inspection-count { display: inline-block; margin: 8px 8px 4px 0; font-size: 1.02rem; font-weight: 700; color: var(--text); }
+.city-inspection-level { display: inline-block; padding: 2px 8px; border: 1px solid currentColor; border-radius: 5px; color: var(--inspection-accent); font-size: .9rem; font-weight: 750; }
+.city-inspection-notices { margin: 4px 0 8px; padding-inline-start: 1.2em; }
+.city-inspection-notices li { --inspection-accent: var(--text); color: var(--inspection-accent); }
+.city-inspection-notices a { color: inherit; font-size: 1.08rem; font-weight: 750; }
+.city-inspection-link { display: inline-block; margin-top: 4px; font-size: .95rem; }
 .game-personal-best { display: flex; justify-content: space-between; gap: 8px; padding: 8px 4px; }
 .game-personal-best strong { color: var(--text); }
 

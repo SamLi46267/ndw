@@ -1752,22 +1752,29 @@
     var state = sessionStatus[adcode] || {};
     var freshness = reliability.freshness(state.checkedAt);
     if (freshness === 'available' && (state.unavailable || navigator.onLine === false)) freshness = 'unavailable';
-    var signature = [adcode, state.checkedAt, state.count, freshness, lang()].join('|');
+    var signature = [adcode, state.checkedAt, state.count, state.level, freshness, lang()].join('|');
     if (box.dataset.signature !== signature) {
       var known = freshness === 'available';
+      var level = known && state.count > 0 && reliability.alertLevels.includes(state.level) ? state.level : '';
+      if (level) box.dataset.alertLevel = level;
+      else delete box.dataset.alertLevel;
       var warning = known && api.getLastKnownCityWarnings({ city: city.name, province: city.province, adcode: adcode });
       var notices = warning ? localizeList(warning.alerts, lang()) : [];
       var cityLink = '#/china?city=' + encodeURIComponent(adcode) + '&section=alerts';
-      box.innerHTML = '<div><b>' + esc(i18n.placeName(city.name, lang())) + '</b><span class="freshness-tag freshness-' + freshness + '">' + esc(known ? safetyText('available') : localText('unknown')) + '</span>' +
-      (known && Number.isInteger(state.count) ? '<p>' + esc(safetyText('scanCount').replace('{n}', state.count)) + '</p>' : '') +
-      (!known ? '<p class="local-official">' + officialWarningsLink(adcode) + '</p>' : '') +
-      (notices.length ? '<ul>' + notices.slice(0, 3).map(function (alert) {
-        return '<li><a href="#/detail?id=' + encodeURIComponent(alert.id) +
-          '">' + esc(alert.title) + '</a></li>';
-      }).join('') + '</ul>' : '') +
-      '<a href="' + cityLink + '">' + esc(safetyText('localNotices')) + ' →</a></div>' +
-      '<div class="city-inspection-actions">' + savedPlaces.markButton('cn-' + adcode) +
-      window.NDRescue.button('China', city.name, lang()) + '</div>';
+      box.innerHTML = '<div class="city-inspection-details"><div class="city-inspection-heading">' +
+        '<strong class="city-inspection-name">' + esc(i18n.placeName(city.name, lang())) + '</strong>' +
+        '<span class="freshness-tag freshness-' + freshness + '">' + esc(known ? safetyText('available') : localText('unknown')) + '</span></div>' +
+        (known && Number.isInteger(state.count) ? '<p class="city-inspection-count">' + esc(safetyText('scanCount').replace('{n}', state.count)) + '</p>' : '') +
+        (level ? '<span class="city-inspection-level">' + esc(T()[level + 'Alert']) + '</span>' : '') +
+        (!known ? '<p class="local-official">' + officialWarningsLink(adcode) + '</p>' : '') +
+        (notices.length ? '<ul class="city-inspection-notices">' + notices.slice(0, 3).map(function (alert) {
+          var itemLevel = reliability.alertLevels.includes(alert.level) ? alert.level : '';
+          return '<li data-alert-level="' + itemLevel + '"><a href="#/detail?id=' + encodeURIComponent(alert.id) +
+            '">' + esc(alert.title) + '</a></li>';
+        }).join('') + '</ul>' : '') +
+        '<a class="city-inspection-link" href="' + cityLink + '">' + esc(safetyText('localNotices')) + ' →</a></div>' +
+        '<div class="city-inspection-actions">' + savedPlaces.markButton('cn-' + adcode) +
+        window.NDRescue.button('China', city.name, lang()) + '</div>';
       box.dataset.signature = signature;
     }
     viewEl.querySelectorAll('.ch-city').forEach(function (node) { node.classList.toggle('is-selected', node.getAttribute('data-city') === adcode); });

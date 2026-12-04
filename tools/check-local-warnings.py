@@ -240,6 +240,41 @@ def main(browser):
     context.close()
     print("PASS desktop navigation and English status")
 
+def verify_selected_city_card(browser):
+    for fresh in (True, False):
+        elapsed = 60000 if fresh else 25 * 3600000
+        context, page, _, errors = open_home(
+            browser, lambda route: route.fulfill(json=snapshot(NOW_MS - elapsed, [SYNTHETIC_NOTICE])),
+            desktop=True,
+        )
+        page.locator('.home-lang [data-code="en"]').click()
+        page.goto(BASE + "/#/china")
+        city = page.locator('.ch-city[data-city="440100"]')
+        expect(city).to_be_visible()
+        city.press("Enter")
+        box = page.locator("#cityInspection")
+        expect(box.locator(".city-inspection-name")).to_have_text("Guangzhou")
+        if fresh:
+            expect(box).to_have_attribute("data-alert-level", "orange")
+            expect(box.locator(".city-inspection-count")).to_have_text("Warnings at last scan: 1")
+            expect(box.locator(".city-inspection-level")).to_have_text("Orange Alert")
+            expect(box.locator(".city-inspection-notices li")).to_have_attribute("data-alert-level", "orange")
+            assert box.evaluate("""el => getComputedStyle(el).borderInlineStartColor ===
+                getComputedStyle(el.querySelector('.city-inspection-level')).color""")
+            assert box.locator(".city-inspection-name").evaluate("el => parseFloat(getComputedStyle(el).fontSize)") >= 20
+            page.set_viewport_size({"width": 390, "height": 844})
+            expect(box.locator(".city-inspection-level")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+        else:
+            assert box.get_attribute("data-alert-level") is None
+            expect(box.locator(".city-inspection-level")).to_have_count(0)
+            expect(box.locator(".city-inspection-count")).to_have_count(0)
+            expect(box.get_by_role("link", name=re.compile("CMA live warnings"))).to_have_attribute("href", CMA_URL)
+        assert not errors, errors
+        context.close()
+    print("PASS selected city highlights fresh severity and keeps historical data neutral")
+
+
 def verify_weather_illustrations(browser):
     scenarios = [
         (0, "clear"), (2, "partly-cloudy"), (3, "cloudy"), (45, "mist"),
@@ -288,6 +323,7 @@ if __name__ == "__main__":
         browser = playwright.chromium.launch(executable_path=os.environ.get("CHROME_BIN", "/usr/bin/chromium"))
         try:
             main(browser)
+            verify_selected_city_card(browser)
             verify_weather_illustrations(browser)
         finally:
             browser.close()
