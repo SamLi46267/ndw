@@ -309,11 +309,10 @@ def verify_real_time_data(browser):
     ) == "regional-map-drift"
     page.emulate_media(reduced_motion="reduce")
     assert page.locator(".real-time-global").evaluate("(el) => getComputedStyle(el, '::before').animationName") == "none"
-    expect(page.locator(".real-time-china .local-warning-card")).to_have_count(1)
-    page.locator('.real-time-china [data-action="alert-filter"][data-value="blue"]').click()
-    expect(page.locator(".real-time-china .local-warning-card")).to_have_count(0)
-    expect(page.locator(".real-time-china .activity-panel")).to_be_visible()
-    expect(page.locator(".real-time-china .home-analytics > section")).to_have_count(3)
+    expect(page.locator(".real-time-china .local-panel")).to_have_count(0)
+    expect(page.locator(".real-time-china .home-analytics > section")).to_have_count(2)
+    expect(page.locator(".real-time-global .real-time-trend canvas")).to_have_attribute("aria-label", "2026-07-10: 3")
+    expect(page.locator(".real-time-us .real-time-trend canvas")).to_have_attribute("aria-label", "2026-07-10: 1")
     us = page.locator('[data-chart-key="us-severity"]')
     expect(us.locator("select")).to_have_value("ring")
     expect(us.locator('[data-chart-format="ring"] .real-time-ring')).to_be_visible()

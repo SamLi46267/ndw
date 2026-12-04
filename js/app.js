@@ -61,9 +61,9 @@
     });
     var rules = {
       '#/real-time-data': [
-        ['.local-panel .section-head', 'alerts'], ['.activity-panel .section-head', 'timeline'],
+        ['.local-panel .section-head', 'alerts'],
         ['.home-analytics > :nth-child(1) .panel-card-title', 'distribution'],
-        ['.home-analytics > :nth-child(2) .panel-card-title', 'hazards'], ['.trend-panel .section-head', 'trend']
+        ['.trend-panel .section-head', 'trend']
       ],
       '#/china': [['.hero-location', 'location'], ['.home-freshness', 'refresh'], ['.stat-row', 'levels']],
       '#/map': [],
@@ -1564,52 +1564,35 @@
       '<strong>' + esc([i18n.placeName(s.city, l), s.district && i18n.districtName(s.district, l)].filter(Boolean).join(' · ')) + '</strong>' +
       '<button type="button" class="btn btn-outline" data-action="open-picker">' + esc(t.ctaChooseCity) + '</button>' +
       '<button type="button" class="btn btn-outline" data-action="open-district">' + esc(s.district ? i18n.districtName(s.district, l) : t.allDistricts) + '</button></div>' +
-      '<div class="real-time-card-grid real-time-warnings">' +
+      '<a class="back-link" href="#/real-time-data?section=alerts">' + esc(safetyText('localNotices')) + ' →</a>';
+    if (parseQuery(location.hash.split('?')[1]).section === 'alerts') {
+      html +=
       '<section class="overview-panel local-panel" aria-labelledby="localHeading">' +
       '<div class="section-head"><h3 id="localHeading"><span class="h2-ic">' + SVG.iBell + '</span>' + esc(safetyText('localNotices')) + '</h3>' +
       '<span class="head-hint">' + esc(local.certain ? i18n.tpl('total', { n: filteredAlerts.length }, l) : dataState) +
       '</span></div>';
-    html += alertFilterBar(availableAlerts, t);
-    if (!local.certain) html += '<p class="local-official">' + officialWarningsLink(s.adcode) + '</p>';
+      html += alertFilterBar(availableAlerts, t);
+      if (!local.certain) html += '<p class="local-official">' + officialWarningsLink(s.adcode) + '</p>';
 
-    if (!availableAlerts.length && s.loading) {
-      html += '<div class="state-box"><div class="spinner"></div>' + esc(t.loading) + '</div>';
-    } else if (!availableAlerts.length && !dataReady) {
-      html += '<div class="state-box">' + esc(dataState) +
-        '<button class="btn btn-green" data-action="refresh">' + esc(safetyText('refreshPublished')) + '</button>' +
-        '<a href="#/database?category=china">' + esc(web('database')) + '</a></div>' + refreshStatus() +
-        helpDisclosure('china-warning-status', safetyText('localNotices'), [web('snapshotHint')]);
-    } else if (!filteredAlerts.length && !filteredPast.length) {
-      html += '<div class="state-box">' + esc(availableAlerts.length ? web('noMatch') : dataState) + '</div>';
-    }
-    if (filteredAlerts.length || filteredPast.length) {
-      html += '<div class="alert-grid">' + filteredAlerts.map(function (a) {
-        return localWarningCard(a, false);
-      }).join('') + filteredPast.map(function (a) { return localWarningCard(a, true); }).join('') + '</div>';
-    }
-    html += '</section>';
+      if (!availableAlerts.length && s.loading) {
+        html += '<div class="state-box"><div class="spinner"></div>' + esc(t.loading) + '</div>';
+      } else if (!availableAlerts.length && !dataReady) {
+        html += '<div class="state-box">' + esc(dataState) +
+          '<button class="btn btn-green" data-action="refresh">' + esc(safetyText('refreshPublished')) + '</button>' +
+          '<a href="#/database?category=china">' + esc(web('database')) + '</a></div>' + refreshStatus() +
+          helpDisclosure('china-warning-status', safetyText('localNotices'), [web('snapshotHint')]);
+      } else if (!filteredAlerts.length && !filteredPast.length) {
+        html += '<div class="state-box">' + esc(availableAlerts.length ? web('noMatch') : dataState) + '</div>';
+      }
+      if (filteredAlerts.length || filteredPast.length) {
+        html += '<div class="alert-grid">' + filteredAlerts.map(function (a) {
+          return localWarningCard(a, false);
+        }).join('') + filteredPast.map(function (a) { return localWarningCard(a, true); }).join('') + '</div>';
+      }
+      html += '</section>';
 
-    /* ---- 预警动态时间线 ---- */
-    var tlAlerts = (dataReady ? filteredAlerts : []).slice().sort(function (a, b) {
-      return String(b.time) < String(a.time) ? 1 : String(b.time) > String(a.time) ? -1 : 0;
-    });
-    html += '<section class="overview-panel activity-panel">' +
-      '<div class="section-head"><h3><span class="h2-ic">' + SVG.iClock + '</span>' + esc(t.timeline) + '</h3></div>';
-    if (tlAlerts.length) {
-      html += '<ul class="timeline">' + tlAlerts.map(function (a) {
-        return '<li>' +
-          '<span class="tl-dot lv-' + a.level + '"></span>' +
-          '<span class="tl-time">' + esc(a.time) + '</span>' +
-          '<a class="tl-body" href="#/detail?id=' + encodeURIComponent(a.id) + '">' +
-            '<b>' + esc(i18n.disasterName(a.type, l)) + '</b> ' + esc(a.title) +
-          '</a></li>';
-      }).join('') + '</ul>';
-    } else {
-      html += '<div class="state-box">' + esc(dataReady ? t.noTimeline : dataState) + '</div>';
     }
-    html += '</section></div>';
 
-    /* ---- 类型分布 + TOP 风险 ---- */
     var typeCount = {}, typeOrder = [];
     var shownRaw = local.active;
     shownRaw.forEach(function (a) {
@@ -1624,26 +1607,9 @@
       };
     });
 
-    /* TOP 次生风险 */
-    var riskMap = {};
-    shownRaw.forEach(function (a) {
-      risk.getRisks(a).forEach(function (r) {
-        if (!riskMap[r.key] || r.prob > riskMap[r.key].prob) { riskMap[r.key] = { key: r.key, prob: r.prob, alertId: a.id }; }
-      });
-    });
-    var topRisks = Object.keys(riskMap).map(function (k) { return riskMap[k]; })
-      .sort(function (a, b) { return b.prob - a.prob; }).slice(0, 5);
-
-    html += '<div class="home-analytics">' +
+    html += '<div class="home-analytics real-time-card-grid">' +
       '<section class="panel-card"><h3 class="panel-card-title"><span class="h2-ic">' + SVG.iChart + '</span>' + esc(t.typeDist) + '</h3>' +
-        (local.certain && distributionData.length ? window.NDRealTimeData.chart('china-types', t.typeDist, distributionData) : '<div class="state-box">' + esc(dataState) + '</div>') + '</section>' +
-      '<section class="panel-card"><h3 class="panel-card-title"><span class="h2-ic">' + SVG.iWarn + '</span>' + esc(safetyText('hazards')) + '</h3>' +
-        (topRisks.length ? topRisks.map(function (r) {
-          var nm = i18n.riskItem(r.key, l);
-          return '<a class="potential-hazard detail-card-link" href="#/detail?id=' + encodeURIComponent(r.alertId) + '&section=hazards"><b>' + esc(nm.name) + '</b><p>' + esc(nm.note) + '</p></a>';
-        }).join('') : '<div class="state-box">' + esc(dataState) + '</div>') +
-      '</section>';
-
+        (local.certain && distributionData.length ? window.NDRealTimeData.chart('china-types', t.typeDist, distributionData) : '<div class="state-box">' + esc(dataState) + '</div>') + '</section>';
     /* ---- 趋势（全国城市汇总） ---- */
     var trendAll = wx.getStorageSync('daily_trend') || {};
     var trendAds = Object.keys(trendAll);

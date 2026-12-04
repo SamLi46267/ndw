@@ -1977,6 +1977,8 @@ dialog.db-modal-card::backdrop { background: transparent; }
 .real-time-chart h3 { font-size: clamp(1rem, 1.5vw, 1.2rem); }
 .real-time-chart, .real-time-warnings > section { min-width: 0; }
 .real-time-china canvas { max-width: 100%; }
+.real-time-trend { margin-top: 16px; }
+.real-time-trend canvas { max-width: 100%; }
 .real-time-chart-source { color: var(--text-mid); font-size: .85rem; margin: 5px 0 14px; }
 .real-time-bars { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
 .real-time-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
