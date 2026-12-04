@@ -17,6 +17,7 @@
     controls: ['地图操作', 'Control map', 'Controlar mapa', 'Contrôler la carte', 'Controlla la mappa'],
     release: ['退出地图操作', 'Release map', 'Soltar mapa', 'Libérer la carte', 'Rilascia la mappa'],
     activateHint: ['点击或轻触地图后可操作。点击地图外部或按 Esc 退出。', 'Click or tap the map to control it. Click outside it or press Escape to return to the page.', 'Pulsa el mapa para controlarlo. Pulsa fuera o presiona Escape para volver a la página.', 'Cliquez ou touchez la carte pour la contrôler. Cliquez en dehors ou appuyez sur Échap pour revenir à la page.', 'Tocca o fai clic sulla mappa per controllarla. Tocca fuori o premi Esc per tornare alla pagina.'],
+    tapReleaseHint: ['点击或轻触地图进入或退出操作。拖动或双指缩放时保持操作状态。', 'Click or tap the map to take or release control. Dragging and pinching keep control active.', 'Pulsa el mapa para tomar o soltar el control. Arrastrar o pellizcar mantiene el control activo.', 'Cliquez ou touchez la carte pour prendre ou libérer le contrôle. Le déplacement et le pincement maintiennent le contrôle actif.', 'Tocca la mappa per attivare o rilasciare il controllo. Trascinare o pizzicare mantiene il controllo attivo.'],
     inView: ['地图范围内的预警', 'Alerts in this map view', 'Alertas en esta vista', 'Alertes dans cette vue', 'Avvisi in questa vista'],
     emptyView: ['当前地图范围内无可列出的记录', 'No alert records to show in this view', 'No hay registros en esta vista', 'Aucun signalement à afficher dans cette vue', 'Nessuna segnalazione in questa vista']
   };
@@ -129,6 +130,13 @@
     activeMap = null;
   }
 
+  function activateMapControls(map) {
+    if (activeMap === map) return;
+    releaseMapControls();
+    activeMap = map;
+    setMapActive(map, true);
+  }
+
   function restoreMapControls(map) {
     if (activeMap && !activeMap.isConnected && activeMap.id === map.id) {
       activeMap = map;
@@ -146,22 +154,19 @@
       if (activeMap && mapForEvent(event) !== activeMap) releaseMapControls();
     }, true);
     document.addEventListener('click', event => {
+      if (event.target.closest('[data-map-custom-gestures]')) return;
       if (!event.target.closest('[data-map-surface], [data-map-toggle], [data-map-engage]')) return;
       const map = mapForEvent(event);
       if (!map) return;
       if (event.target.closest('[data-map-toggle]') && activeMap === map) releaseMapControls();
-      else if (activeMap !== map) {
-        releaseMapControls();
-        activeMap = map;
-        setMapActive(map, true);
-      }
+      else activateMapControls(map);
     }, true);
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape') releaseMapControls();
     });
   }
 
-  const api = { t, compare, feedback, inView, mapList, mountMapList, centerInScroll, mapControlButton, restoreMapControls, releaseMapControls };
+  const api = { t, compare, feedback, inView, mapList, mountMapList, centerInScroll, mapControlButton, activateMapControls, restoreMapControls, releaseMapControls };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NDAlertTools = api;
 })(typeof window === 'object' ? window : globalThis);

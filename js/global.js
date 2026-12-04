@@ -516,7 +516,7 @@
       parts.push('</g>');
     }
     parts.push('</g>');
-    return '<svg class="gmap" data-map-surface viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(web('globalTitle')) + '">' + parts.join('') + '</svg>';
+    return '<svg class="gmap" data-map-custom-gestures viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(web('globalTitle')) + '">' + parts.join('') + '</svg>';
   }
 
   function applyView() {
@@ -787,7 +787,11 @@
 
   function onPointerDown(e) {
     var map = e.target.closest('.gmap');
-    if (!map?.closest('[data-map-active]') || e.button !== 0) return;
+    if (!map || e.button !== 0) return;
+    if (!map.closest('[data-map-active]')) {
+      suppressClickUntil = 0;
+      return;
+    }
     if (gesture && (gesture.map !== map || gesture.type !== 'touch' || e.pointerType !== 'touch' ||
         gesture.pointers.size >= 2)) return;
     stopMapAnimation();
@@ -832,6 +836,7 @@
     gesture = null;
     paintAfterGesture = false;
     suppressClickUntil = Date.now() + 350;
+    if (target) window.NDAlertTools.releaseMapControls();
     var item = target && target.closest('[data-gdacs], [data-quake], [data-country]');
     if (item?.dataset.gdacs) selectGdacs(item.dataset.gdacs);
     else if (item?.dataset.quake) selectQuake(item.dataset.quake);
@@ -1055,7 +1060,7 @@
           '<button type="button" data-g="zoom" data-v="fullscreen" aria-label="' + esc(web('fullscreen')) + '" title="' + esc(web('fullscreen')) + '">⛶</button>' +
         '</div>' +
         '<div class="gmap-help">' + window.NDAlertTools.mapControlButton('globalMapControls', lang()) +
-          help('global-map-controls', label('controls'), [window.NDAlertTools.t('activateHint', lang()), web('zoomHint')]) + '</div>' +
+          help('global-map-controls', label('controls'), [window.NDAlertTools.t('tapReleaseHint', lang()), web('zoomHint')]) + '</div>' +
         ((state.gdacsType === 'all' || state.gdacsType === 'EQ') ? '<div class="glegend">' + ['M&lt;4', 'M4', 'M5', 'M6', 'M7+'].map(function (label, index) {
           return '<span style="color:' + window.NDCore.magnitudeColor(index + 3, true) + '">' + label + '</span>';
         }).join('') + '</div>' : '') +
@@ -1105,7 +1110,11 @@
   }
 
   function onClick(e) {
-    if (e.detail && Date.now() < suppressClickUntil && e.target.closest('.gmap')) return;
+    var map = e.target.closest('.gmap');
+    if (map && e.detail) {
+      if (Date.now() < suppressClickUntil) return;
+      window.NDAlertTools.activateMapControls(map.closest('[data-map-control]'));
+    }
     var g = e.target.closest('[data-g]');
     if (g) {
       var k = g.getAttribute('data-g'), v = g.getAttribute('data-v');
