@@ -15,9 +15,18 @@
     live: ['实时来源', 'Live source', 'Fuente en directo', 'Source en direct', 'Fonte in tempo reale'],
     published: ['已发布快照', 'Published snapshot', 'Instantánea publicada', 'Instantané publié', 'Dati pubblicati'],
     previous: ['最近一次报告', 'Last reported', 'Último informe', 'Dernier signalement', 'Ultimo rapporto'],
+    chartView: ['图表类型', 'Chart view', 'Tipo de gráfico', 'Type de graphique', 'Tipo di grafico'],
+    ring: ['环形图', 'Ring chart', 'Gráfico de anillo', 'Graphique en anneau', 'Grafico ad anello'],
+    pie: ['饼图', 'Pie chart', 'Gráfico circular', 'Graphique circulaire', 'Grafico a torta'],
+    bar: ['条形图', 'Bar chart', 'Gráfico de barras', 'Graphique à barres', 'Grafico a barre'],
+    table: ['表格', 'Table', 'Tabla', 'Tableau', 'Tabella'],
+    category: ['类别', 'Category', 'Categoría', 'Catégorie', 'Categoria'],
+    count: ['数量', 'Count', 'Cantidad', 'Nombre', 'Conteggio'],
     empty: ['此数据源暂无记录', 'No records in this feed', 'Sin registros en esta fuente', 'Aucun relevé dans cette source', 'Nessun dato in questa fonte']
   };
   const text = key => labels[key][Math.max(0, ['zh', 'en', 'es', 'fr', 'it'].indexOf(lang()))];
+  const chartViews = new Map();
+  const viewTypes = ['ring', 'bar', 'pie', 'table'];
   let cleanup;
 
   function bars(rows) {
@@ -28,10 +37,62 @@
       (100 * row.value / max) + '%"></b></i></li>').join('') + '</ul>';
   }
 
-  function card(title, source, state, rows) {
+  function radialChart(rows, hole) {
+    const total = rows.reduce((sum, row) => sum + row.value, 0);
+    let cursor = 0;
+    const stops = rows.filter(row => row.value > 0).map(row => {
+      const start = cursor;
+      cursor += row.value;
+      return row.color + ' ' + (100 * start / total) + '% ' + (100 * cursor / total) + '%';
+    });
+    return '<div class="real-time-ring-layout"><div class="real-time-ring" aria-hidden="true" style="--ring-segments:' +
+      esc(stops.join(',')) + '">' + (hole ? '<span>' + total.toLocaleString(lang()) + '</span>' : '') + '</div>' +
+      '<ul class="real-time-ring-key">' + rows.map(row =>
+        '<li><i aria-hidden="true" style="--series-color:' + esc(row.color) + '"></i><span>' + esc(row.label) +
+        '</span><strong>' + esc(row.value) + '</strong></li>').join('') + '</ul></div>';
+  }
+
+  function table(rows) {
+    return '<table class="real-time-chart-table"><thead><tr><th scope="col">' + esc(text('category')) +
+      '</th><th scope="col">' + esc(text('count')) + '</th></tr></thead><tbody>' + rows.map(row =>
+      '<tr><th scope="row">' + esc(row.label) + '</th><td>' + esc(row.value) + '</td></tr>').join('') +
+      '</tbody></table>';
+  }
+
+  function chart(key, title, rows) {
+    const view = chartViews.get(key) || 'ring';
+    return '<div class="real-time-chart-views" data-chart-key="' + key + '">' +
+      '<label class="real-time-chart-picker" for="chart-view-' + key + '">' + esc(text('chartView')) +
+      '<select id="chart-view-' + key + '" data-chart-view aria-label="' +
+      esc(text('chartView') + ' · ' + title) + '">' + viewTypes.map(type =>
+        '<option value="' + type + '"' + (type === view ? ' selected' : '') + '>' + esc(text(type)) + '</option>'
+      ).join('') + '</select></label>' +
+      [radialChart(rows, true), bars(rows), radialChart(rows, false), table(rows)].map((html, index) =>
+        '<div data-chart-format="' + viewTypes[index] + '"' + (viewTypes[index] === view ? '' : ' hidden') + '>' + html + '</div>'
+      ).join('') + '</div>';
+  }
+
+  function setChartView(event) {
+    const select = event.target.closest('select[data-chart-view]');
+    if (!select || !viewTypes.includes(select.value)) return;
+    const chart = select.closest('[data-chart-key]');
+    chartViews.set(chart.dataset.chartKey, select.value);
+    chart.querySelectorAll('[data-chart-format]').forEach(panel => {
+      panel.hidden = panel.dataset.chartFormat !== select.value;
+    });
+  }
+
+  function updateChartCards(panel, html) {
+    const focused = panel.contains(document.activeElement) && document.activeElement.matches('[data-chart-view]')
+      ? document.activeElement.id : '';
+    panel.innerHTML = html;
+    if (focused) panel.querySelector('#' + CSS.escape(focused))?.focus({ preventScroll: true });
+  }
+
+  function card(key, title, source, state, rows) {
     return '<section class="panel-card real-time-chart"><h3>' + esc(title) + '</h3>' +
       '<p class="real-time-chart-source">' + esc(source + (rows ? ' · ' + state : '')) + '</p>' +
-      (rows?.some(row => row.value > 0) ? bars(rows) :
+      (rows?.some(row => row.value > 0) ? chart(key, title, rows) :
         '<p class="state-box">' + esc(rows ? text('empty') : web('dataUnavailable')) + '</p>') + '</section>';
   }
 
@@ -66,8 +127,8 @@
       label, color: magnitudeColor(colorBand, true),
       value: quakeWindow.quakes.filter(q => q.magnitude >= low && q.magnitude < high).length
     })) : null;
-    panel.innerHTML = card(text('gdacs'), 'GDACS', mode(gdacs, useCurrent), typeRows) +
-      card(text('magnitude'), (quakes?.data?.source || 'USGS') + ' · ' + web('last24h'), mode(quakes, quakeWindow?.fresh), quakeRows);
+    updateChartCards(panel, card('gdacs', text('gdacs'), 'GDACS', mode(gdacs, useCurrent), typeRows) +
+      card('earthquakes', text('magnitude'), (quakes?.data?.source || 'USGS') + ' · ' + web('last24h'), mode(quakes, quakeWindow?.fresh), quakeRows));
   }
 
   function renderUS(panel, feed) {
@@ -78,7 +139,7 @@
       color, label: bulletins.severityLabel(level, lang()), value: rows.filter(row => row.severity === level).length
     })) : null;
     const state = feed ? text(feed.retained || root.navigator.onLine === false ? 'previous' : feed.published ? 'published' : 'live') : web('dataUnavailable');
-    panel.innerHTML = card(text('severity'), 'NWS', state, series);
+    updateChartCards(panel, card('us-severity', text('severity'), 'NWS', state, series));
   }
 
   function region(key, title, href, linkText, body) {
@@ -142,11 +203,13 @@
       paintUS();
     }
     const interval = setInterval(refresh, feeds.interval);
+    view.addEventListener('change', setChartView);
     root.addEventListener('online', refresh);
     root.addEventListener('offline', offline);
     document.addEventListener('visibilitychange', refresh);
     cleanup = () => {
       controller.abort();
+      view.removeEventListener('change', setChartView);
       clearInterval(interval);
       clearTimeout(expiryTimer);
       root.removeEventListener('online', refresh);
@@ -157,5 +220,5 @@
     else refresh();
   }
 
-  root.NDRealTimeData = { mount, unmount, bars };
+  root.NDRealTimeData = { mount, unmount, chart };
 })(window);

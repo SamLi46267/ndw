@@ -1637,7 +1637,7 @@
 
     html += '<div class="home-analytics">' +
       '<section class="panel-card"><h3 class="panel-card-title"><span class="h2-ic">' + SVG.iChart + '</span>' + esc(t.typeDist) + '</h3>' +
-        (local.certain && distributionData.length ? window.NDRealTimeData.bars(distributionData) : '<div class="state-box">' + esc(dataState) + '</div>') + '</section>' +
+        (local.certain && distributionData.length ? window.NDRealTimeData.chart('china-types', t.typeDist, distributionData) : '<div class="state-box">' + esc(dataState) + '</div>') + '</section>' +
       '<section class="panel-card"><h3 class="panel-card-title"><span class="h2-ic">' + SVG.iWarn + '</span>' + esc(safetyText('hazards')) + '</h3>' +
         (topRisks.length ? topRisks.map(function (r) {
           var nm = i18n.riskItem(r.key, l);

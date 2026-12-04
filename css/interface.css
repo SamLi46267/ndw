@@ -2036,3 +2036,92 @@ dialog.db-modal-card::backdrop { background: transparent; }
 }
 .bulletin-territory-tile:is(:hover, .is-selected) { border-color: var(--nws-selection); }
 .bulletin-territory-tile.is-saved { border-style: dashed; }
+
+/* Regional silhouettes are derived from the same map geometry used elsewhere on GeoWarning. */
+.real-time-region { position: relative; isolation: isolate; overflow: clip; }
+.real-time-global { --region-map: url('../assets/real-time-global.webp'); }
+.real-time-china { --region-map: url('../assets/real-time-china.webp'); }
+.real-time-us { --region-map: url('../assets/real-time-us.webp'); }
+.real-time-region::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: var(--region-accent);
+  opacity: .26;
+  -webkit-mask: var(--region-map) right 3% top 8% / min(86%, 750px) auto no-repeat;
+  mask: var(--region-map) right 3% top 8% / min(86%, 750px) auto no-repeat;
+}
+.real-time-region :is(.panel-card, .overview-panel) {
+  background: color-mix(in srgb, var(--card-solid) 78%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduce-motion) .real-time-region::before { animation: regional-map-drift 18s ease-in-out infinite alternate; }
+  @keyframes regional-map-drift {
+    to { transform: translate(-3%, 12px) scale(1.035); opacity: .34; }
+  }
+}
+@media (forced-colors: active) {
+  .real-time-region::before { display: none; }
+}
+.real-time-chart-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  color: var(--text-mid);
+  margin: 9px 0 16px;
+  font-size: .86rem;
+}
+.real-time-chart-picker select {
+  min-height: 44px;
+  padding: 6px 12px;
+  max-width: 100%;
+  color: var(--text);
+  background: var(--card-solid);
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  font: inherit;
+}
+.real-time-ring-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.real-time-ring {
+  width: min(10rem, 100%);
+  flex-shrink: 0;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--ring-segments));
+}
+.real-time-ring span {
+  width: 74%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--card-solid);
+  color: var(--text);
+  font-weight: 750;
+  font-size: clamp(1.25rem, 3vw, 1.9rem);
+  font-variant-numeric: tabular-nums;
+}
+.real-time-ring-key {
+  flex: 1 1 9rem;
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+.real-time-ring-key li { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; align-items: baseline; gap: 6px 8px; font-size: .92rem; }
+.real-time-ring-key i { width: 8px; height: 8px; border-radius: 50%; background: var(--series-color); }
+.real-time-ring-key strong, .real-time-chart-table td { font-variant-numeric: tabular-nums; }
+.real-time-chart-table { width: 100%; border-collapse: collapse; }
+.real-time-chart-table :is(th, td) { padding: 8px 4px; border-bottom: 1px solid var(--border); text-align: start; }
+.real-time-chart-table tbody th { font-weight: 500; }
+.real-time-chart-table :is(td, thead th:last-child) { text-align: end; }

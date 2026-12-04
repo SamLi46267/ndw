@@ -280,24 +280,54 @@ def verify_real_time_data(browser):
     expect(page.locator(".real-time-region > header > h2")).to_have_text(["Global Hazards", "China", "United States"])
     global_panel = page.locator("[data-real-time-global]")
     expect(global_panel.locator(".real-time-bars")).to_have_count(2)
-    gdacs_bars = global_panel.locator(".real-time-bars").first
-    counts = gdacs_bars.locator("strong")
-    expect(counts).to_have_text(["1", "1", "1", "0", "0", "0"])
-    colors = gdacs_bars.locator("li b").evaluate_all("(nodes) => nodes.slice(0, 3).map(el => getComputedStyle(el).backgroundColor)")
+    gdacs = global_panel.locator('[data-chart-key="gdacs"]')
+    gdacs_picker = gdacs.locator("select")
+    expect(gdacs_picker).to_have_value("ring")
+    expect(gdacs.locator('[data-chart-format="ring"] .real-time-ring')).to_be_visible()
+    expect(gdacs.locator('[data-chart-format="ring"] .real-time-ring-key strong')).to_have_text(["1", "1", "1", "0", "0", "0"])
+    expect(gdacs.locator(".real-time-bars")).not_to_be_visible()
+    gdacs_picker.select_option("bar")
+    expect(gdacs.locator(".real-time-bars")).to_be_visible()
+    colors = gdacs.locator(".real-time-bars li b").evaluate_all(
+        "(nodes) => nodes.slice(0, 3).map(el => getComputedStyle(el).backgroundColor)"
+    )
     assert len(set(colors)) == 3
-    expect(global_panel.locator(".real-time-bars").nth(1).get_by_text("5 ≤ M < 6")).to_be_visible()
+    gdacs_picker.select_option("pie")
+    expect(gdacs.locator('[data-chart-format="pie"] .real-time-ring')).to_be_visible()
+    expect(gdacs.locator('[data-chart-format="ring"]')).not_to_be_visible()
+    gdacs_picker.select_option("table")
+    expect(gdacs.locator("table")).to_be_visible()
+    expect(gdacs.locator("table tbody td")).to_have_text(["1", "1", "1", "0", "0", "0"])
+    expect(global_panel.locator('[data-chart-format="ring"]:visible').get_by_text("5 ≤ M < 6")).to_be_visible()
+    expect(page.locator('.real-time-china [data-chart-format="ring"] .real-time-ring')).to_be_visible()
+    map_masks = page.locator(".real-time-region").evaluate_all(
+        "(nodes) => nodes.map(el => getComputedStyle(el, '::before').maskImage)"
+    )
+    assert all(name in mask for name, mask in zip(("global", "china", "us"), map_masks))
+    assert page.locator(".real-time-global").evaluate(
+        "(el) => getComputedStyle(el, '::before').animationName"
+    ) == "regional-map-drift"
+    page.emulate_media(reduced_motion="reduce")
+    assert page.locator(".real-time-global").evaluate("(el) => getComputedStyle(el, '::before').animationName") == "none"
     expect(page.locator(".real-time-china .local-warning-card")).to_have_count(1)
     page.locator('.real-time-china [data-action="alert-filter"][data-value="blue"]').click()
     expect(page.locator(".real-time-china .local-warning-card")).to_have_count(0)
     expect(page.locator(".real-time-china .activity-panel")).to_be_visible()
     expect(page.locator(".real-time-china .home-analytics > section")).to_have_count(3)
-    expect(page.locator("[data-real-time-us] .real-time-bars strong")).to_have_text(["0", "1", "0", "0", "0"])
+    us = page.locator('[data-chart-key="us-severity"]')
+    expect(us.locator("select")).to_have_value("ring")
+    expect(us.locator('[data-chart-format="ring"] .real-time-ring')).to_be_visible()
+    expect(us.locator('[data-chart-format="ring"] .real-time-ring-key strong')).to_have_text(["0", "1", "0", "0", "0"])
+    us.locator("select").select_option("bar")
+    expect(us.locator(".real-time-bars")).to_be_visible()
     expect(page.locator("[data-real-time-us] .real-time-chart-source")).to_contain_text("Published snapshot")
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.set_viewport_size({"width": 1440, "height": 900})
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     context.set_offline(True)
     expect(global_panel.locator(".real-time-chart-source").first).to_contain_text("Last reported")
+    expect(gdacs_picker).to_have_value("table")
+    expect(us.locator("select")).to_have_value("bar")
     expect(page.locator("[data-real-time-us] .real-time-chart-source")).to_contain_text("Last reported")
     expect(page.locator(".real-time-china .local-warning-card:not(.local-warning-history)")).to_have_count(0)
     context.set_offline(False)
@@ -309,7 +339,7 @@ def verify_real_time_data(browser):
     expect(page.locator('.china-map-panel a[href="#/real-time-data?section=alerts"]')).to_be_visible()
     assert not errors, errors
     context.close()
-    print("PASS regional order, color-coded feed counts, moved China cards, filters, and legacy links")
+    print("PASS regional charts, graph choices, map animation, reduced motion, and legacy links")
 
 
 def verify_selected_city_card(browser):
