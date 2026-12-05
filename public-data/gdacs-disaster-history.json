@@ -1,11 +1,11 @@
 {
   "source": "GDACS",
-  "updatedAt": "2026-12-05T01:15:46.713Z",
+  "updatedAt": "2026-12-05T09:15:06.349Z",
   "range": [
     "2025-01-01",
     "2026-12-04"
   ],
-  "count": 5485,
+  "count": 5518,
   "features": [
     {
       "type": "Feature",
@@ -25810,7 +25810,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=FL&eventid=1104310"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -143567,45 +143567,19 @@
         "eventtype": "WF",
         "eventid": "1034173",
         "episodeid": "6",
-        "eventname": "",
-        "glide": "",
-        "name": "Forest fires in Brazil",
-        "description": "Forest fires in Brazil",
-        "htmldescription": "Green Forest fires in Brazil from: 19 Nov 2026 to: 02 Dec 2026.",
-        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "url": {
-          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034173"
-        },
-        "alertlevel": "Green",
-        "alertscore": 1,
-        "episodealertlevel": "Green",
-        "episodealertscore": 0.5,
-        "istemporary": "false",
-        "iscurrent": true,
+        "name": "Green forest fire notification in Brazil",
+        "description": "On 19/11/2026, a forest fire started in Brazil,  until 02/12/2026.",
         "country": "Brazil",
+        "alertlevel": "Green",
         "fromdate": "Thu, 19 Nov 2026 00:00:00 GMT",
         "todate": "Wed, 02 Dec 2026 00:00:00 GMT",
         "datemodified": "Tue, 01 Dec 2026 04:38:49 GMT",
-        "iso3": "BRA",
-        "source": "GWIS",
-        "sourceid": "",
-        "polygonlabel": "Centroid",
-        "Class": "Point_Centroid",
-        "affectedcountries": [
-          {
-            "iso2": "BR",
-            "iso3": "BRA",
-            "countryname": "Brazil"
-          }
-        ],
-        "severitydata": {
-          "severity": 5336,
-          "severitytext": "Green impact for forestfire in 5336 ha",
-          "severityunit": "ha"
+        "iscurrent": true,
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034173"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -143721,7 +143695,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -143831,7 +143805,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -143877,45 +143851,19 @@
         "eventtype": "WF",
         "eventid": "1034100",
         "episodeid": "11",
-        "eventname": "",
-        "glide": "",
-        "name": "Forest fires in Central African Republic",
-        "description": "Forest fires in Central African Republic",
-        "htmldescription": "Green Forest fires in Central African Republic from: 21 Nov 2026 to: 02 Dec 2026.",
-        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "url": {
-          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034100"
-        },
-        "alertlevel": "Green",
-        "alertscore": 1,
-        "episodealertlevel": "Green",
-        "episodealertscore": 0.5,
-        "istemporary": "false",
-        "iscurrent": true,
+        "name": "Green forest fire notification in Central African Republic",
+        "description": "On 21/11/2026, a forest fire started in Central African Republic,  until 02/12/2026.",
         "country": "Central African Republic",
+        "alertlevel": "Green",
         "fromdate": "Sat, 21 Nov 2026 00:00:00 GMT",
         "todate": "Wed, 02 Dec 2026 00:00:00 GMT",
         "datemodified": "Thu, 26 Nov 2026 20:04:48 GMT",
-        "iso3": "CAF",
-        "source": "GWIS",
-        "sourceid": "",
-        "polygonlabel": "Centroid",
-        "Class": "Point_Centroid",
-        "affectedcountries": [
-          {
-            "iso2": "CF",
-            "iso3": "CAF",
-            "countryname": "Central African Republic"
-          }
-        ],
-        "severitydata": {
-          "severity": 9352,
-          "severitytext": "Green impact for forestfire in 9352 ha",
-          "severityunit": "ha"
+        "iscurrent": true,
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034100"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -144510,45 +144458,19 @@
         "eventtype": "WF",
         "eventid": "1034145",
         "episodeid": "11",
-        "eventname": "",
-        "glide": "",
-        "name": "Forest fires in Australia",
-        "description": "Forest fires in Australia",
-        "htmldescription": "Green Forest fires in Australia from: 24 Nov 2026 to: 02 Dec 2026.",
-        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "url": {
-          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034145"
-        },
-        "alertlevel": "Green",
-        "alertscore": 1,
-        "episodealertlevel": "Green",
-        "episodealertscore": 0.5,
-        "istemporary": "false",
-        "iscurrent": true,
+        "name": "Green forest fire notification in Australia",
+        "description": "On 24/11/2026, a forest fire started in Australia,  until 02/12/2026.",
         "country": "Australia",
+        "alertlevel": "Green",
         "fromdate": "Tue, 24 Nov 2026 00:00:00 GMT",
         "todate": "Wed, 02 Dec 2026 00:00:00 GMT",
         "datemodified": "Sun, 29 Nov 2026 16:05:43 GMT",
-        "iso3": "AUS",
-        "source": "GWIS",
-        "sourceid": "",
-        "polygonlabel": "Centroid",
-        "Class": "Point_Centroid",
-        "affectedcountries": [
-          {
-            "iso2": "AU",
-            "iso3": "AUS",
-            "countryname": "Australia"
-          }
-        ],
-        "severitydata": {
-          "severity": 10247,
-          "severitytext": "Green impact for forestfire in 10247 ha",
-          "severityunit": "ha"
+        "iscurrent": true,
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034145"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -144734,7 +144656,7 @@
         "country": "South Sudan",
         "fromdate": "Wed, 25 Nov 2026 00:00:00 GMT",
         "todate": "Wed, 02 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sat, 05 Dec 2026 00:18:58 GMT",
+        "datemodified": "Sat, 05 Dec 2026 08:21:04 GMT",
         "iso3": "SSD",
         "source": "GWIS",
         "sourceid": "",
@@ -144753,7 +144675,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -145029,7 +144951,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -145203,7 +145125,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -145258,7 +145180,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -145349,7 +145271,7 @@
         "country": "Ghana",
         "fromdate": "Fri, 27 Nov 2026 00:00:00 GMT",
         "todate": "Thu, 03 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sat, 05 Dec 2026 00:14:06 GMT",
+        "datemodified": "Sat, 05 Dec 2026 08:17:53 GMT",
         "iso3": "GHA",
         "source": "GWIS",
         "sourceid": "",
@@ -145368,7 +145290,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -145475,45 +145397,19 @@
         "eventtype": "WF",
         "eventid": "1034150",
         "episodeid": "5",
-        "eventname": "",
-        "glide": "",
-        "name": "Forest fires in Central African Republic",
-        "description": "Forest fires in Central African Republic",
-        "htmldescription": "Green Forest fires in Central African Republic from: 27 Nov 2026 to: 02 Dec 2026.",
-        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "url": {
-          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034150"
-        },
-        "alertlevel": "Green",
-        "alertscore": 1,
-        "episodealertlevel": "Green",
-        "episodealertscore": 0.5,
-        "istemporary": "false",
-        "iscurrent": true,
+        "name": "Green forest fire notification in Central African Republic",
+        "description": "On 27/11/2026, a forest fire started in Central African Republic,  until 02/12/2026.",
         "country": "Central African Republic",
+        "alertlevel": "Green",
         "fromdate": "Fri, 27 Nov 2026 00:00:00 GMT",
         "todate": "Wed, 02 Dec 2026 00:00:00 GMT",
         "datemodified": "Mon, 30 Nov 2026 08:02:07 GMT",
-        "iso3": "CAF",
-        "source": "GWIS",
-        "sourceid": "",
-        "polygonlabel": "Centroid",
-        "Class": "Point_Centroid",
-        "affectedcountries": [
-          {
-            "iso2": "CF",
-            "iso3": "CAF",
-            "countryname": "Central African Republic"
-          }
-        ],
-        "severitydata": {
-          "severity": 6106,
-          "severitytext": "Green impact for forestfire in 6106 ha",
-          "severityunit": "ha"
+        "iscurrent": true,
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034150"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -145549,7 +145445,7 @@
         "country": "Australia",
         "fromdate": "Fri, 27 Nov 2026 00:00:00 GMT",
         "todate": "Wed, 02 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sat, 05 Dec 2026 00:14:29 GMT",
+        "datemodified": "Sat, 05 Dec 2026 08:18:20 GMT",
         "iso3": "AUS",
         "source": "GWIS",
         "sourceid": "",
@@ -145568,7 +145464,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -145856,7 +145752,7 @@
         "country": "Ghana",
         "fromdate": "Sat, 28 Nov 2026 00:00:00 GMT",
         "todate": "Thu, 03 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sat, 05 Dec 2026 00:13:21 GMT",
+        "datemodified": "Sat, 05 Dec 2026 08:13:24 GMT",
         "iso3": "GHA",
         "source": "GWIS",
         "sourceid": "",
@@ -145875,7 +145771,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -145959,7 +145855,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -146226,7 +146122,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -146402,7 +146298,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -146499,7 +146395,7 @@
         "country": "Australia",
         "fromdate": "Sun, 29 Nov 2026 00:00:00 GMT",
         "todate": "Thu, 03 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sat, 05 Dec 2026 00:10:51 GMT",
+        "datemodified": "Sat, 05 Dec 2026 08:11:52 GMT",
         "iso3": "AUS",
         "source": "GWIS",
         "sourceid": "",
@@ -146518,7 +146414,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -146712,45 +146608,19 @@
         "eventtype": "WF",
         "eventid": "1034168",
         "episodeid": "9",
-        "eventname": "",
-        "glide": "",
-        "name": "Forest fires in Australia",
-        "description": "Forest fires in Australia",
-        "htmldescription": "Green Forest fires in Australia from: 29 Nov 2026 to: 02 Dec 2026.",
-        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "url": {
-          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034168"
-        },
-        "alertlevel": "Green",
-        "alertscore": 1,
-        "episodealertlevel": "Green",
-        "episodealertscore": 0.5,
-        "istemporary": "false",
-        "iscurrent": true,
+        "name": "Green forest fire notification in Australia",
+        "description": "On 29/11/2026, a forest fire started in Australia,  until 02/12/2026.",
         "country": "Australia",
+        "alertlevel": "Green",
         "fromdate": "Sun, 29 Nov 2026 00:00:00 GMT",
         "todate": "Wed, 02 Dec 2026 00:00:00 GMT",
         "datemodified": "Mon, 30 Nov 2026 20:01:46 GMT",
-        "iso3": "AUS",
-        "source": "GWIS",
-        "sourceid": "",
-        "polygonlabel": "Centroid",
-        "Class": "Point_Centroid",
-        "affectedcountries": [
-          {
-            "iso2": "AU",
-            "iso3": "AUS",
-            "countryname": "Australia"
-          }
-        ],
-        "severitydata": {
-          "severity": 10171,
-          "severitytext": "Green impact for forestfire in 10171 ha",
-          "severityunit": "ha"
+        "iscurrent": true,
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034168"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -146822,45 +146692,19 @@
         "eventtype": "WF",
         "eventid": "1034171",
         "episodeid": "5",
-        "eventname": "",
-        "glide": "",
-        "name": "Forest fires in Australia",
-        "description": "Forest fires in Australia",
-        "htmldescription": "Green Forest fires in Australia from: 29 Nov 2026 to: 02 Dec 2026.",
-        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "url": {
-          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034171"
-        },
-        "alertlevel": "Green",
-        "alertscore": 1,
-        "episodealertlevel": "Green",
-        "episodealertscore": 0.5,
-        "istemporary": "false",
-        "iscurrent": true,
+        "name": "Green forest fire notification in Australia",
+        "description": "On 29/11/2026, a forest fire started in Australia,  until 02/12/2026.",
         "country": "Australia",
+        "alertlevel": "Green",
         "fromdate": "Sun, 29 Nov 2026 00:00:00 GMT",
         "todate": "Wed, 02 Dec 2026 00:00:00 GMT",
         "datemodified": "Tue, 01 Dec 2026 08:02:43 GMT",
-        "iso3": "AUS",
-        "source": "GWIS",
-        "sourceid": "",
-        "polygonlabel": "Centroid",
-        "Class": "Point_Centroid",
-        "affectedcountries": [
-          {
-            "iso2": "AU",
-            "iso3": "AUS",
-            "countryname": "Australia"
-          }
-        ],
-        "severitydata": {
-          "severity": 7723,
-          "severitytext": "Green impact for forestfire in 7723 ha",
-          "severityunit": "ha"
+        "iscurrent": true,
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034171"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -147086,7 +146930,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -147141,7 +146985,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -147370,7 +147214,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -147425,7 +147269,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -147555,45 +147399,19 @@
         "eventtype": "WF",
         "eventid": "1034167",
         "episodeid": "8",
-        "eventname": "",
-        "glide": "",
-        "name": "Forest fires in Australia",
-        "description": "Forest fires in Australia",
-        "htmldescription": "Green Forest fires in Australia from: 30 Nov 2026 to: 02 Dec 2026.",
-        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "url": {
-          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034167"
-        },
-        "alertlevel": "Green",
-        "alertscore": 1,
-        "episodealertlevel": "Green",
-        "episodealertscore": 0.5,
-        "istemporary": "false",
-        "iscurrent": true,
+        "name": "Green forest fire notification in Australia",
+        "description": "On 30/11/2026, a forest fire started in Australia,  until 02/12/2026.",
         "country": "Australia",
+        "alertlevel": "Green",
         "fromdate": "Mon, 30 Nov 2026 00:00:00 GMT",
         "todate": "Wed, 02 Dec 2026 00:00:00 GMT",
         "datemodified": "Mon, 30 Nov 2026 20:00:28 GMT",
-        "iso3": "AUS",
-        "source": "GWIS",
-        "sourceid": "",
-        "polygonlabel": "Centroid",
-        "Class": "Point_Centroid",
-        "affectedcountries": [
-          {
-            "iso2": "AU",
-            "iso3": "AUS",
-            "countryname": "Australia"
-          }
-        ],
-        "severitydata": {
-          "severity": 11234,
-          "severitytext": "Green impact for forestfire in 11234 ha",
-          "severityunit": "ha"
+        "iscurrent": true,
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034167"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -147715,7 +147533,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -148529,7 +148347,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -148852,7 +148670,7 @@
         "glide": "",
         "name": "Drought in United States",
         "description": "Drought in United States",
-        "htmldescription": "Green Drought in United States from: 21 Aug 2025  to: 02 Dec 2026 .",
+        "htmldescription": "Green Drought in United States from: 21 Aug 2025  to: 03 Dec 2026 .",
         "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/DR.png",
         "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/DR.png",
         "url": {
@@ -148868,8 +148686,8 @@
         "iscurrent": "false",
         "country": "United States",
         "fromdate": "2025-08-21T00:00:00",
-        "todate": "2026-12-02T00:00:00",
-        "datemodified": "2026-12-04T05:57:27",
+        "todate": "2026-12-03T00:00:00",
+        "datemodified": "2026-12-05T05:57:23",
         "iso3": "USA",
         "source": "GDO",
         "sourceid": "",
@@ -148913,7 +148731,7 @@
         "glide": "DR-2025-000238-MDG",
         "name": "Drought in Madagascar",
         "description": "Drought in Madagascar",
-        "htmldescription": "Green Drought in Madagascar from: 21 Nov 2025  to: 02 Dec 2026 .",
+        "htmldescription": "Green Drought in Madagascar from: 21 Nov 2025  to: 03 Dec 2026 .",
         "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/DR.png",
         "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/DR.png",
         "url": {
@@ -148929,8 +148747,8 @@
         "iscurrent": "false",
         "country": "Madagascar",
         "fromdate": "2025-11-21T00:00:00",
-        "todate": "2026-12-02T00:00:00",
-        "datemodified": "2026-12-04T05:57:24",
+        "todate": "2026-12-03T00:00:00",
+        "datemodified": "2026-12-05T05:57:20",
         "iso3": "MDG",
         "source": "GDO",
         "sourceid": "",
@@ -148974,7 +148792,7 @@
         "glide": "",
         "name": "Drought in Brunei, Indonesia, Cambodia, Laos, Malaysia, Papua New Guinea, Philippines, Singapore, Vietnam",
         "description": "Drought in Brunei, Indonesia, Cambodia, Laos, Malaysia, Papua New Guinea, Philippines, Singapore, Vietnam",
-        "htmldescription": "Green Drought in Brunei, Indonesia, Cambodia, Laos, Malaysia, Papua New Guinea, Philippines, Singapore, Vietnam from: 21 Mar 2026  to: 02 Dec 2026 .",
+        "htmldescription": "Green Drought in Brunei, Indonesia, Cambodia, Laos, Malaysia, Papua New Guinea, Philippines, Singapore, Vietnam from: 21 Mar 2026  to: 03 Dec 2026 .",
         "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/DR.png",
         "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/DR.png",
         "url": {
@@ -148990,8 +148808,8 @@
         "iscurrent": "false",
         "country": "Brunei, Indonesia, Cambodia, Laos, Malaysia, Papua New Guinea, Philippines, Singapore, Vietnam",
         "fromdate": "2026-03-21T00:00:00",
-        "todate": "2026-12-02T00:00:00",
-        "datemodified": "2026-12-04T05:57:20",
+        "todate": "2026-12-03T00:00:00",
+        "datemodified": "2026-12-05T05:57:15",
         "iso3": "BRN",
         "source": "GDO",
         "sourceid": "",
@@ -149075,7 +148893,7 @@
         "glide": "",
         "name": "Drought in Brazil",
         "description": "Drought in Brazil",
-        "htmldescription": "Green Drought in Brazil from: 21 Sep 2022  to: 02 Dec 2026 .",
+        "htmldescription": "Green Drought in Brazil from: 21 Sep 2022  to: 03 Dec 2026 .",
         "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/DR.png",
         "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/DR.png",
         "url": {
@@ -149091,8 +148909,8 @@
         "iscurrent": "false",
         "country": "Brazil",
         "fromdate": "2022-09-21T00:00:00",
-        "todate": "2026-12-02T00:00:00",
-        "datemodified": "2026-12-04T05:57:17",
+        "todate": "2026-12-03T00:00:00",
+        "datemodified": "2026-12-05T05:57:13",
         "iso3": "BRA",
         "source": "GDO",
         "sourceid": "",
@@ -149136,7 +148954,7 @@
         "glide": "DR-2025-000172-SOM",
         "name": "Drought in Aruba, , Brazil, Colombia, Costa Rica, , French Guiana, Guyana, Panama, Suriname, Venezuela",
         "description": "Drought in Aruba, , Brazil, Colombia, Costa Rica, , French Guiana, Guyana, Panama, Suriname, Venezuela",
-        "htmldescription": "Orange Drought in Aruba, , Brazil, Colombia, Costa Rica, , French Guiana, Guyana, Panama, Suriname, Venezuela from: 21 Sep 2022  to: 02 Dec 2026 .",
+        "htmldescription": "Orange Drought in Aruba, , Brazil, Colombia, Costa Rica, , French Guiana, Guyana, Panama, Suriname, Venezuela from: 21 Sep 2022  to: 03 Dec 2026 .",
         "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Orange/DR.png",
         "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Orange/DR.png",
         "url": {
@@ -149152,8 +148970,8 @@
         "iscurrent": "false",
         "country": "Aruba, , Brazil, Colombia, Costa Rica, , French Guiana, Guyana, Panama, Suriname, Venezuela",
         "fromdate": "2022-09-21T00:00:00",
-        "todate": "2026-12-02T00:00:00",
-        "datemodified": "2026-12-04T05:57:10",
+        "todate": "2026-12-03T00:00:00",
+        "datemodified": "2026-12-05T05:57:08",
         "iso3": "ABW",
         "source": "GDO",
         "sourceid": "",
@@ -149237,7 +149055,7 @@
         "glide": "DR-2025-000234-AGO",
         "name": "Drought in Angola, Democratic Republic of Congo, Republic of Congo, Cameroon, Gabon, Equatorial Guinea",
         "description": "Drought in Angola, Democratic Republic of Congo, Republic of Congo, Cameroon, Gabon, Equatorial Guinea",
-        "htmldescription": "Green Drought in Angola, Democratic Republic of Congo, Republic of Congo, Cameroon, Gabon, Equatorial Guinea from: 21 Dec 2025  to: 02 Dec 2026 .",
+        "htmldescription": "Green Drought in Angola, Democratic Republic of Congo, Republic of Congo, Cameroon, Gabon, Equatorial Guinea from: 21 Dec 2025  to: 03 Dec 2026 .",
         "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/DR.png",
         "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/DR.png",
         "url": {
@@ -149253,8 +149071,8 @@
         "iscurrent": "false",
         "country": "Angola, Democratic Republic of Congo, Republic of Congo, Cameroon, Gabon, Equatorial Guinea",
         "fromdate": "2025-12-21T00:00:00",
-        "todate": "2026-12-02T00:00:00",
-        "datemodified": "2026-12-04T05:57:03",
+        "todate": "2026-12-03T00:00:00",
+        "datemodified": "2026-12-05T05:57:02",
         "iso3": "AGO",
         "source": "GDO",
         "sourceid": "",
@@ -149313,45 +149131,19 @@
         "eventtype": "WF",
         "eventid": "1034105",
         "episodeid": "12",
-        "eventname": "",
-        "glide": "",
-        "name": "Forest fires in Australia",
-        "description": "Forest fires in Australia",
-        "htmldescription": "Green Forest fires in Australia from: 17 Nov 2026 to: 02 Dec 2026.",
-        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "url": {
-          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034105"
-        },
-        "alertlevel": "Green",
-        "alertscore": 1,
-        "episodealertlevel": "Green",
-        "episodealertscore": 0.5,
-        "istemporary": "false",
-        "iscurrent": true,
+        "name": "Green forest fire notification in Australia",
+        "description": "On 17/11/2026, a forest fire started in Australia,  until 02/12/2026.",
         "country": "Australia",
+        "alertlevel": "Green",
         "fromdate": "Tue, 17 Nov 2026 00:00:00 GMT",
         "todate": "Wed, 02 Dec 2026 00:00:00 GMT",
         "datemodified": "Fri, 27 Nov 2026 00:08:41 GMT",
-        "iso3": "AUS",
-        "source": "GWIS",
-        "sourceid": "",
-        "polygonlabel": "Centroid",
-        "Class": "Point_Centroid",
-        "affectedcountries": [
-          {
-            "iso2": "AU",
-            "iso3": "AUS",
-            "countryname": "Australia"
-          }
-        ],
-        "severitydata": {
-          "severity": 14467,
-          "severitytext": "Green impact for forestfire in 14467 ha",
-          "severityunit": "ha"
+        "iscurrent": true,
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034105"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -149380,7 +149172,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034075"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -149397,45 +149189,19 @@
         "eventtype": "WF",
         "eventid": "1034128",
         "episodeid": "9",
-        "eventname": "",
-        "glide": "",
-        "name": "Forest fires in Australia",
-        "description": "Forest fires in Australia",
-        "htmldescription": "Green Forest fires in Australia from: 17 Nov 2026 to: 02 Dec 2026.",
-        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "url": {
-          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034128"
-        },
-        "alertlevel": "Green",
-        "alertscore": 1,
-        "episodealertlevel": "Green",
-        "episodealertscore": 0.5,
-        "istemporary": "false",
-        "iscurrent": true,
+        "name": "Green forest fire notification in Australia",
+        "description": "On 17/11/2026, a forest fire started in Australia,  until 02/12/2026.",
         "country": "Australia",
+        "alertlevel": "Green",
         "fromdate": "Tue, 17 Nov 2026 00:00:00 GMT",
         "todate": "Wed, 02 Dec 2026 00:00:00 GMT",
         "datemodified": "Sun, 29 Nov 2026 08:54:30 GMT",
-        "iso3": "AUS",
-        "source": "GWIS",
-        "sourceid": "",
-        "polygonlabel": "Centroid",
-        "Class": "Point_Centroid",
-        "affectedcountries": [
-          {
-            "iso2": "AU",
-            "iso3": "AUS",
-            "countryname": "Australia"
-          }
-        ],
-        "severitydata": {
-          "severity": 12848,
-          "severitytext": "Green impact for forestfire in 12848 ha",
-          "severityunit": "ha"
+        "iscurrent": true,
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034128"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -149464,7 +149230,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034050"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -149481,45 +149247,19 @@
         "eventtype": "WF",
         "eventid": "1034166",
         "episodeid": "3",
-        "eventname": "",
-        "glide": "",
-        "name": "Forest fires in Madagascar",
-        "description": "Forest fires in Madagascar",
-        "htmldescription": "Green Forest fires in Madagascar from: 17 Nov 2026 to: 02 Dec 2026.",
-        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "url": {
-          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034166"
-        },
-        "alertlevel": "Green",
-        "alertscore": 1,
-        "episodealertlevel": "Green",
-        "episodealertscore": 0.5,
-        "istemporary": "false",
-        "iscurrent": true,
+        "name": "Green forest fire notification in Madagascar",
+        "description": "On 17/11/2026, a forest fire started in Madagascar,  until 02/12/2026.",
         "country": "Madagascar",
+        "alertlevel": "Green",
         "fromdate": "Tue, 17 Nov 2026 00:00:00 GMT",
         "todate": "Wed, 02 Dec 2026 00:00:00 GMT",
         "datemodified": "Tue, 01 Dec 2026 16:57:54 GMT",
-        "iso3": "MDG",
-        "source": "GWIS",
-        "sourceid": "",
-        "polygonlabel": "Centroid",
-        "Class": "Point_Centroid",
-        "affectedcountries": [
-          {
-            "iso2": "MG",
-            "iso3": "MDG",
-            "countryname": "Madagascar"
-          }
-        ],
-        "severitydata": {
-          "severity": 8578,
-          "severitytext": "Green impact for forestfire in 8578 ha",
-          "severityunit": "ha"
+        "iscurrent": true,
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034166"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -149536,45 +149276,19 @@
         "eventtype": "WF",
         "eventid": "1034084",
         "episodeid": "32",
-        "eventname": "",
-        "glide": "",
-        "name": "Forest fires in Brazil",
-        "description": "Forest fires in Brazil",
-        "htmldescription": "Green Forest fires in Brazil from: 17 Nov 2026 to: 02 Dec 2026.",
-        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "url": {
-          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034084"
-        },
-        "alertlevel": "Green",
-        "alertscore": 1,
-        "episodealertlevel": "Green",
-        "episodealertscore": 0.5,
-        "istemporary": "false",
-        "iscurrent": true,
+        "name": "Green forest fire notification in Brazil",
+        "description": "On 17/11/2026, a forest fire started in Brazil,  until 02/12/2026.",
         "country": "Brazil",
+        "alertlevel": "Green",
         "fromdate": "Tue, 17 Nov 2026 00:00:00 GMT",
         "todate": "Wed, 02 Dec 2026 00:00:00 GMT",
         "datemodified": "Thu, 26 Nov 2026 00:07:46 GMT",
-        "iso3": "BRA",
-        "source": "GWIS",
-        "sourceid": "",
-        "polygonlabel": "Centroid",
-        "Class": "Point_Centroid",
-        "affectedcountries": [
-          {
-            "iso2": "BR",
-            "iso3": "BRA",
-            "countryname": "Brazil"
-          }
-        ],
-        "severitydata": {
-          "severity": 18169,
-          "severitytext": "Green impact for forestfire in 18169 ha",
-          "severityunit": "ha"
+        "iscurrent": true,
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034084"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -149658,7 +149372,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -149687,7 +149401,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034021"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -149893,7 +149607,7 @@
           "severityunit": ""
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -285655,7 +285369,7 @@
           "severityunit": ""
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -287485,7 +287199,7 @@
           "severityunit": ""
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -287540,7 +287254,7 @@
           "severityunit": ""
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -287595,7 +287309,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -287650,7 +287364,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -287705,7 +287419,7 @@
           "severityunit": ""
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -287822,7 +287536,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -287922,7 +287636,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -288306,7 +288020,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -288472,7 +288186,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -288802,7 +288516,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -288857,7 +288571,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -289296,7 +289010,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -289461,7 +289175,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -289846,7 +289560,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -289901,7 +289615,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -290011,7 +289725,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -290181,7 +289895,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -290236,7 +289950,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -290342,7 +290056,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -290397,7 +290111,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -290432,7 +290146,7 @@
         "country": "Australia",
         "fromdate": "Fri, 04 Dec 2026 00:00:00 GMT",
         "todate": "Fri, 04 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sat, 05 Dec 2026 00:02:26 GMT",
+        "datemodified": "Sat, 05 Dec 2026 08:03:19 GMT",
         "iso3": "AUS",
         "source": "GWIS",
         "sourceid": "",
@@ -290451,7 +290165,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -290507,7 +290221,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -290542,7 +290256,7 @@
         "country": "Ghana",
         "fromdate": "Wed, 02 Dec 2026 00:00:00 GMT",
         "todate": "Fri, 04 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sat, 05 Dec 2026 00:04:15 GMT",
+        "datemodified": "Sat, 05 Dec 2026 08:04:09 GMT",
         "iso3": "GHA",
         "source": "GWIS",
         "sourceid": "",
@@ -290561,7 +290275,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -290616,7 +290330,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -290672,7 +290386,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -290727,7 +290441,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -290782,7 +290496,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -290836,7 +290550,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -290892,7 +290606,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -290946,7 +290660,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -291002,7 +290716,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -291056,7 +290770,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -291112,7 +290826,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -291166,7 +290880,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -291215,7 +290929,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -291271,7 +290985,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -291330,7 +291044,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -291386,7 +291100,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -291440,7 +291154,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -291496,7 +291210,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -291550,7 +291264,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -291605,7 +291319,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -291660,7 +291374,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -291715,7 +291429,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -291771,7 +291485,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -291826,7 +291540,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -291880,7 +291594,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -291935,7 +291649,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -291990,7 +291704,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -292046,7 +291760,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -292101,7 +291815,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -292155,7 +291869,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -292211,7 +291925,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -292265,7 +291979,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -292321,7 +292035,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -292375,7 +292089,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -292430,7 +292144,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -292485,7 +292199,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -292541,7 +292255,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -292595,7 +292309,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -292651,7 +292365,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -292705,7 +292419,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -292771,7 +292485,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -292830,7 +292544,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -292895,7 +292609,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -292955,7 +292669,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     },
@@ -293011,6 +292725,1831 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-05T01:15:46.713Z",
+        "_active": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          86.14,
+          -5.21
+        ]
+      },
+      "properties": {
+        "eventtype": "TC",
+        "eventid": "1001353",
+        "episodeid": "12",
+        "eventname": "BERTRAND-27",
+        "glide": "",
+        "name": "Tropical Cyclone BERTRAND-27",
+        "description": "Tropical Cyclone BERTRAND-27",
+        "htmldescription": "Green Tropical Cyclone BERTRAND-27 off-shore from: 03 Dec 2026  to: 05 Dec 2026 .",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=TC&eventid=1001353"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 1,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "",
+        "fromdate": "Thu, 03 Dec 2026 06:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 06:00:00 GMT",
+        "datemodified": "Fri, 04 Dec 2026 08:05:09 GMT",
+        "iso3": "",
+        "source": "RSMC",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "countryonland": "",
+        "affectedcountries": [],
+        "severitydata": {
+          "severity": 211.10976,
+          "severitytext": "Severe Tropical Storm (maximum wind speed of 211 km/h)",
+          "severityunit": "km/h"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          35.9549844,
+          36.2098928
+        ]
+      },
+      "properties": {
+        "eventtype": "FL",
+        "eventid": "1104292",
+        "episodeid": "4",
+        "eventname": "",
+        "glide": "",
+        "name": "Flood in Türkiye",
+        "description": "Flood in Türkiye",
+        "htmldescription": "Green Flood in Türkiye from: 16 Nov 2026 01 to: 05 Dec 2026 01.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=FL&eventid=1104292"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Türkiye",
+        "fromdate": "Mon, 16 Nov 2026 01:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 01:00:00 GMT",
+        "datemodified": "Sat, 21 Nov 2026 12:32:41 GMT",
+        "iso3": "TUR",
+        "source": "GLOFAS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "TR",
+            "iso3": "TUR",
+            "countryname": "Türkiye"
+          }
+        ],
+        "severitydata": {
+          "severity": 0,
+          "severitytext": "Magnitude 0 ",
+          "severityunit": ""
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          133.1884892883905,
+          -15.797821351601343
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034245",
+        "episodeid": "1",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 23 Nov 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034245"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Mon, 23 Nov 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Sat, 05 Dec 2026 08:23:57 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 5306,
+          "severitytext": "Green impact for forestfire in 5306 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          22.071744342817,
+          9.175814705790138
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034244",
+        "episodeid": "1",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Central African Republic",
+        "description": "Forest fires in Central African Republic",
+        "htmldescription": "Green Forest fires in Central African Republic from: 29 Nov 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034244"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Central African Republic",
+        "fromdate": "Sun, 29 Nov 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Sat, 05 Dec 2026 08:12:02 GMT",
+        "iso3": "CAF",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "CF",
+            "iso3": "CAF",
+            "countryname": "Central African Republic"
+          }
+        ],
+        "severitydata": {
+          "severity": 8533,
+          "severitytext": "Green impact for forestfire in 8533 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          24.0313044517507,
+          8.74552740769605
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034243",
+        "episodeid": "1",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Central African Republic, South Sudan, Sudan",
+        "description": "Forest fires in Central African Republic, South Sudan, Sudan",
+        "htmldescription": "Green Forest fires in Central African Republic, South Sudan, Sudan from: 29 Nov 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034243"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Central African Republic, South Sudan, Sudan",
+        "fromdate": "Sun, 29 Nov 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Sat, 05 Dec 2026 08:11:47 GMT",
+        "iso3": "CAF",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "CF",
+            "iso3": "CAF",
+            "countryname": "Central African Republic"
+          },
+          {
+            "iso2": "SS",
+            "iso3": "SSD",
+            "countryname": "South Sudan"
+          },
+          {
+            "iso2": "SD",
+            "iso3": "SDN",
+            "countryname": "Sudan"
+          }
+        ],
+        "severitydata": {
+          "severity": 5050,
+          "severitytext": "Green impact for forestfire in 5050 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -58.090996334127745,
+          6.689750922688888
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034242",
+        "episodeid": "2",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Guyana",
+        "description": "Forest fires in Guyana",
+        "htmldescription": "Green Forest fires in Guyana from: 28 Nov 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034242"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Guyana",
+        "fromdate": "Sat, 28 Nov 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Sat, 05 Dec 2026 04:23:40 GMT",
+        "iso3": "GUY",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "GY",
+            "iso3": "GUY",
+            "countryname": "Guyana"
+          }
+        ],
+        "severitydata": {
+          "severity": 5277,
+          "severitytext": "Green impact for forestfire in 5277 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          22.531361126006654,
+          9.189192167398902
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034240",
+        "episodeid": "2",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Central African Republic",
+        "description": "Forest fires in Central African Republic",
+        "htmldescription": "Green Forest fires in Central African Republic from: 01 Dec 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034240"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Central African Republic",
+        "fromdate": "Tue, 01 Dec 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Sat, 05 Dec 2026 04:06:22 GMT",
+        "iso3": "CAF",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "CF",
+            "iso3": "CAF",
+            "countryname": "Central African Republic"
+          }
+        ],
+        "severitydata": {
+          "severity": 5430,
+          "severitytext": "Green impact for forestfire in 5430 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          32.72264388023429,
+          9.286794947738368
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034237",
+        "episodeid": "3",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in South Sudan",
+        "description": "Forest fires in South Sudan",
+        "htmldescription": "Green Forest fires in South Sudan from: 04 Dec 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034237"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "South Sudan",
+        "fromdate": "Fri, 04 Dec 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Fri, 04 Dec 2026 16:02:10 GMT",
+        "iso3": "SSD",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "SS",
+            "iso3": "SSD",
+            "countryname": "South Sudan"
+          }
+        ],
+        "severitydata": {
+          "severity": 8688,
+          "severitytext": "Green impact for forestfire in 8688 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          142.08798786958604,
+          -19.19699053020714
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034236",
+        "episodeid": "4",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 28 Nov 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034236"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Sat, 28 Nov 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Fri, 04 Dec 2026 16:12:48 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 6629,
+          "severitytext": "Green impact for forestfire in 6629 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          142.36529870419932,
+          -16.210630684185915
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034235",
+        "episodeid": "4",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 01 Dec 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034235"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Tue, 01 Dec 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Fri, 04 Dec 2026 16:04:30 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 5971,
+          "severitytext": "Green impact for forestfire in 5971 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          143.06801024116788,
+          -13.039666364266527
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034233",
+        "episodeid": "5",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 21 Nov 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034233"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Sat, 21 Nov 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Fri, 04 Dec 2026 08:29:35 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 5628,
+          "severitytext": "Green impact for forestfire in 5628 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          129.6946883554833,
+          -15.436636047349714
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034230",
+        "episodeid": "4",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 30 Nov 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034230"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Mon, 30 Nov 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Fri, 04 Dec 2026 08:07:57 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 5362,
+          "severitytext": "Green impact for forestfire in 5362 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          135.33222729701362,
+          -15.202855807013087
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034229",
+        "episodeid": "3",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 01 Dec 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034229"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Tue, 01 Dec 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Fri, 04 Dec 2026 08:05:00 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 6316,
+          "severitytext": "Green impact for forestfire in 6316 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          144.52343399363386,
+          -16.39978914816174
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034225",
+        "episodeid": "6",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 02 Dec 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034225"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Wed, 02 Dec 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Fri, 04 Dec 2026 04:03:26 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 12933,
+          "severitytext": "Green impact for forestfire in 12933 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          130.97341844089618,
+          -15.969163035970647
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034220",
+        "episodeid": "6",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 29 Nov 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034220"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Sun, 29 Nov 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Thu, 03 Dec 2026 20:27:07 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 10115,
+          "severitytext": "Green impact for forestfire in 10115 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          134.82516383478855,
+          -20.416061390357882
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034218",
+        "episodeid": "7",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 02 Dec 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034218"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Wed, 02 Dec 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Thu, 03 Dec 2026 20:01:56 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 8727,
+          "severitytext": "Green impact for forestfire in 8727 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          132.1699821454382,
+          -16.53119684943319
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034216",
+        "episodeid": "7",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 29 Nov 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034216"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Sun, 29 Nov 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Thu, 03 Dec 2026 16:20:51 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 7089,
+          "severitytext": "Green impact for forestfire in 7089 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          145.68746836382417,
+          -18.64856711464773
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034214",
+        "episodeid": "5",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 02 Dec 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034214"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Wed, 02 Dec 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Thu, 03 Dec 2026 16:02:36 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 5247,
+          "severitytext": "Green impact for forestfire in 5247 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          145.70130696101532,
+          -18.770903347750803
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034213",
+        "episodeid": "7",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 03 Dec 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034213"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Thu, 03 Dec 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Thu, 03 Dec 2026 16:01:45 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 10095,
+          "severitytext": "Green impact for forestfire in 10095 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          169,
+          -11
+        ]
+      },
+      "properties": {
+        "eventtype": "TC",
+        "eventid": "1001354",
+        "episodeid": "4",
+        "eventname": "XAVIER-26",
+        "glide": "",
+        "name": "Tropical Cyclone XAVIER-26",
+        "description": "Tropical Cyclone XAVIER-26",
+        "htmldescription": "Green Tropical Cyclone XAVIER-26 in Solomon Islands from: 03 Dec 2026  to: 05 Dec 2026 .",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=TC&eventid=1001354"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 1,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Solomon Islands",
+        "fromdate": "Thu, 03 Dec 2026 12:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Thu, 03 Dec 2026 15:06:03 GMT",
+        "iso3": "SLB",
+        "source": "JTWC",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "countryonland": "",
+        "affectedcountries": [],
+        "severitydata": {
+          "severity": 83.3328,
+          "severitytext": "Tropical Storm (maximum wind speed of 83 km/h)",
+          "severityunit": "km/h"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          133.3419475203663,
+          -15.405450698714034
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034208",
+        "episodeid": "9",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 28 Nov 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034208"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Sat, 28 Nov 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Wed, 02 Dec 2026 20:15:41 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 9457,
+          "severitytext": "Green impact for forestfire in 9457 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          135.74504705609627,
+          -24.42621710736343
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034207",
+        "episodeid": "11",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 28 Nov 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034207"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Sat, 28 Nov 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Wed, 02 Dec 2026 20:14:38 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 6414,
+          "severitytext": "Green impact for forestfire in 6414 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          133.58195446938595,
+          -14.705832821675926
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034198",
+        "episodeid": "5",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 01 Dec 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034198"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Tue, 01 Dec 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Wed, 02 Dec 2026 16:00:12 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 9285,
+          "severitytext": "Green impact for forestfire in 9285 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          133.88301838906204,
+          -14.443181217725673
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034197",
+        "episodeid": "12",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 01 Dec 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034197"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Tue, 01 Dec 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Wed, 02 Dec 2026 16:01:00 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 9587,
+          "severitytext": "Green impact for forestfire in 9587 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          10.731541611009531,
+          9.087459033268553
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034195",
+        "episodeid": "10",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Nigeria",
+        "description": "Forest fires in Nigeria",
+        "htmldescription": "Green Forest fires in Nigeria from: 23 Nov 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034195"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Nigeria",
+        "fromdate": "Mon, 23 Nov 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Wed, 02 Dec 2026 12:39:35 GMT",
+        "iso3": "NGA",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "NG",
+            "iso3": "NGA",
+            "countryname": "Nigeria"
+          }
+        ],
+        "severitydata": {
+          "severity": 15506,
+          "severitytext": "Green impact for forestfire in 15506 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          22.674325280949066,
+          -32.04630104551291
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034188",
+        "episodeid": "8",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in South Africa",
+        "description": "Forest fires in South Africa",
+        "htmldescription": "Green Forest fires in South Africa from: 28 Nov 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034188"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "South Africa",
+        "fromdate": "Sat, 28 Nov 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Wed, 02 Dec 2026 04:11:42 GMT",
+        "iso3": "ZAF",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "ZA",
+            "iso3": "ZAF",
+            "countryname": "South Africa"
+          }
+        ],
+        "severitydata": {
+          "severity": 7665,
+          "severitytext": "Green impact for forestfire in 7665 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          129.53648094461553,
+          -16.895943562904836
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034184",
+        "episodeid": "13",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 28 Nov 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034184"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Sat, 28 Nov 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Tue, 01 Dec 2026 16:15:30 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 10307,
+          "severitytext": "Green impact for forestfire in 10307 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          144.91248302618584,
+          -19.464497185947277
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034176",
+        "episodeid": "13",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 22 Nov 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034176"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Sun, 22 Nov 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Tue, 01 Dec 2026 08:08:41 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 8044,
+          "severitytext": "Green impact for forestfire in 8044 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.531414495562313,
+          9.016764585916796
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034154",
+        "episodeid": "12",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Central African Republic",
+        "description": "Forest fires in Central African Republic",
+        "htmldescription": "Green Forest fires in Central African Republic from: 25 Nov 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034154"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Central African Republic",
+        "fromdate": "Wed, 25 Nov 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Tue, 01 Dec 2026 16:28:24 GMT",
+        "iso3": "CAF",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "CF",
+            "iso3": "CAF",
+            "countryname": "Central African Republic"
+          }
+        ],
+        "severitydata": {
+          "severity": 15582,
+          "severitytext": "Green impact for forestfire in 15582 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          2.525818505925375,
+          12.096201973066819
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034136",
+        "episodeid": "17",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Benin, Niger, Burkina Faso",
+        "description": "Forest fires in Benin, Niger, Burkina Faso",
+        "htmldescription": "Green Forest fires in Benin, Niger, Burkina Faso from: 22 Nov 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034136"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Benin, Niger, Burkina Faso",
+        "fromdate": "Sun, 22 Nov 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Sat, 28 Nov 2026 20:12:16 GMT",
+        "iso3": "BEN",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "BJ",
+            "iso3": "BEN",
+            "countryname": "Benin"
+          },
+          {
+            "iso2": "NE",
+            "iso3": "NER",
+            "countryname": "Niger"
+          },
+          {
+            "iso2": "BF",
+            "iso3": "BFA",
+            "countryname": "Burkina Faso"
+          }
+        ],
+        "severitydata": {
+          "severity": 20317,
+          "severitytext": "Green impact for forestfire in 20317 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          147.9556287557116,
+          -39.83891802536371
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034037",
+        "episodeid": "29",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 23 Nov 2026 to: 05 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034037"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Mon, 23 Nov 2026 00:00:00 GMT",
+        "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "datemodified": "Mon, 23 Nov 2026 20:00:18 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 20807,
+          "severitytext": "Green impact for forestfire in 20807 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          44.3953896,
+          35.4719308
+        ]
+      },
+      "properties": {
+        "eventtype": "FL",
+        "eventid": "1104314",
+        "episodeid": "1",
+        "eventname": "",
+        "glide": "",
+        "name": "Flood in Iraq",
+        "description": "Flood in Iraq",
+        "htmldescription": "Green Flood in Iraq from: 02 Dec 2026 01 to: 04 Dec 2026 01.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=FL&eventid=1104314"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Iraq",
+        "fromdate": "Wed, 02 Dec 2026 01:00:00 GMT",
+        "todate": "Fri, 04 Dec 2026 01:00:00 GMT",
+        "datemodified": "Sat, 05 Dec 2026 08:25:12 GMT",
+        "iso3": "IRQ",
+        "source": "GLOFAS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "IQ",
+            "iso3": "IRQ",
+            "countryname": "Iraq"
+          }
+        ],
+        "severitydata": {
+          "severity": 0,
+          "severitytext": "Magnitude 0 ",
+          "severityunit": ""
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          121.2213007,
+          0.4830189
+        ]
+      },
+      "properties": {
+        "eventtype": "FL",
+        "eventid": "1104253",
+        "episodeid": "92",
+        "eventname": "",
+        "glide": "",
+        "name": "Flood in Indonesia",
+        "description": "Flood in Indonesia",
+        "htmldescription": "Green Flood in Indonesia from: 24 Oct 2026 01 to: 04 Dec 2026 01.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=FL&eventid=1104253"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Indonesia",
+        "fromdate": "Sat, 24 Oct 2026 01:00:00 GMT",
+        "todate": "Fri, 04 Dec 2026 01:00:00 GMT",
+        "datemodified": "Thu, 29 Oct 2026 09:29:04 GMT",
+        "iso3": "IDN",
+        "source": "GLOFAS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "ID",
+            "iso3": "IDN",
+            "countryname": "Indonesia"
+          }
+        ],
+        "severitydata": {
+          "severity": 0,
+          "severitytext": "Magnitude 0 ",
+          "severityunit": ""
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-05T09:15:06.349Z",
         "_active": true
       }
     }
