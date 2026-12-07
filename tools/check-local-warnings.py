@@ -243,11 +243,17 @@ def main(browser):
     context.close()
     print("PASS desktop navigation and English status")
 
-def verify_real_time_data(browser):
+def verify_real_time_data(browser, *, desktop=False):
     context, page, _, errors = open_home(
-        browser, lambda route: route.fulfill(json=snapshot(NOW_MS - 60000, [SYNTHETIC_NOTICE]))
+        browser, lambda route: route.fulfill(json=snapshot(NOW_MS - 60000, [SYNTHETIC_NOTICE])), desktop=desktop
     )
+    def expect_reveal(chart, plot, animation):
+        plot.scroll_into_view_if_needed()
+        expect(chart).to_have_class(re.compile(r'\bchart-reveal\b'))
+        assert plot.evaluate("el => getComputedStyle(el).animationName") == animation
+
     page.locator('.home-lang [data-code="en"]').click()
+    page.evaluate("wx.setStorageSync('daily_trend', {'440100': {'2026-07-10': {count: 1}}})")
     at = NOW.isoformat()
     good_gdacs = []
     for event_type in ("WF", "FL", "TC"):
@@ -283,23 +289,30 @@ def verify_real_time_data(browser):
     gdacs = global_panel.locator('[data-chart-key="gdacs"]')
     gdacs_picker = gdacs.locator("select")
     expect(gdacs_picker).to_have_value("ring")
-    expect(gdacs.locator('[data-chart-format="ring"] .real-time-ring')).to_be_visible()
+    gdacs_ring = gdacs.locator('[data-chart-format="ring"]')
+    expect_reveal(gdacs_ring, gdacs_ring.locator('.real-time-ring'), 'chart-ring-reveal')
     expect(gdacs.locator('[data-chart-format="ring"] .real-time-ring-key strong')).to_have_text(["1", "1", "1", "0", "0", "0"])
     expect(gdacs.locator(".real-time-bars")).not_to_be_visible()
     gdacs_picker.select_option("bar")
     expect(gdacs.locator(".real-time-bars")).to_be_visible()
+    expect_reveal(gdacs.locator('[data-chart-format="bar"]'), gdacs.locator('.real-time-bars b').first, 'chart-bar-fill')
     colors = gdacs.locator(".real-time-bars li b").evaluate_all(
         "(nodes) => nodes.slice(0, 3).map(el => getComputedStyle(el).backgroundColor)"
     )
     assert len(set(colors)) == 3
     gdacs_picker.select_option("pie")
-    expect(gdacs.locator('[data-chart-format="pie"] .real-time-ring')).to_be_visible()
+    gdacs_pie = gdacs.locator('[data-chart-format="pie"]')
+    expect_reveal(gdacs_pie, gdacs_pie.locator('.real-time-ring'), 'chart-ring-reveal')
     expect(gdacs.locator('[data-chart-format="ring"]')).not_to_be_visible()
+    gdacs_picker.select_option("ring")
+    assert gdacs_ring.locator('.real-time-ring').evaluate("el => getComputedStyle(el).animationName") == 'none'
     gdacs_picker.select_option("table")
     expect(gdacs.locator("table")).to_be_visible()
     expect(gdacs.locator("table tbody td")).to_have_text(["1", "1", "1", "0", "0", "0"])
     expect(global_panel.locator('[data-chart-format="ring"]:visible').get_by_text("5 ≤ M < 6")).to_be_visible()
-    expect(page.locator('.real-time-china [data-chart-format="ring"] .real-time-ring')).to_be_visible()
+    china_ring = page.locator('.real-time-china [data-chart-format="ring"]')
+    expect_reveal(china_ring, china_ring.locator('.real-time-ring'), 'chart-ring-reveal')
+    expect(page.locator('.real-time-china + .real-time-coverage + .real-time-us')).to_have_count(1)
     map_masks = page.locator(".real-time-region").evaluate_all(
         "(nodes) => nodes.map(el => getComputedStyle(el, '::before').maskImage)"
     )
@@ -307,18 +320,25 @@ def verify_real_time_data(browser):
     assert page.locator(".real-time-global").evaluate(
         "(el) => getComputedStyle(el, '::before').animationName"
     ) == "regional-map-drift"
-    page.emulate_media(reduced_motion="reduce")
-    assert page.locator(".real-time-global").evaluate("(el) => getComputedStyle(el, '::before').animationName") == "none"
     expect(page.locator(".real-time-china .local-panel")).to_have_count(0)
     expect(page.locator(".real-time-china .home-analytics > section")).to_have_count(2)
     expect(page.locator(".real-time-global .real-time-trend canvas")).to_have_attribute("aria-label", "2026-07-10: 3")
     expect(page.locator(".real-time-us .real-time-trend canvas")).to_have_attribute("aria-label", "2026-07-10: 1")
+    for key in ('global', 'china', 'us'):
+        line = page.locator(f'canvas[data-chart-animation="{key}-trend"]')
+        expect_reveal(line, line, 'coverage-fill')
     us = page.locator('[data-chart-key="us-severity"]')
     expect(us.locator("select")).to_have_value("ring")
-    expect(us.locator('[data-chart-format="ring"] .real-time-ring')).to_be_visible()
+    us_ring = us.locator('[data-chart-format="ring"]')
+    expect_reveal(us_ring, us_ring.locator('.real-time-ring'), 'chart-ring-reveal')
     expect(us.locator('[data-chart-format="ring"] .real-time-ring-key strong')).to_have_text(["0", "1", "0", "0", "0"])
     us.locator("select").select_option("bar")
     expect(us.locator(".real-time-bars")).to_be_visible()
+    expect_reveal(us.locator('[data-chart-format="bar"]'), us.locator('.real-time-bars b').first, 'chart-bar-fill')
+    page.emulate_media(reduced_motion="reduce")
+    assert page.locator(".real-time-global").evaluate("el => getComputedStyle(el, '::before').animationName") == "none"
+    assert us.locator('.real-time-bars b').first.evaluate("el => getComputedStyle(el).animationName") == 'none'
+    assert page.locator('canvas[data-chart-animation="us-trend"]').evaluate("el => getComputedStyle(el).animationName") == 'none'
     expect(page.locator("[data-real-time-us] .real-time-chart-source")).to_contain_text("Published snapshot")
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.set_viewport_size({"width": 1440, "height": 900})
@@ -338,7 +358,7 @@ def verify_real_time_data(browser):
     expect(page.locator('.china-map-panel a[href="#/real-time-data?section=alerts"]')).to_be_visible()
     assert not errors, errors
     context.close()
-    print("PASS regional charts, graph choices, map animation, reduced motion, and legacy links")
+    print(f"PASS regional chart animations on {'desktop' if desktop else 'mobile'}, chart choices, reduced motion, and legacy links")
 
 
 def verify_china_coverage(browser):
@@ -360,7 +380,7 @@ def verify_china_coverage(browser):
         expect(card.locator('.coverage-key strong')).to_have_text(['2', '1', '74'])
         track = card.locator('.coverage-track')
         track.scroll_into_view_if_needed()
-        expect(track).to_have_class('coverage-track coverage-reveal')
+        expect(track).to_have_class('coverage-track chart-reveal')
         segments = track.locator('.coverage-segments')
         assert segments.evaluate("el => getComputedStyle(el).animationName") == 'coverage-fill'
         assert segments.evaluate("el => getComputedStyle(el, '::after').animationName") == 'coverage-sweep'

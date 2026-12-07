@@ -1640,7 +1640,7 @@
     if (recorded < 1) {
       html += '<div class="state-box">' + esc(t.trendBuilding) + '</div>';
     } else {
-      html += '<canvas id="trendLine" data-h="180"></canvas>';
+      html += '<canvas id="trendLine" data-h="180" data-chart-animation="china-trend"></canvas>';
     }
     html += '</section></div>';
     panel.innerHTML = html;
@@ -1652,6 +1652,7 @@
     }
     var tl = document.getElementById('trendLine');
     if (tl) charts.line(tl, days, vals);
+    window.NDRealTimeData.observeCharts(panel);
     setScanButtonState(nationalSweeping);
   }
 

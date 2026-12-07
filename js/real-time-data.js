@@ -40,6 +40,41 @@
   const chartViews = new Map();
   const viewTypes = ['ring', 'bar', 'pie', 'table'];
   let cleanup;
+  let observeCharts = () => {};
+
+  function watchChartAnimations(view) {
+    if (!root.IntersectionObserver) return () => {};
+    const observed = new Set();
+    const revealed = new Set();
+    const observer = new root.IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting || !view.contains(target) || target.hidden) continue;
+        const key = target.dataset.chartAnimation;
+        if (!revealed.has(key)) {
+          target.classList.add('chart-reveal');
+          revealed.add(key);
+        }
+        observer.unobserve(target);
+        observed.delete(target);
+      }
+    });
+    observeCharts = panel => {
+      for (const target of observed) {
+        if (view.contains(target) && !target.hidden) continue;
+        observer.unobserve(target);
+        observed.delete(target);
+      }
+      panel.querySelectorAll('[data-chart-animation]:not([hidden])').forEach(target => {
+        if (revealed.has(target.dataset.chartAnimation) || observed.has(target)) return;
+        observed.add(target);
+        observer.observe(target);
+      });
+    };
+    return () => {
+      observer.disconnect();
+      observeCharts = () => {};
+    };
+  }
 
   function bars(rows) {
     const max = Math.max(1, ...rows.map(row => row.value));
@@ -79,9 +114,12 @@
       esc(text('chartView') + ' · ' + title) + '">' + viewTypes.map(type =>
         '<option value="' + type + '"' + (type === view ? ' selected' : '') + '>' + esc(text(type)) + '</option>'
       ).join('') + '</select></label>' +
-      [radialChart(rows, true), bars(rows), radialChart(rows, false), table(rows)].map((html, index) =>
-        '<div data-chart-format="' + viewTypes[index] + '"' + (viewTypes[index] === view ? '' : ' hidden') + '>' + html + '</div>'
-      ).join('') + '</div>';
+      [radialChart(rows, true), bars(rows), radialChart(rows, false), table(rows)].map((html, index) => {
+        const format = viewTypes[index];
+        return '<div data-chart-format="' + format + '"' +
+          (format === 'table' ? '' : ' data-chart-animation="' + key + '-' + format + '"') +
+          (format === view ? '' : ' hidden') + '>' + html + '</div>';
+      }).join('') + '</div>';
   }
 
   function setChartView(event) {
@@ -91,7 +129,9 @@
     chartViews.set(chart.dataset.chartKey, select.value);
     chart.querySelectorAll('[data-chart-format]').forEach(panel => {
       panel.hidden = panel.dataset.chartFormat !== select.value;
+      if (panel.hidden) panel.classList.remove('chart-reveal');
     });
+    observeCharts(chart);
   }
 
   function updateChartCards(panel, html) {
@@ -99,6 +139,7 @@
       ? document.activeElement.id : '';
     panel.innerHTML = html;
     if (focused) panel.querySelector('#' + CSS.escape(focused))?.focus({ preventScroll: true });
+    observeCharts(panel);
   }
 
   function card(key, title, source, state, rows) {
@@ -127,11 +168,12 @@
     const values = days.map(day => history[day]?.count ?? null);
     const hasHistory = values.some(Number.isInteger);
     panel.innerHTML = '<h3>' + esc(text('trend')) + '</h3><p class="real-time-chart-source">' + esc(text(key + 'Basis')) +
-      '</p>' + (hasHistory ? '<canvas data-h="180" role="img" aria-label="' +
+      '</p>' + (hasHistory ? '<canvas data-h="180" data-chart-animation="' + key + '-trend" role="img" aria-label="' +
         esc(values.flatMap((count, i) => count === null ? [] : [new Date(days[i] * dayMs).toISOString().slice(0, 10) + ': ' + count]).join(', ')) +
         '"></canvas>' : '<p class="state-box">' + esc(text('noHistory')) + '</p>');
     if (hasHistory) root.__modules.charts.line(panel.querySelector('canvas'),
       days.map(day => new Date(day * dayMs).toISOString().slice(5, 10)), values);
+    observeCharts(panel);
   }
 
   function mode(result, current) {
@@ -198,8 +240,8 @@
 
   function mountChinaCoverage(panel) {
     const body = panel.querySelector('[data-coverage-body]');
-    let snapshot, expiryTimer, pending, observer;
-    let active = true, revealed = false, previous = '';
+    let snapshot, expiryTimer, pending;
+    let active = true, previous = '';
 
     function paint() {
       clearTimeout(expiryTimer);
@@ -209,36 +251,26 @@
         const key = [data.fresh, data.older, data.missing, isCached].join(':');
         if (key !== previous) {
           previous = key;
-          observer?.disconnect();
           const format = value => value.toLocaleString(lang());
           const categories = [['fresh', 'coverageFresh'], ['older', 'coverageOlder'], ['missing', 'coverageMissing']];
           const hours = root.__modules.reliability.maxAge / 3600000;
           body.innerHTML = '<div class="coverage-summary"><strong>' + esc(format(data.fresh)) +
             ' <small>/ ' + esc(format(data.total)) + '</small></strong><span>' + esc(text('coverageCount')) + '</span></div>' +
             '<p class="real-time-chart-source">' + esc('WeatherCN · ' + text(isCached ? 'coverageCached' : 'published')) + '</p>' +
-            '<div class="coverage-track" aria-hidden="true"><div class="coverage-segments">' +
+            '<div class="coverage-track" data-chart-animation="china-coverage" aria-hidden="true"><div class="coverage-segments">' +
             categories.filter(([name]) => data[name] > 0).map(([name]) =>
               '<span class="coverage-' + name + '" style="flex:' + data[name] + '"></span>').join('') + '</div></div>' +
             '<ul class="coverage-key">' + categories.map(([name, label]) =>
               '<li><i aria-hidden="true" class="coverage-' + name + '"></i><span>' + esc(text(label)) +
               '</span><strong>' + esc(format(data[name])) + '</strong></li>').join('') + '</ul>' +
             '<p class="coverage-note">' + esc(text('coverageWindow').replace('{hours}', format(hours))) + '</p>';
-          if (!revealed && root.IntersectionObserver) {
-            observer = new IntersectionObserver(([entry], watching) => {
-              if (!active || revealed || !entry.isIntersecting || !body.contains(entry.target)) return;
-              entry.target.classList.add('coverage-reveal');
-              revealed = true;
-              watching.disconnect();
-            });
-            observer.observe(body.querySelector('.coverage-track'));
-          }
         }
         if (Number.isFinite(data.nextExpiry)) expiryTimer = setTimeout(paint, Math.max(0, data.nextExpiry - Date.now()));
       } else {
         previous = '';
-        observer?.disconnect();
         body.innerHTML = '<p class="state-box" role="status">' + esc(web('dataUnavailable')) + '</p>';
       }
+      observeCharts(body);
     }
 
     function refresh() {
@@ -259,7 +291,6 @@
     return { refresh, stop: () => {
       active = false;
       clearTimeout(expiryTimer);
-      observer?.disconnect();
     } };
   }
 
@@ -268,14 +299,15 @@
     const loading = '<p class="state-box" role="status">' + esc(T().loading) + '</p>';
     const trendPanel = '<section class="panel-card real-time-chart real-time-trend"></section>';
     view.innerHTML = '<div class="container real-time-page"><h1>' + esc(web('realTimeData')) + '</h1>' +
-      '<section class="panel-card real-time-coverage" aria-labelledby="coverageHeading"><h2 id="coverageHeading">' +
-      esc(text('coverage')) + '</h2><div data-coverage-body>' + loading + '</div></section>' +
       region('global', web('globalTab'), '#/global', web('mainGlobalCta'),
         '<div class="real-time-card-grid" data-real-time-global>' + loading + '</div>' + trendPanel) +
       region('china', text('china'), '#/china', web('mainChinaCta'), '<div id="realTimeChinaContent"></div>') +
+      '<section class="panel-card real-time-coverage" aria-labelledby="coverageHeading"><h2 id="coverageHeading">' +
+      esc(text('coverage')) + '</h2><div data-coverage-body>' + loading + '</div></section>' +
       region('us', text('us'), '#/bulletins', web('bulletinsNav'), '<div data-real-time-us>' + loading + '</div>' + trendPanel) + '</div>';
     const globalPanel = view.querySelector('[data-real-time-global]');
     const usPanel = view.querySelector('[data-real-time-us]');
+    const stopChartAnimations = watchChartAnimations(view);
     const coverage = mountChinaCoverage(view.querySelector('.real-time-coverage'));
     const controller = new AbortController();
     let globalResult;
@@ -326,6 +358,7 @@
     cleanup = () => {
       controller.abort();
       coverage.stop();
+      stopChartAnimations();
       view.removeEventListener('change', setChartView);
       clearInterval(interval);
       clearTimeout(expiryTimer);
@@ -337,5 +370,5 @@
     else refresh();
   }
 
-  root.NDRealTimeData = { mount, unmount, chart };
+  root.NDRealTimeData = { mount, unmount, chart, observeCharts: panel => observeCharts(panel) };
 })(window);
