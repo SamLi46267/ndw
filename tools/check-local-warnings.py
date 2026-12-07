@@ -7,7 +7,7 @@ serving the repository root. Fixture data is injected into browser requests only
 import os
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -341,6 +341,53 @@ def verify_real_time_data(browser):
     print("PASS regional charts, graph choices, map animation, reduced motion, and legacy links")
 
 
+def verify_china_coverage(browser):
+    fixture = snapshot(NOW_MS - 60000, [SYNTHETIC_NOTICE])
+    fixture['entries'].update({
+        '/alerts/v1/101924.json': {'checkedAt': NOW_MS - 359 * 60000, 'data': []},
+        '/alerts/v1/106780.json': {'checkedAt': NOW_MS - 360 * 60000, 'data': []},
+        '/alerts/v1/102323.json': {'checkedAt': NOW_MS, 'data': [{'invalid': True}]},
+        '/alerts/v1/unsupported.json': {'checkedAt': NOW_MS, 'data': []},
+    })
+    for desktop in (False, True):
+        context, page, _, errors = open_home(browser, lambda route: route.fulfill(json=fixture), desktop=desktop)
+        page.locator('.home-lang [data-code="en"]').click()
+        page.goto(BASE + '/#/real-time-data')
+        card = page.locator('.real-time-coverage')
+        expect(card.locator('h2')).to_have_text('China warning data coverage')
+        expect(card.locator('.coverage-summary strong')).to_have_text('2 / 77')
+        expect(card.locator('.coverage-note')).to_contain_text('past 6 hours')
+        expect(card.locator('.coverage-key strong')).to_have_text(['2', '1', '74'])
+        track = card.locator('.coverage-track')
+        track.scroll_into_view_if_needed()
+        expect(track).to_have_class('coverage-track coverage-reveal')
+        segments = track.locator('.coverage-segments')
+        assert segments.evaluate("el => getComputedStyle(el).animationName") == 'coverage-fill'
+        assert segments.evaluate("el => getComputedStyle(el, '::after').animationName") == 'coverage-sweep'
+        page.emulate_media(reduced_motion='reduce')
+        assert segments.evaluate("el => getComputedStyle(el).animationName") == 'none'
+        assert segments.evaluate("el => getComputedStyle(el, '::after').animationName") == 'none'
+        assert card.evaluate('el => el.scrollWidth <= el.clientWidth')
+        context.set_offline(True)
+        expect(card.locator('.real-time-chart-source')).to_contain_text('Saved snapshot')
+        page.clock.set_fixed_time(NOW + timedelta(minutes=2))
+        page.evaluate("window.dispatchEvent(new Event('offline'))")
+        expect(card.locator('.coverage-key strong')).to_have_text(['1', '2', '74'])
+        expect(track).to_have_class('coverage-track')
+        assert not errors, errors
+        context.close()
+
+    context, page, _, errors = open_home(browser, lambda route: route.abort())
+    page.goto(BASE + '/#/real-time-data')
+    card = page.locator('.real-time-coverage')
+    expect(card.locator('[role="status"]')).to_have_text('数据暂不可用')
+    expect(card.locator('.coverage-track')).to_have_count(0)
+    expect(card.locator('.coverage-summary')).to_have_count(0)
+    assert not errors, errors
+    context.close()
+    print('PASS China coverage counts, cutoff, animation, offline snapshot, and unavailable data')
+
+
 def verify_selected_city_card(browser):
     for fresh in (True, False):
         elapsed = 60000 if fresh else 25 * 3600000
@@ -484,6 +531,7 @@ if __name__ == "__main__":
         try:
             main(browser)
             verify_real_time_data(browser)
+            verify_china_coverage(browser)
             verify_selected_city_card(browser)
             verify_map_weather_selection(browser)
             verify_weather_illustrations(browser)

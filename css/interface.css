@@ -1979,6 +1979,60 @@ dialog.db-modal-card::backdrop { background: transparent; }
 /* Real-time data groups and the units shown by each feed. */
 .real-time-page { padding-block: clamp(24px, 4vw, 54px); }
 .real-time-page > h1 { margin: 0 0 26px; font-size: clamp(2rem, 4vw, 3.1rem); }
+.real-time-coverage {
+  margin-bottom: 22px;
+  padding: clamp(16px, 3.4vw, 36px);
+  border-inline-start: 4px solid var(--holo);
+  background: var(--card-solid);
+}
+.real-time-coverage h2 { font-size: clamp(1.1rem, 2.2vw, 1.55rem); }
+.coverage-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin-top: 12px;
+}
+.coverage-summary strong {
+  font-size: clamp(2.1rem, 6vw, 4.25rem);
+  line-height: 1.08;
+  font-variant-numeric: tabular-nums;
+  color: var(--holo);
+}
+.coverage-summary small { font-size: .52em; color: var(--text-mid); }
+.coverage-summary span { color: var(--text); font-weight: 650; }
+.coverage-track { overflow: hidden; border-radius: 6px; background: var(--card-2); }
+.coverage-segments { position: relative; display: flex; height: clamp(14px, 2.2vw, 24px); overflow: hidden; }
+.coverage-segments > span { min-width: 0; }
+.coverage-segments > span + span { box-shadow: inset 1px 0 var(--card-solid); }
+.coverage-fresh { background: var(--holo); }
+.coverage-older { background: var(--orange); }
+.coverage-missing { background: var(--text-dim); }
+.coverage-key {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr));
+  gap: 8px 18px;
+  margin: 15px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.coverage-key li { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.coverage-key i { width: 8px; height: 8px; border-radius: 2px; }
+.coverage-key strong { font-variant-numeric: tabular-nums; }
+.coverage-note { margin: 12px 0 0; color: var(--text-mid); font-size: .85rem; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduce-motion) .coverage-reveal .coverage-segments { animation: coverage-fill .65s ease-out both; }
+  :root:not(.reduce-motion) .coverage-reveal .coverage-segments::after {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 25%;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 24%), transparent);
+    content: '';
+    animation: coverage-sweep .8s .35s ease-out both;
+  }
+  @keyframes coverage-fill { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+  @keyframes coverage-sweep { from { transform: translateX(-100%); } to { transform: translateX(400%); } }
+}
 .real-time-region {
   --region-accent: #c5afff;
   margin-bottom: 22px;

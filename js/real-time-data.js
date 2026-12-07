@@ -6,6 +6,7 @@
   const feeds = root.NDGlobalFeeds;
   const bulletins = root.NDLiveBulletins;
   const status = root.GdacsStatus;
+  const api = root.__modules.api;
   const labels = {
     china: ['中国', 'China', 'China', 'Chine', 'Cina'],
     us: ['美国', 'United States', 'Estados Unidos', 'États-Unis', 'Stati Uniti'],
@@ -14,6 +15,13 @@
     severity: ['按严重程度统计的天气预警', 'Weather alerts by severity', 'Alertas meteorológicas por gravedad', 'Alertes météo par gravité', 'Allerte meteo per gravità'],
     live: ['实时来源', 'Live source', 'Fuente en directo', 'Source en direct', 'Fonte in tempo reale'],
     published: ['已发布快照', 'Published snapshot', 'Instantánea publicada', 'Instantané publié', 'Dati pubblicati'],
+    coverage: ['中国预警数据覆盖', 'China warning data coverage', 'Cobertura de datos de alertas en China', 'Couverture des données d’alerte en Chine', 'Copertura dei dati sulle allerte in Cina'],
+    coverageCount: ['有近期数据的监测城市', 'Tracked cities with recent data', 'Ciudades monitorizadas con datos recientes', 'Villes suivies avec des données récentes', 'Città monitorate con dati recenti'],
+    coverageWindow: ['近期数据：最近 {hours} 小时内成功查询', 'Recent data means a successful check in the past {hours} hours.', 'Datos recientes: consulta correcta en las últimas {hours} horas.', 'Données récentes : vérification réussie dans les {hours} dernières heures.', 'Dati recenti: verifica riuscita nelle ultime {hours} ore.'],
+    coverageFresh: ['近期数据', 'Recent data', 'Datos recientes', 'Données récentes', 'Dati recenti'],
+    coverageOlder: ['较早数据', 'Older data', 'Datos anteriores', 'Données plus anciennes', 'Dati meno recenti'],
+    coverageMissing: ['无可用记录', 'No usable record', 'Sin registro utilizable', 'Aucun relevé utilisable', 'Nessun dato utilizzabile'],
+    coverageCached: ['已保存的快照', 'Saved snapshot', 'Instantánea guardada', 'Instantané enregistré', 'Istantanea salvata'],
     previous: ['最近一次报告', 'Last reported', 'Último informe', 'Dernier signalement', 'Ultimo rapporto'],
     chartView: ['图表类型', 'Chart view', 'Tipo de gráfico', 'Type de graphique', 'Tipo di grafico'],
     ring: ['环形图', 'Ring chart', 'Gráfico de anillo', 'Graphique en anneau', 'Grafico ad anello'],
@@ -188,17 +196,87 @@
     cleanup = null;
   }
 
+  function mountChinaCoverage(panel) {
+    const body = panel.querySelector('[data-coverage-body]');
+    let snapshot, expiryTimer, pending, observer;
+    let active = true, revealed = false, previous = '';
+
+    function paint() {
+      clearTimeout(expiryTimer);
+      const data = api.getSnapshotCoverage(snapshot);
+      if (data) {
+        const isCached = data.cached || root.navigator.onLine === false;
+        const key = [data.fresh, data.older, data.missing, isCached].join(':');
+        if (key !== previous) {
+          previous = key;
+          observer?.disconnect();
+          const format = value => value.toLocaleString(lang());
+          const categories = [['fresh', 'coverageFresh'], ['older', 'coverageOlder'], ['missing', 'coverageMissing']];
+          const hours = root.__modules.reliability.maxAge / 3600000;
+          body.innerHTML = '<div class="coverage-summary"><strong>' + esc(format(data.fresh)) +
+            ' <small>/ ' + esc(format(data.total)) + '</small></strong><span>' + esc(text('coverageCount')) + '</span></div>' +
+            '<p class="real-time-chart-source">' + esc('WeatherCN · ' + text(isCached ? 'coverageCached' : 'published')) + '</p>' +
+            '<div class="coverage-track" aria-hidden="true"><div class="coverage-segments">' +
+            categories.filter(([name]) => data[name] > 0).map(([name]) =>
+              '<span class="coverage-' + name + '" style="flex:' + data[name] + '"></span>').join('') + '</div></div>' +
+            '<ul class="coverage-key">' + categories.map(([name, label]) =>
+              '<li><i aria-hidden="true" class="coverage-' + name + '"></i><span>' + esc(text(label)) +
+              '</span><strong>' + esc(format(data[name])) + '</strong></li>').join('') + '</ul>' +
+            '<p class="coverage-note">' + esc(text('coverageWindow').replace('{hours}', format(hours))) + '</p>';
+          if (!revealed && root.IntersectionObserver) {
+            observer = new IntersectionObserver(([entry], watching) => {
+              if (!active || revealed || !entry.isIntersecting || !body.contains(entry.target)) return;
+              entry.target.classList.add('coverage-reveal');
+              revealed = true;
+              watching.disconnect();
+            });
+            observer.observe(body.querySelector('.coverage-track'));
+          }
+        }
+        if (Number.isFinite(data.nextExpiry)) expiryTimer = setTimeout(paint, Math.max(0, data.nextExpiry - Date.now()));
+      } else {
+        previous = '';
+        observer?.disconnect();
+        body.innerHTML = '<p class="state-box" role="status">' + esc(web('dataUnavailable')) + '</p>';
+      }
+    }
+
+    function refresh() {
+      if (pending || document.hidden) return;
+      if (root.navigator.onLine === false && snapshot) {
+        paint();
+        return;
+      }
+      pending = api.loadSnapshot().then(data => {
+        snapshot = data;
+      }, () => { snapshot = null; }).finally(() => {
+        pending = null;
+        if (active) paint();
+      });
+    }
+
+    refresh();
+    return { refresh, stop: () => {
+      active = false;
+      clearTimeout(expiryTimer);
+      observer?.disconnect();
+    } };
+  }
+
   function mount(view) {
     unmount();
     const loading = '<p class="state-box" role="status">' + esc(T().loading) + '</p>';
     const trendPanel = '<section class="panel-card real-time-chart real-time-trend"></section>';
     view.innerHTML = '<div class="container real-time-page"><h1>' + esc(web('realTimeData')) + '</h1>' +
+      '<section class="panel-card real-time-coverage" aria-labelledby="coverageHeading"><h2 id="coverageHeading">' +
+      esc(text('coverage')) + '</h2><div data-coverage-body>' + loading + '</div></section>' +
       region('global', web('globalTab'), '#/global', web('mainGlobalCta'),
         '<div class="real-time-card-grid" data-real-time-global>' + loading + '</div>' + trendPanel) +
       region('china', text('china'), '#/china', web('mainChinaCta'), '<div id="realTimeChinaContent"></div>') +
       region('us', text('us'), '#/bulletins', web('bulletinsNav'), '<div data-real-time-us>' + loading + '</div>' + trendPanel) + '</div>';
     const globalPanel = view.querySelector('[data-real-time-global]');
     const usPanel = view.querySelector('[data-real-time-us]');
+    const coverage = mountChinaCoverage(view.querySelector('.real-time-coverage'));
     const controller = new AbortController();
     let globalResult;
     let usResult;
@@ -216,6 +294,7 @@
       if (Number.isFinite(next)) expiryTimer = setTimeout(paintUS, next - now);
     }
     function refresh() {
+      coverage.refresh();
       if (pending || document.hidden || root.navigator.onLine === false) return;
       pending = Promise.allSettled([
         Promise.all([feeds.gdacs().catch(() => null), feeds.quakes().catch(() => null)]).then(result => {
@@ -235,6 +314,7 @@
       ]).finally(() => { pending = null; });
     }
     function offline() {
+      coverage.refresh();
       renderGlobal(globalPanel, ...(globalResult || []));
       paintUS();
     }
@@ -245,6 +325,7 @@
     document.addEventListener('visibilitychange', refresh);
     cleanup = () => {
       controller.abort();
+      coverage.stop();
       view.removeEventListener('change', setChartView);
       clearInterval(interval);
       clearTimeout(expiryTimer);

@@ -136,6 +136,30 @@ function loadSharedSnapshot() {
   return snapshotPromise;
 }
 
+function snapshotCoverage(snapshot) {
+  const entries = snapshot?.entries;
+  if (!entries || typeof entries !== 'object' || Array.isArray(entries)) return null;
+  const reliability = window.__modules.reliability;
+  const now = Date.now();
+  const locationKeys = new Set(cities.PROVINCES.flatMap(province =>
+    cities.getCitiesOfProvince(province.name).map(city => city.key)).filter(Boolean));
+  const coverage = { total: locationKeys.size, fresh: 0, older: 0, missing: 0,
+    cached: cachedSnapshots.has(snapshot), nextExpiry: Infinity };
+  for (const key of locationKeys) {
+    const entry = entries['/alerts/v1/' + key + '.json'];
+    const state = validEntry(entry) ? reliability.freshness(entry.checkedAt, now) : 'unavailable';
+    if (state === 'available') {
+      coverage.fresh++;
+      coverage.nextExpiry = Math.min(coverage.nextExpiry, entry.checkedAt + reliability.maxAge);
+    } else if (state === 'outdated') {
+      coverage.older++;
+    } else {
+      coverage.missing++;
+    }
+  }
+  return coverage.total ? coverage : null;
+}
+
 function readSharedSnapshot(route, requirePublished) {
   return loadSharedSnapshot().then(function (snapshot) {
     if (requirePublished && cachedSnapshots.has(snapshot)) throw new Error('Could not download published warnings');
@@ -967,6 +991,7 @@ module.exports = {
     clearCaches();
   },
   loadSnapshot: loadSharedSnapshot,
+  getSnapshotCoverage: snapshotCoverage,
   getSnapshotInfo: function () { return snapshotInfo; },
   fetchAll: fetchAll,
   fetchAlertsOnly: fetchAlertsOnly,
