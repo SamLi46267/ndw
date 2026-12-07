@@ -700,6 +700,22 @@ body.gmap-lock .global-side { display: none; }
 .main-copy { max-width: 900px; padding-top: 36px; }
 .main-source-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
 .main-source-badges .eyebrow { margin: 0; font-size: .72rem; }
+.main-source-badges .eyebrow::before {
+  content: '';
+  flex: none;
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduce-motion, :has(.analytics-prompt[open])) .main-source-badges .eyebrow::before {
+    animation: pulse 1.8s ease-out 2;
+    animation-delay: var(--source-pulse-delay, 0s);
+  }
+  .main-source-badges .eyebrow:nth-child(3n + 2) { --source-pulse-delay: .18s; }
+  .main-source-badges .eyebrow:nth-child(3n) { --source-pulse-delay: .36s; }
+}
 .main-copy :is(.home-lang-btn, .theme-toggle) { font-size: .78rem; }
 @font-face {
   font-family: "Orbitron";
