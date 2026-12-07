@@ -1,6 +1,6 @@
 {
   "source": "GDACS",
-  "updatedAt": "2026-12-07T06:16:22.507Z",
+  "updatedAt": "2026-12-07T06:17:03.892Z",
   "range": [
     "2025-01-01",
     "2026-12-07"
@@ -146025,33 +146025,33 @@
     {
       "type": "Feature",
       "bbox": [
-        -48.4334,
-        -22.0703,
-        -48.4334,
-        -22.0703
+        -57.6317,
+        -25.2794,
+        -57.6317,
+        -25.2794
       ],
       "geometry": {
         "type": "Point",
         "coordinates": [
-          -48.4334,
-          -22.0703
+          -57.6317,
+          -25.2794
         ]
       },
       "properties": {
         "eventtype": "FL",
-        "eventid": 1104216,
-        "episodeid": 18,
+        "eventid": 1104311,
+        "episodeid": 2,
         "eventname": "",
         "glide": "",
-        "name": "Flood in Brazil",
-        "description": "Flood in Brazil",
-        "htmldescription": "Green Flood in Brazil from: 01 Oct 2026 01 to: 30 Nov 2026 01.",
+        "name": "Flood in Paraguay",
+        "description": "Flood in Paraguay",
+        "htmldescription": "Green Flood in Paraguay from: 27 Nov 2026 01 to: 03 Dec 2026 01.",
         "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
         "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
         "url": {
-          "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=FL&eventid=1104216&episodeid=18",
-          "report": "https://www.gdacs.org/report.aspx?eventid=1104216&episodeid=18&eventtype=FL",
-          "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=FL&eventid=1104216"
+          "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=FL&eventid=1104311&episodeid=2",
+          "report": "https://www.gdacs.org/report.aspx?eventid=1104311&episodeid=2&eventtype=FL",
+          "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=FL&eventid=1104311"
         },
         "alertlevel": "Green",
         "alertscore": 1,
@@ -146059,20 +146059,20 @@
         "episodealertscore": 0.5,
         "istemporary": "false",
         "iscurrent": "false",
-        "country": "Brazil",
-        "fromdate": "2026-10-01T01:00:00",
-        "todate": "2026-11-30T01:00:00",
-        "datemodified": "2026-12-07T06:10:51",
-        "iso3": "BRA",
+        "country": "Paraguay",
+        "fromdate": "2026-11-27T01:00:00",
+        "todate": "2026-12-03T01:00:00",
+        "datemodified": "2026-12-07T06:16:43",
+        "iso3": "PRY",
         "source": "GLOFAS",
         "sourceid": "",
         "polygonlabel": "Centroid",
         "Class": "Point_Centroid",
         "affectedcountries": [
           {
-            "iso2": "BR",
-            "iso3": "BRA",
-            "countryname": "Brazil"
+            "iso2": "PY",
+            "iso3": "PRY",
+            "countryname": "Paraguay"
           }
         ],
         "severitydata": {
@@ -146122,7 +146122,7 @@
         "country": "Malaysia",
         "fromdate": "2026-10-15T01:00:00",
         "todate": "2026-12-01T01:00:00",
-        "datemodified": "2026-12-07T06:05:44",
+        "datemodified": "2026-12-07T06:13:34",
         "iso3": "MYS",
         "source": "GLOFAS",
         "sourceid": "",
@@ -146133,6 +146133,66 @@
             "iso2": "MY",
             "iso3": "MYS",
             "countryname": "Malaysia"
+          }
+        ],
+        "severitydata": {
+          "severity": 0,
+          "severitytext": "Magnitude 0 ",
+          "severityunit": ""
+        }
+      }
+    },
+    {
+      "type": "Feature",
+      "bbox": [
+        -48.4334,
+        -22.0703,
+        -48.4334,
+        -22.0703
+      ],
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -48.4334,
+          -22.0703
+        ]
+      },
+      "properties": {
+        "eventtype": "FL",
+        "eventid": 1104216,
+        "episodeid": 18,
+        "eventname": "",
+        "glide": "",
+        "name": "Flood in Brazil",
+        "description": "Flood in Brazil",
+        "htmldescription": "Green Flood in Brazil from: 01 Oct 2026 01 to: 30 Nov 2026 01.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+        "url": {
+          "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=FL&eventid=1104216&episodeid=18",
+          "report": "https://www.gdacs.org/report.aspx?eventid=1104216&episodeid=18&eventtype=FL",
+          "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=FL&eventid=1104216"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": "false",
+        "country": "Brazil",
+        "fromdate": "2026-10-01T01:00:00",
+        "todate": "2026-11-30T01:00:00",
+        "datemodified": "2026-12-07T06:12:36",
+        "iso3": "BRA",
+        "source": "GLOFAS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "BR",
+            "iso3": "BRA",
+            "countryname": "Brazil"
           }
         ],
         "severitydata": {
@@ -156612,66 +156672,6 @@
           "severity": 7464,
           "severitytext": "Green impact for forestfire in 7464 ha",
           "severityunit": "ha"
-        }
-      }
-    },
-    {
-      "type": "Feature",
-      "bbox": [
-        -57.6317,
-        -25.2794,
-        -57.6317,
-        -25.2794
-      ],
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          -57.6317,
-          -25.2794
-        ]
-      },
-      "properties": {
-        "eventtype": "FL",
-        "eventid": 1104311,
-        "episodeid": 2,
-        "eventname": "",
-        "glide": "",
-        "name": "Flood in Paraguay",
-        "description": "Flood in Paraguay",
-        "htmldescription": "Green Flood in Paraguay from: 27 Nov 2026 01 to: 03 Dec 2026 01.",
-        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
-        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
-        "url": {
-          "geometry": "https://www.gdacs.org/gdacsapi/api/polygons/getgeometry?eventtype=FL&eventid=1104311&episodeid=2",
-          "report": "https://www.gdacs.org/report.aspx?eventid=1104311&episodeid=2&eventtype=FL",
-          "details": "https://www.gdacs.org/gdacsapi/api/events/geteventdata?eventtype=FL&eventid=1104311"
-        },
-        "alertlevel": "Green",
-        "alertscore": 1,
-        "episodealertlevel": "Green",
-        "episodealertscore": 0.5,
-        "istemporary": "false",
-        "iscurrent": "false",
-        "country": "Paraguay",
-        "fromdate": "2026-11-27T01:00:00",
-        "todate": "2026-12-03T01:00:00",
-        "datemodified": "2026-12-06T23:33:29",
-        "iso3": "PRY",
-        "source": "GLOFAS",
-        "sourceid": "",
-        "polygonlabel": "Centroid",
-        "Class": "Point_Centroid",
-        "affectedcountries": [
-          {
-            "iso2": "PY",
-            "iso3": "PRY",
-            "countryname": "Paraguay"
-          }
-        ],
-        "severitydata": {
-          "severity": 0,
-          "severitytext": "Magnitude 0 ",
-          "severityunit": ""
         }
       }
     },
