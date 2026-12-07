@@ -35,7 +35,6 @@
     red: ["红色", "Red", "Rojo", "Rouge", "Rosso"],
     applyDates: ["应用日期", "Apply dates", "Aplicar fechas", "Appliquer les dates", "Applica date"],
     resetDates: ["重置日期", "Reset dates", "Restablecer fechas", "Réinitialiser les dates", "Azzera date"],
-    generate: ["生成图表", "Generate plot", "Generar gráfico", "Générer le graphique", "Genera grafico"],
     area: ["面积图", "Area", "Área", "Aire", "Area"],
     compare: ["比较地区", "Compare places", "Comparar lugares", "Comparer les lieux", "Confronta località"],
     compareRun: ["开始比较", "Compare", "Comparar", "Comparer", "Confronta"],
@@ -236,7 +235,7 @@
     const labels = key => source === 'us' && root.NDLiveBulletins.areas[key] || key;
     const plots = root.NDHistoryPlots;
     let plotX = 'time', plotY = 'value', plotType = 'line', selection, selectionLabel = '';
-    let view = 'plot', generated = false, compared = false;
+    let view = 'plot', compared = false;
     let compareType = 'line', compareMode = 'count';
     const sides = [{place:'',type:''},{place:'',type:''}];
     const draft = {from:'',to:''};
@@ -303,9 +302,8 @@
         radioGroup('y',text('axisY'),allowedY,plotY,k=>k==='value' ? text(mode) : text(k)) +
         radioGroup('chart',text('chart'),kinds,plotType) +
         '<div class="hist-controls hist-builder-actions">' +
-        select('mode',text('measure'),options(['count','percent'],mode,text)) +
-        '<button type="button" class="hist-primary" data-hist="generate">' + text('generate') + '</button></div>' +
-        (generated && valid ? plots.draw({rows:filtered,x:plotX,y:plotY,kind:plotType,start,end,label:plotLabel,
+        select('mode',text('measure'),options(['count','percent'],mode,text)) + '</div>' +
+        (valid ? plots.draw({rows:filtered,x:plotX,y:plotY,kind:plotType,start,end,label:plotLabel,
           measure:text(mode),display,word:text}) + (filtered.length ? '<p>' + text('drill') + '</p>' : '') : '');
     }
     function compareEditor(start,end,valid) {
@@ -410,7 +408,7 @@
         (source === 'us' && windows.length ? '<details><summary>' + text('windows') + '</summary>' + windows.map(w=>'<p>' + esc(w.join(' — ')) + '</p>').join('') + '</details>' : '') +
         '<p>' + text('gap') + (view==='plot' && mode==='percent' ? ' ' + text('basis') : '') + '</p>' +
         '<strong aria-live="polite">' + text('records') + ' · ' + format(number) + '</strong>' +
-        (invalid ? '' : !number ? (generated && view==='plot' ? '' : '<p>' + text('noData') + '</p>') :
+        (invalid ? '' : !number ? (view==='plot' ? '' : '<p>' + text('noData') + '</p>') :
           '<p>' + text('overlap') + (['global','quake','gdacs'].includes(source) ?
             ' <a href="https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-physical-labels/" target="_blank" rel="noopener noreferrer">Natural Earth ↗</a>' : '') + '</p><div class="hist-geo">' + geoMap(filtered) +
           locationBars(rank(bins(filtered,r=>r.places)),number) + '</div>' +
@@ -532,12 +530,11 @@
         else batch = val;
         category = location = '';
         selection = null;
-        generated = compared = false;
+        compared = false;
         sides.forEach(side=>{ side.place = side.type = ''; });
         load();
         return;
       }
-      if (['x','y','chart','mode'].includes(key)) generated = false;
       if (key==='x') plotX = val;
       if (key==='y') plotY = val;
       if (key==='chart') plotType = val;
@@ -577,13 +574,12 @@
       else page = 0;
 
       if (action==='view') view = value;
-      if (action==='apply-dates' || action==='generate' || action==='compare-run') applyDates();
-      if (action==='generate') generated = true;
+      if (action==='apply-dates' || action==='compare-run') applyDates();
       if (action==='compare-run') compared = true;
       if (action==='reset-dates' || action==='reset') clearDates();
       if (action==='place') location = value;
       if (action==='reset') category = location = '';
-      if (['clear-plot','apply-dates','generate','reset-dates','reset','place'].includes(action)) selection = null;
+      if (['clear-plot','apply-dates','reset-dates','reset','place'].includes(action)) selection = null;
       render(undefined, action!=='prev' && action!=='next');
       if (action==='prev' || action==='next' || action==='place') host.querySelector('[data-records] > summary')?.focus();
       else {
