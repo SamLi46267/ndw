@@ -258,15 +258,17 @@ def verify_real_time_data(browser, *, desktop=False):
         frames = plot.evaluate("""el => {
             const sweep = el.getAnimations().find(a => a.animationName === 'chart-sector-sweep');
             sweep.pause();
-            return [0, 0.25, 0.75, 1].map(progress => {
+            return [0, 0.25, 0.5, 0.75, 1].map(progress => {
                 sweep.currentTime = progress * sweep.effect.getTiming().duration;
                 const style = getComputedStyle(el, '::before');
-                return [style.maskImage, style.backgroundImage];
+                return [parseFloat(style.getPropertyValue('--chart-sweep-angle')), style.backgroundImage];
             });
         }""")
-        for (mask, segments), angle in zip(frames, (0, 90, 270, 360)):
-            assert f'{angle}deg,' in mask, mask
-            assert segments == frames[0][1]
+        angles = [angle for angle, _ in frames]
+        assert angles[0] == 0 and angles[-1] == 360, angles
+        advances = [end - start for start, end in zip(angles, angles[1:])]
+        assert advances[0] > advances[1] > advances[2] > advances[3] > 0, advances
+        assert all(segments == frames[0][1] for _, segments in frames)
         assert '33.3333%' in frames[0][1] and '66.6667%' in frames[0][1], frames[0][1]
 
     page.locator('.home-lang [data-code="en"]').click()
