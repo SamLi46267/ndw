@@ -46,6 +46,16 @@
     choosePlace: ["选择地点", "Choose a place", "Elige un lugar", "Choisir un lieu", "Scegli una località"],
     compareBasis: ["共享时间范围。百分比分母为该地点在此时段内的全部存档记录。", "Both places use the same date range. Percentages use all archived records in that range for each place.", "Ambos lugares usan las mismas fechas. Los porcentajes usan todos los registros del lugar en ese periodo.", "Les lieux utilisent les mêmes dates. Les pourcentages portent sur tous les relevés du lieu durant la période.", "Le località usano le stesse date. Le percentuali usano tutti i record della località nel periodo."],
     compareShared: ["比较使用同一档案和日期范围。", "Compare records from the same archive and date range.", "Compara registros del mismo archivo y periodo.", "Comparez les relevés des mêmes archives et de la même période.", "Confronta i record dello stesso archivio e periodo."],
+    overview: ["概览", "Overview", "Resumen", "Aperçu", "Panoramica"],
+    charts: ["图表", "Charts", "Gráficos", "Graphiques", "Grafici"],
+    analyticsNav: ["分析导航", "Analytics navigation", "Navegación de análisis", "Navigation des analyses", "Navigazione analisi"],
+    monthly: ["月度变化", "Monthly change", "Cambio mensual", "Évolution mensuelle", "Variazione mensile"],
+    monthCurrent: ["本月", "This month", "Este mes", "Ce mois-ci", "Questo mese"],
+    monthPrevious: ["上月同期", "Same days last month", "Mismos días del mes pasado", "Mêmes jours du mois dernier", "Stessi giorni del mese scorso"],
+    monthlyBasis: ["在所选地点和灾害类型中比较两个月等长的完整 UTC 日期内的存档记录。此比较使用独立日期，存档覆盖可能变化。", "Compares archived records for the selected place and hazard over the same number of completed UTC days in each month. This comparison uses its own dates. Archive coverage can vary.", "Compara registros del lugar y tipo seleccionados con el mismo número de días UTC completos en cada mes. La comparación usa sus propias fechas y la cobertura puede variar.", "Compare les relevés du lieu et de l’aléa sélectionnés sur le même nombre de jours UTC complets par mois. La comparaison utilise ses propres dates et la couverture peut varier.", "Confronta i record della località e del pericolo selezionati per lo stesso numero di giorni UTC completi per mese. Il confronto usa date proprie e la copertura può variare."],
+    monthlyUnavailable: ["计算变化需要两段时间均有记录且所选存档均已加载。", "Change requires matching records in both periods and access to all selected archives.", "El cambio requiere registros en ambos periodos y acceso a todos los archivos seleccionados.", "La variation nécessite des relevés dans les deux périodes et l’accès à toutes les archives sélectionnées.", "La variazione richiede record in entrambi i periodi e l’accesso a tutti gli archivi selezionati."],
+    allPlaces: ["所有地点", "All places", "Todos los lugares", "Tous les lieux", "Tutte le località"],
+    coverage: ["来源与覆盖", "Sources and coverage", "Fuentes y cobertura", "Sources et couverture", "Fonti e copertura"],
     batch: ['查询批次', 'Query period', 'Periodo consultado', 'Période interrogée', 'Periodo interrogato'],
     currentArchive: ['常规档案', 'Regular archive', 'Archivo habitual', 'Archives courantes', 'Archivio ordinario'],
     source: ['档案', 'Archive', 'Archivo', 'Archives', 'Archivio'],
@@ -238,7 +248,7 @@
     const labels = key => source === 'us' && root.NDLiveBulletins.areas[key] || key;
     const plots = root.NDHistoryPlots;
     let plotX = 'time', plotY = 'value', plotType = 'line', selection, selectionLabel = '';
-    let view = 'plot';
+    let view = 'overview';
     let compareType = 'line', compareMode = 'count';
     const sides = [{place:'',type:''},{place:'',type:''}];
     const maxPlaces = 4;
@@ -308,7 +318,7 @@
         '<div class="hist-controls hist-builder-actions">' +
         select('mode',text('measure'),options(['count','percent'],mode,text)) + '</div>' +
         (valid ? plots.draw({rows:filtered,x:plotX,y:plotY,kind:plotType,start,end,label:plotLabel,
-          measure:text(mode),display,word:text}) + (filtered.length ? '<p>' + text('drill') + '</p>' : '') : '');
+          measure:text(mode),display,word:text}) + (filtered.length ? '<p>' + text('drill') + (mode==='percent' ? ' ' + text('basis') : '') + '</p>' : '') : '');
     }
     function compareEditor(start,end,valid) {
       const places = [...bins(rows,r=>r.places).keys()].sort((a,b)=>labels(a).localeCompare(labels(b),lang()));
@@ -359,11 +369,48 @@
         (valid && series.some(c=>c.matching.length) ? radioGroup('compare-chart',text('chart'),['line','area','bar'],compareType) +
           plots.comparison(series,{start,end,kind:compareType,mode:compareMode,word:text,lang:lang()}) : '');
     }
+    function navigation() {
+      return '<nav class="hist-tabs" aria-label="' + text('analyticsNav') + '">' + [
+        ['overview','overview','overview'],['plot','charts','chart'],['compare','compare','compare'],
+        ['places','place','place'],['records','records','records']
+      ].map(([key,label,icon])=>{
+        const section = key==='places' || key==='records';
+        return '<button type="button" data-hist="' + (section ? 'jump' : 'view') + '" value="' + key +
+          '"' + (section ? '' : ' aria-pressed="' + (view===key) + '"') + '>' +
+          '<span aria-hidden="true" class="hist-nav-icon hist-icon-' + icon + '"></span>' + text(label) + '</button>';
+      }).join('') + '</nav>';
+    }
+    function overview(filtered) {
+      const monthlyRows = rows.filter(r=>(!category || r.type===category) && (!location || r.places.includes(location)));
+      const months = plots.monthlyChange(monthlyRows);
+      const scope = [location ? labels(location) : text('allPlaces'),category,text(source)].filter(Boolean).join(' · ');
+      const signs = new Intl.NumberFormat(lang(),{signDisplay:'exceptZero'});
+      const relative = new Intl.NumberFormat(lang(),{signDisplay:'exceptZero',style:'percent',maximumFractionDigits:1});
+      const canCompare = months.change !== null && missingSources.length===0;
+      const direction = !canCompare || months.change===0 ? 'even' : months.change>0 ? 'up' : 'down';
+      const peak = Math.max(1,months.current.count,months.previous.count);
+      const monthCard = (key,period) => '<article><span>' + text(key) + '</span><strong>' +
+        (period.count ? format(period.count) : '—') + '</strong><small>' + esc(period.first && period.last ?
+          period.first + ' – ' + period.last + ' UTC' : '—') + '</small>' +
+        (period.count ? '<span class="hist-month-meter" aria-hidden="true"><i style="width:' +
+          (100*period.count/peak) + '%"></i></span>' : '') + '</article>';
+      const kinds = [...bins(filtered,r=>[r.type])].sort((a,b)=>b[1]-a[1]).slice(0,8);
+      const max = kinds[0]?.[1] || 1;
+      return '<div class="hist-overview"><section class="hist-monthly"><header><div><h3>' + text('monthly') +
+        '</h3><p>' + esc(scope) + '</p></div><span class="hist-delta hist-delta-' + direction + '" aria-label="' + text('monthly') + '">' +
+        (canCompare ? esc(signs.format(months.change) + ' · ' + relative.format(months.change/months.previous.count)) : '—') +
+        '</span></header><div class="hist-month-cards">' + monthCard('monthPrevious',months.previous) +
+        monthCard('monthCurrent',months.current) + '</div><p class="hist-caption">' +
+        text('monthlyBasis') + (canCompare ? '' : ' ' + text('monthlyUnavailable')) + '</p></section>' +
+        '<section class="hist-hazard-overview"><header><h3>' + text('type') + '</h3><strong aria-label="' + text('records') + '">' +
+        format(filtered.length) + '</strong></header>' + (kinds.length ? '<div class="hist-bars">' + kinds.map(([type,n])=>
+          '<button type="button" data-hist="hazard" value="' + esc(type) + '" aria-pressed="' + (type===category) + '"><span>' + esc(type) + '</span><b>' + format(n) +
+          '</b><i aria-hidden="true" style="width:' + (100*n/max) + '%;background:' + plots.color(type,'type') +
+          '"></i></button>').join('') + '</div>' : '<p>' + text('noData') + '</p>') + '</section></div>';
+    }
     function analysisPanel(filtered,start,end,valid) {
-      return '<section class="hist-builder"><div class="hist-tabs">' + ['plot','compare'].map(key=>
-        '<button type="button" data-hist="view" value="' + key + '" aria-pressed="' + (view===key) + '">' +
-        text(key) + '</button>').join('') + '</div>' + (view==='plot' ? plotEditor(filtered,start,end,valid) :
-          compareEditor(start,end,valid)) + '</section>';
+      return '<section class="hist-builder hist-view-' + view + '">' + (view==='overview' ? overview(filtered) :
+        view==='plot' ? plotEditor(filtered,start,end,valid) : compareEditor(start,end,valid)) + '</section>';
     }
     function locationBars(entries,total) {
       const max = Math.max(1,...entries.map(([,n])=>n));
@@ -419,6 +466,7 @@
     function render(focusKey, animate = true) {
       observer?.disconnect();
       const recordsOpen = host.querySelector('[data-records]')?.open;
+      const coverageOpen = host.querySelector('.hist-coverage')?.open;
       const start = from || dates[0], end = to || dates[1];
       const filtered = rows.filter(matches);
       const number = filtered.length;
@@ -428,18 +476,19 @@
       const plotRange = selection && view==='plot' ? [fit[0],fit.at(-1)] :
         [[start,dates[0]].sort().at(-1),[end,dates[1]].sort()[0]];
       const rank = groups => [...groups].sort((a,b)=> b[1]-a[1] || a[0].localeCompare(b[0]));
-      host.innerHTML = '<div class="hist-panel"><h2>' + text('title') + '</h2>' + controls() +
+      host.innerHTML = '<div class="hist-panel"><header class="hist-heading"><h2>' + text('title') + '</h2></header>' + navigation() +
+        '<div class="hist-filter-band">' + controls() + '</div>' +
         (missingSources.length ? '<p role="status">' + text('missingArchives') + ' · ' + missingSources.map(k=>text(k)).join(', ') + '</p>' : '') +
         (invalid ? '<p role="status">' + text('invalid') + '</p>' : '') +
         analysisPanel(filtered,...plotRange,!invalid) +
-        '<p>' + sourceNames[source] + ' · ' + text(source+'Note') + '</p><p>' + text('archiveRange') + ' (UTC) · ' +
+        '<details class="hist-coverage"' + (coverageOpen ? ' open' : '') + '><summary>' + text('coverage') + '</summary><p>' + sourceNames[source] + ' · ' + text(source+'Note') + '</p><p>' + text('archiveRange') + ' (UTC) · ' +
         (dates.length ? dates.join(' — ') : '—') + '</p>' +
         (source === 'us' && windows.length ? '<details><summary>' + text('windows') + '</summary>' + windows.map(w=>'<p>' + esc(w.join(' — ')) + '</p>').join('') + '</details>' : '') +
-        '<p>' + text('gap') + (view==='plot' && mode==='percent' ? ' ' + text('basis') : '') + '</p>' +
+        '<p>' + text('gap') + '</p></details>' +
         '<strong aria-live="polite">' + text('records') + ' · ' + format(number) + '</strong>' +
-        (invalid ? '' : !number ? (view==='plot' ? '' : '<p>' + text('noData') + '</p>') :
+        (invalid ? '' : !number ? (view==='compare' ? '<p>' + text('noData') + '</p>' : '') :
           '<p>' + text('overlap') + (['global','quake','gdacs'].includes(source) ?
-            ' <a href="https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-physical-labels/" target="_blank" rel="noopener noreferrer">Natural Earth ↗</a>' : '') + '</p><div class="hist-geo">' + geoMap(filtered) +
+            ' <a href="https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-physical-labels/" target="_blank" rel="noopener noreferrer">Natural Earth ↗</a>' : '') + '</p><div class="hist-geo" tabindex="-1">' + geoMap(filtered) +
           locationBars(rank(bins(filtered,r=>r.places)),number) + '</div>' +
           '<details class="hist-records" data-records' + (recordsOpen ? ' open' : '') + '><summary>' +
           text('records') + ' · ' + format(number) + '</summary>'  + filtered.slice(offset,offset+20).map((r,i)=>
@@ -594,6 +643,12 @@
       const el = e.target.closest('[data-hist],[data-place]');
       if (!el) return;
       const action = el.dataset.hist || 'place', value = el.dataset.place || el.value;
+      if (action==='jump') {
+        const target = host.querySelector(value==='places' ? '.hist-geo' : '[data-records] > summary');
+        if (target) { target.focus({preventScroll:true}); target.scrollIntoView({block:'start'}); }
+        else host.querySelector('[aria-live]')?.scrollIntoView({block:'center'});
+        return;
+      }
       if (action === 'regular') { batch = ''; load(); return; }
       if (action === 'retry') { load(); return; }
       if (action === 'prev') page--;
@@ -606,9 +661,10 @@
       if (action==='remove-place' && sides.length > 2) sides.splice(Number(value),1);
       if (action==='reset-dates' || action==='reset') clearDates();
       if (action==='place') location = value;
+      if (action==='hazard') category = category===value ? '' : value;
       if (action==='reset') category = location = '';
-      if (['clear-plot','apply-dates','reset-dates','reset','place'].includes(action)) selection = null;
-      render(action==='add-place' ? 'place-'+(sides.length-1) : undefined, action!=='prev' && action!=='next');
+      if (['clear-plot','apply-dates','reset-dates','reset','place','hazard'].includes(action)) selection = null;
+      render(action==='add-place' ? 'place-'+(sides.length-1) : action==='hazard' ? 'type' : undefined, action!=='prev' && action!=='next');
       if (action==='prev' || action==='next' || action==='place') host.querySelector('[data-records] > summary')?.focus();
       else {
         const button = '[data-hist="' + action + '"]' + (action==='view' ? '[value="' + value + '"]' : '');

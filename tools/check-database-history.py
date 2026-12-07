@@ -91,6 +91,11 @@ with sync_playwright() as pw:
 
         count(total_count)
         expect(page.get_by_role('button',name='Generate plot',exact=True)).to_have_count(0)
+        expect(page.get_by_role('navigation',name='Analytics navigation')).to_be_visible()
+        expect(page.locator('.hist-monthly')).to_be_visible()
+        page.locator('[data-hist=jump][value=records]').click()
+        expect(records.locator(':scope > summary')).to_be_focused()
+        page.locator('[data-hist=view][value=plot]').click()
         expect(page.get_by_text('X axis',exact=True)).to_be_visible()
         expect(page.get_by_text('Line',exact=True)).to_be_visible()
         expect(records).not_to_have_attribute('open','')
@@ -201,6 +206,24 @@ with sync_playwright() as pw:
         expect(page.locator('.hist-panel')).to_have_count(0)
         page.locator('[data-action=db-cat][data-v=analytics]').click()
         count(total_count)
+        next_month = [list(quake(1,38,56,f'feb-{i}')) for i in range(4)]
+        for row in next_month:
+            row[0] = int(datetime(2024, 2, 2, tzinfo=timezone.utc).timestamp()*1000)
+        archive = fixtures['global-quakes-history']
+        fixtures['global-quakes-history'] = {'rows':quakes+next_month}
+        page.clock.set_fixed_time(datetime(2024,2,4,12,tzinfo=timezone.utc))
+        page.reload()
+        expect(page.locator('.hist-monthly')).to_be_visible()
+        select('place','Russia')
+        expect(page.locator('.hist-month-cards strong')).to_have_text(['3','4'])
+        expect(page.locator('.hist-delta')).to_have_text('+1 · +33.3%')
+        expect(page.locator('.hist-month-cards small')).to_have_text([
+            '2024-01-01 – 2024-01-03 UTC','2024-02-01 – 2024-02-03 UTC',
+        ])
+        select('place','Libya')
+        expect(page.locator('.hist-month-cards strong')).to_have_text(['1','—'])
+        expect(page.locator('.hist-delta')).to_have_text('—')
+        fixtures['global-quakes-history'] = archive
         assert not errors, errors
         ctx.close()
         print('PASS date reset, named waters, automatic plots, comparison, and records',browser.browser_type.name,device['viewport'])
