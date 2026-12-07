@@ -246,11 +246,15 @@
     prompt.dataset.language = lang();
     prompt.innerHTML = '<h2 id="analyticsPromptTitle" tabindex="-1" autofocus>' + esc(labels.title) + '</h2>' +
       '<p id="analyticsPromptDescription">' + esc(labels.disclosure) + '</p>' +
+      '<a class="analytics-privacy" href="' + esc(analytics.privacyURL) + '" target="_blank" rel="noopener noreferrer">' +
+      esc(labels.privacy) + ' ↗</a>' +
       '<div class="analytics-choices">' +
-      '<button type="button" class="btn btn-outline" data-action="analytics-choice" data-value="accept">' +
-      esc(labels.accept) + '</button>' +
+      '<button type="button" class="btn btn-outline analytics-manage" data-action="manage-analytics">' +
+      esc(labels.manage) + '</button>' +
       '<button type="button" class="btn btn-outline" data-action="analytics-choice" data-value="decline">' +
-      esc(labels.decline) + '</button></div><div id="analyticsPromptFeedback" role="status"></div>';
+      esc(labels.decline) + '</button>' +
+      '<button type="button" class="btn analytics-accept" data-action="analytics-choice" data-value="accept">' +
+      esc(labels.accept) + '</button></div><div id="analyticsPromptFeedback" role="status"></div>';
     if (!prompt.open) prompt.showModal();
   }
 
@@ -2731,7 +2735,7 @@
         '<p>' + esc(analyticsText.disclosure) + '</p>' +
         '<p><a href="' + esc(analytics.privacyURL) + '" target="_blank" rel="noopener noreferrer">' +
         esc(analyticsText.privacy) + ' ↗</a></p>' +
-        switchRow(analyticsText.toggle, analytics.enabled(), 'toggle-analytics'));
+        '<div id="settingsAnalytics">' + switchRow(analyticsText.toggle, analytics.enabled(), 'toggle-analytics') + '</div>');
     }
 
     /* 缓存 + 请求统计 */
@@ -3006,6 +3010,7 @@
         if (entering && query.notifications === '1') settingsUI.notifExpanded = true;
         renderSettings();
         if (entering && query.section === 'data-checks') focusDetails('#settingsDataChecks');
+        if (query.section === 'analytics') focusDetails('#settingsAnalytics');
         break;
       default:
         if (!homeState.city) { initRegion(); }
@@ -3167,6 +3172,14 @@
         break;
       case 'toggle-notif': settingsUI.notifExpanded = !settingsUI.notifExpanded; renderSettings(); break;
       case 'toggle-notif-switch': toggleNotif(); break;
+      case 'manage-analytics': {
+        var prompt = document.getElementById('analyticsPrompt');
+        prompt.dataset.dismissed = 'true';
+        prompt.close();
+        if (location.hash === '#/settings?section=analytics') focusDetails('#settingsAnalytics');
+        else location.hash = '#/settings?section=analytics';
+        break;
+      }
       case 'analytics-choice': {
         var analytics = window.NDAnalytics;
         if (analytics.setConsent(d.value === 'accept')) {

@@ -1797,29 +1797,39 @@ dialog.db-modal-card::backdrop { background: transparent; }
 
 .analytics-prompt {
   position: fixed;
-  inset: auto 0 0;
-  margin: 0;
-  width: 100%;
-  max-width: none;
-  max-height: 100%;
-  padding: .875rem max(1rem, env(safe-area-inset-right), calc((100% - 48rem) / 2))
-    calc(.875rem + env(safe-area-inset-bottom))
-    max(1rem, env(safe-area-inset-left), calc((100% - 48rem) / 2));
-  background: var(--card);
+  inset: 0;
+  margin: auto;
+  width: min(52rem, calc(100% - 2rem));
+  max-height: min(90vh, 90dvh);
+  padding: clamp(1.25rem, 4vw, 3rem);
+  background: var(--card-solid);
   color: var(--text);
-  border: 0;
-  border-top: 1px solid var(--border-strong);
+  border: 1px solid var(--border-strong);
+  border-top: 4px solid var(--holo);
   border-radius: 0;
+  box-shadow: 0 20px 64px rgb(0 0 0 / 35%);
+  overflow: auto;
 }
 
 .analytics-prompt::backdrop { background: rgb(0 0 0 / 60%); }
-.analytics-prompt h2 { margin: 0; font-size: 1rem; }
-.analytics-prompt p { margin: .35rem 0 .75rem; color: var(--text-mid); }
-.analytics-choices { display: flex; flex-wrap: wrap; gap: .5rem; }
-.analytics-choices .btn { flex: 1 1 8rem; border-radius: 0; }
+.analytics-prompt h2 { margin: 0; font-size: clamp(1.25rem, 3vw, 1.75rem); }
+.analytics-prompt p { margin: .75rem 0; color: var(--text-mid); font-size: 1rem; line-height: 1.65; }
+.analytics-privacy { color: var(--holo-bright); text-decoration: underline; text-underline-offset: .2em; }
+.analytics-choices { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.75rem; }
+.analytics-choices .btn { border-radius: 0; white-space: normal; }
+.analytics-manage { margin-inline-end: auto; }
+.analytics-accept { background: var(--holo-soft); border-color: var(--holo); color: var(--text); }
+.analytics-accept:hover { background: var(--card-hover); }
+
+@media (max-width: 640px) {
+  .analytics-prompt { inset: auto 0 0; margin: 0 auto; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
+  .analytics-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .analytics-manage { grid-column: 1 / -1; margin-inline-end: 0; }
+  .analytics-choices .btn { padding-inline: .65rem; }
+}
 
 @media (prefers-reduced-motion: no-preference) {
-  .analytics-prompt[open] { animation: analytics-slide-up 220ms ease-out; }
+  :root:not(.reduce-motion) .analytics-prompt[open] { animation: analytics-slide-up 220ms ease-out; }
   @keyframes analytics-slide-up {
     from { transform: translateY(100%); }
   }

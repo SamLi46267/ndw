@@ -57,17 +57,17 @@
     it: ['Statistiche sulle visite', 'Consenti le statistiche sulle visite', 'Con il tuo consenso, misuriamo i caricamenti di pagina e le prestazioni del browser. Puoi disattivare l’opzione nelle Impostazioni.', 'Privacy delle statistiche', 'Impossibile salvare la preferenza sulle statistiche.']
   };
   var choices = {
-    zh: ['接受', '拒绝'],
-    en: ['Accept', 'Decline'],
-    es: ['Aceptar', 'Rechazar'],
-    fr: ['Accepter', 'Refuser'],
-    it: ['Accetta', 'Rifiuta']
+    zh: ['允许统计', '拒绝统计', '管理设置'],
+    en: ['Allow analytics', 'Decline analytics', 'Manage settings'],
+    es: ['Permitir estadísticas', 'Rechazar estadísticas', 'Gestionar preferencias'],
+    fr: ['Autoriser les statistiques', 'Refuser les statistiques', 'Gérer les préférences'],
+    it: ['Consenti le statistiche', 'Rifiuta le statistiche', 'Gestisci le preferenze']
   };
 
   function text(language) {
     var [title, toggle, disclosure, privacy, failedToSave] = copy[language] || copy.en;
-    var [accept, decline] = choices[language] || choices.en;
-    return { title, toggle, disclosure, privacy, failedToSave, accept, decline };
+    var [accept, decline, manage] = choices[language] || choices.en;
+    return { title, toggle, disclosure, privacy, failedToSave, accept, decline, manage };
   }
 
   root.NDAnalytics = {

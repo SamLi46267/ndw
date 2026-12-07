@@ -117,6 +117,22 @@ def run(browser):
     context.close()
     print("PASS opt-in and withdrawal through Settings")
 
+    for width in (320, 1440):
+        context, page, requests, errors = open_test(browser, configured=True)
+        page.set_viewport_size({"width": width, "height": 700})
+        banner = page.locator("#analyticsPrompt")
+        expect(banner.locator(".analytics-privacy")).to_be_visible()
+        assert banner.evaluate("(el) => el.scrollWidth <= el.clientWidth")
+        expect(banner.locator('[data-action="manage-analytics"]')).to_be_visible()
+        banner.locator('[data-action="manage-analytics"]').click()
+        expect(banner).not_to_be_visible()
+        expect(page.locator("#settingsAnalytics")).to_be_focused()
+        expect(page.locator('[data-action="toggle-analytics"]')).not_to_be_checked()
+        assert not requests and not errors
+        context.close()
+    print("PASS consent layout and Manage settings at phone and desktop widths")
+
+
     context, page, requests, errors = open_test(browser, configured=True, consent=True)
     page.wait_for_function("window.mockBeacon?.token")
     for route in ["china?city=440100", "china?level=red", "global?search=private-query",
