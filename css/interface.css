@@ -2241,12 +2241,11 @@ dialog.db-modal-card::backdrop { background: transparent; }
 .hist-controls select { min-width: 0; width: 100%; }
 .hist-controls label:has(select) { max-width: min(22rem,100%); }
 .hist-controls :is(select,input,button), .hist-panel .db-pager button { max-width: 100%; min-height: 44px; padding: .35rem .65rem; background: var(--card-solid); color: var(--text); border: 1px solid var(--border-strong); border-radius: 6px; }
-.hist-grid, .hist-geo { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 1.2rem; margin: 1.5rem 0; }
+.hist-geo { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 1.2rem; margin: 1.5rem 0; }
 .hist-bars { max-height: 19rem; overflow: auto; }
 .hist-bars button { width: 100%; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .25rem .6rem; padding: .45rem; color: var(--text); text-align: start; border-bottom: 1px solid var(--border); }
 .hist-bars button:hover { background: var(--holo-soft); }
 .hist-bars i { grid-column: 1/-1; height: 4px; border-radius: 2px; background: var(--holo); }
-.hist-gap { padding: .45rem; color: var(--text-mid); }
 .hist-map { width: 100%; align-self: center; background: var(--panel); border: 1px solid var(--border); }
 .hist-map path { fill: var(--card-2); stroke: var(--border-strong); stroke-width: .5px; vector-effect: non-scaling-stroke; }
 .hist-map circle, .hist-map .hist-state { fill: var(--holo); cursor: pointer; }
@@ -2267,8 +2266,52 @@ dialog.db-modal-card::backdrop { background: transparent; }
 .hist-panel time { font-variant-numeric: tabular-nums; color: var(--text-mid); }
 .hist-detail { max-height: 22rem; overflow: auto; white-space: pre-wrap; font-size: .9rem; padding: .75rem; }
 @media (max-width: 740px) {
-  .hist-grid, .hist-geo { grid-template-columns: minmax(0,1fr); }
+  .hist-geo { grid-template-columns: minmax(0,1fr); }
   .hist-controls { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 
 .hist-detail pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.hist-builder {
+  min-width: 0;
+  margin-block: 1rem;
+  padding: clamp(12px,2.4vw,22px);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card-2);
+}
+.hist-builder .hist-controls { margin-bottom: .85rem; }
+.hist-plot-scroll, .hist-values-scroll {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card-solid);
+}
+.hist-plot { display: block; min-width: 100%; max-width: none; }
+.hist-plot text { fill: var(--text); font-size: 13px; }
+.hist-plot line { stroke: var(--border); }
+.hist-plot polyline { fill: none; stroke-width: 2.5px; }
+.hist-plot [data-plot-pick] { cursor: pointer; }
+.hist-plot [data-plot-pick]:hover > :is(rect,circle) { opacity: 1; stroke: var(--text); stroke-width: 1.5px; }
+.hist-plot-values { margin-top: .75rem; }
+.hist-values-scroll { max-height: 18rem; margin-top: .4rem; }
+.hist-values-scroll table { width: 100%; border-collapse: collapse; font-size: .9rem; text-align: start; }
+.hist-values-scroll :is(th,td) { text-align: start; padding: .45rem .65rem; border-bottom: 1px solid var(--border); }
+.hist-values-scroll button { color: var(--holo-bright); text-decoration: underline; }
+.hist-records { padding: .8rem 1rem; border: 1px solid var(--border); border-radius: 8px; }
+.hist-records > summary { font-weight: 700; }
+.hist-records[open] > summary { margin-bottom: .55rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduce-motion) .hist-plot.hist-chart-pending .hist-plot-marks { opacity: 0; }
+  :root:not(.reduce-motion) .hist-plot.chart-reveal .hist-plot-marks {
+    animation: coverage-fill .48s cubic-bezier(.16, 1, .3, 1) backwards;
+  }
+  :root:not(.reduce-motion) .hist-plot.chart-reveal .hist-plot-bar {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: hist-column-grow .46s cubic-bezier(.16, 1, .3, 1) backwards;
+  }
+  @keyframes hist-column-grow { from { transform: scaleY(0); } }
+}

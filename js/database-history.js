@@ -4,6 +4,35 @@
   const { esc, lang, web } = root.NDCore;
   const words = {
     title: ['历史统计', 'Historical analytics', 'Análisis histórico', 'Statistiques historiques', 'Analisi storica'],
+    global: ["全球 · 所有灾害", "Global · All hazards", "Global · Todas las amenazas", "Monde · Tous les aléas", "Globale · Tutti i pericoli"],
+    earthquake: ["地震", "Earthquake", "Sismo", "Séisme", "Terremoto"],
+    time: ["时间", "Time", "Tiempo", "Temps", "Tempo"],
+    severity: ["发布等级", "Alert severity", "Nivel de alerta", "Niveau d’alerte", "Livello di allerta"],
+    magnitude: ["震级", "Magnitude", "Magnitud", "Magnitude", "Magnitudo"],
+    feed: ["数据来源", "Data source", "Fuente de datos", "Source des données", "Fonte dati"],
+    plot: ["自定义图表", "Build a chart", "Crear un gráfico", "Créer un graphique", "Crea un grafico"],
+    axisX: ["横轴", "X axis", "Eje X", "Axe X", "Asse X"],
+    axisY: ["纵轴", "Y axis", "Eje Y", "Axe Y", "Asse Y"],
+    chart: ["图表类型", "Chart type", "Tipo de gráfico", "Type de graphique", "Tipo di grafico"],
+    bar: ["柱形图", "Columns", "Columnas", "Colonnes", "Colonne"],
+    line: ["折线图", "Line", "Línea", "Courbe", "Linea"],
+    heat: ["热力图", "Heatmap", "Mapa de calor", "Carte thermique", "Mappa di calore"],
+    dot: ["点图", "Dots", "Puntos", "Points", "Punti"],
+    heatKey: ["颜色越深代表记录越多", "Stronger color shows more records", "El color más intenso indica más registros", "Une couleur plus intense indique plus de relevés", "Un colore più intenso indica più record"],
+    dotKey: ["点越大代表记录越多", "Larger dots show more records", "Los puntos más grandes indican más registros", "Les gros points indiquent plus de relevés", "I punti più grandi indicano più record"],
+    plotLimit: ["显示记录最多的类别，可用筛选查看其他类别。", "The plot shows the largest groups. Use the filters to view others.", "El gráfico muestra los grupos principales. Usa los filtros para ver los demás.", "Le graphique montre les principaux groupes. Filtrez pour voir les autres.", "Il grafico mostra i gruppi principali. Filtra per vedere gli altri."],
+    drill: ['点击图形标记或数值筛选匹配记录。','Select a mark or chart value to filter the matching records.','Selecciona una marca o valor para filtrar los registros.','Sélectionnez un repère ou une valeur pour filtrer les enregistrements.','Seleziona un simbolo o un valore per filtrare i record.'],
+    plotValues: ["图表数值", "Chart values", "Valores del gráfico", "Valeurs du graphique", "Valori del grafico"],
+    globalNote: ["地震按发生时间统计；GDACS 灾害按最早存档的开始时间统计。地震使用震级，GDACS 使用发布等级。", "Earthquakes use origin time and magnitude. GDACS incidents use the earliest archived start and their reported alert level.", "Los sismos usan hora de origen y magnitud. GDACS usa el inicio archivado y su nivel de alerta.", "Les séismes utilisent l’heure d’origine et la magnitude. GDACS utilise le premier début archivé et son niveau d’alerte.", "I terremoti usano l’ora di origine e la magnitudo. GDACS usa il primo inizio archiviato e il livello di allerta."],
+    overlap: ["地点可重叠。自然区域边界为近似值。", "Locations can overlap. Physical region boundaries are approximate.", "Las ubicaciones pueden solaparse. Los límites naturales son aproximados.", "Les lieux peuvent se recouper. Les limites naturelles sont approximatives.", "Le località possono sovrapporsi. I confini naturali sono approssimativi."],
+    offshore: ["近海或公海", "Offshore or open ocean", "Costa afuera o mar abierto", "Au large ou en pleine mer", "Al largo o in mare aperto"],
+    missingArchives: ['部分档案无法加载','Some archives could not be loaded','No se pudieron cargar algunos archivos','Certaines archives sont indisponibles','Alcuni archivi non sono disponibili'],
+    noPlace: ["地点未确认", "Location unassigned", "Ubicación sin asignar", "Lieu non attribué", "Località non assegnata"],
+    blue: ["蓝色", "Blue", "Azul", "Bleu", "Blu"],
+    yellow: ["黄色", "Yellow", "Amarillo", "Jaune", "Giallo"],
+    green: ["绿色", "Green", "Verde", "Vert", "Verde"],
+    orange: ["橙色", "Orange", "Naranja", "Orange", "Arancione"],
+    red: ["红色", "Red", "Rojo", "Rouge", "Rosso"],
     batch: ['查询批次', 'Query period', 'Periodo consultado', 'Période interrogée', 'Periodo interrogato'],
     currentArchive: ['常规档案', 'Regular archive', 'Archivo habitual', 'Archives courantes', 'Archivio ordinario'],
     source: ['档案', 'Archive', 'Archivo', 'Archives', 'Archivio'],
@@ -17,19 +46,17 @@
     from: ['从', 'From', 'Desde', 'Du', 'Dal'],
     to: ['至', 'Through', 'Hasta', 'Au', 'Al'],
     all: ['全部', 'All', 'Todo', 'Tout', 'Tutto'],
-    type: ['类别', 'Category', 'Categoría', 'Catégorie', 'Categoria'],
-    place: ['地点', 'Location', 'Ubicación', 'Lieu', 'Località'],
-    period: ['时段', 'Period', 'Periodo', 'Période', 'Periodo'],
-    trend: ['时间分布', 'Timeline', 'Cronología', 'Chronologie', 'Cronologia'],
+    type: ['灾害类型', 'Hazard type', 'Tipo de amenaza', 'Type d’aléa', 'Tipo di pericolo'],
+    place: ['国家或地区', 'Country or region', 'País o región', 'Pays ou région', 'Paese o regione'],
     records: ['匹配记录', 'Matching records', 'Registros coincidentes', 'Enregistrements correspondants', 'Record corrispondenti'],
     raw: ['存档字段', 'Archived fields', 'Campos archivados', 'Champs archivés', 'Campi archiviati'],
     basis: ['百分比以匹配记录总数为基数。', 'Percentages use the total number of matching records.', 'El porcentaje se calcula sobre los registros coincidentes.', 'Les pourcentages portent sur les enregistrements correspondants.', 'Le percentuali si riferiscono ai record corrispondenti.'],
-    gap: ['空白时段表示未找到存档记录，采集可能不完整。', 'A dash marks a period with no matching archived records. Collection may have gaps.', 'Un guion indica un periodo sin registros coincidentes. Puede haber lagunas.', 'Un tiret indique une période sans enregistrement correspondant. La collecte peut être incomplète.', 'Un trattino indica un periodo senza record corrispondenti. La raccolta può avere lacune.'],
+    gap: ['图表空白处没有匹配的存档记录，采集可能有缺口。','Blank areas have no matching archived records. Collection may have gaps.','Los espacios vacíos no tienen registros coincidentes. Puede haber lagunas.','Les espaces vides n’ont pas de relevé correspondant. La collecte peut avoir des lacunes.','Le aree vuote non hanno record corrispondenti. La raccolta può avere lacune.'],
     noData: ['没有匹配的存档记录', 'No matching archived records', 'Sin registros coincidentes', 'Aucun enregistrement correspondant', 'Nessun record corrispondente'],
     invalid: ['结束日期须晚于或等于开始日期', 'End date must be on or after the start date', 'La fecha final debe ser igual o posterior a la inicial', 'La fin doit suivre ou égaler le début', 'La fine deve essere uguale o successiva all’inizio'],
     reset: ['重置筛选', 'Reset filters', 'Restablecer filtros', 'Réinitialiser les filtres', 'Azzera filtri'],
     unknown: ['未提供', 'Unspecified', 'Sin especificar', 'Non précisé', 'Non specificato'],
-    quakeNote: ['按发生时间统计地震；位置按经纬度 10° 分组。历史 USGS 回填门槛为 M2.5。', 'Earthquakes by origin time, grouped into 10° map cells. The USGS historical backfill uses M2.5 and above.', 'Sismos por hora de origen y celdas de 10°. El histórico USGS usa M2,5 o más.', 'Séismes par date d’origine et par maille de 10°. Le rattrapage USGS couvre M2,5 et plus.', 'Terremoti per ora di origine e celle di 10°. Lo storico USGS usa M2,5 e oltre.'],
+    quakeNote: ['地震按发生时间归类。USGS 历史回填为 M2.5+。','Earthquakes are grouped by origin time. USGS backfill covers M2.5 and above.','Sismos agrupados por hora de origen. El histórico USGS usa M2,5 o más.','Séismes regroupés par date d’origine. Le rattrapage USGS couvre M2,5 et plus.','Terremoti raggruppati per ora di origine. Lo storico USGS usa M2,5 e oltre.'],
     gdacsNote: ['每个 GDACS 事件计一次，按最早存档的开始日期统计。详情含已保存的各期报告。', 'One record per GDACS event, dated by its earliest archived start. Details include the retained episodes.', 'Un registro por evento GDACS, según el primer inicio archivado. El detalle incluye los episodios.', 'Un enregistrement par événement GDACS, selon son premier début archivé. Le détail inclut les épisodes.', 'Un record per evento GDACS, secondo il primo inizio archiviato. Il dettaglio include gli episodi.'],
     chinaNote: ['按首次采集时间统计各城市的预警版本。两次查询之间可能漏报。地图为监测城市中心。', 'Warning versions per monitored city, dated by first observation. Notices between checks can be missed. Map points represent city centers.', 'Versiones por ciudad según la primera observación. Puede haber avisos entre consultas. Los puntos indican centros urbanos.', 'Versions par ville selon la première observation. Des avis peuvent manquer entre deux relevés. Les points indiquent les centres des villes.', 'Versioni per città secondo la prima osservazione. Alcuni avvisi possono sfuggire tra i controlli. I punti indicano i centri urbani.'],
     usNote: ['按发布时间统计实际 NWS 消息，包括更新和撤销。多州消息可出现在多个州。历史来自保存的快照及最近七天接口。', 'Actual NWS messages by issue time, including updates and cancellations. A message can cover several states. History comes from retained snapshots and the seven-day API.', 'Mensajes reales del NWS por emisión, incluidas actualizaciones y cancelaciones. Un aviso puede cubrir varios estados. Fuentes: instantáneas y API de siete días.', 'Messages réels du NWS par date d’émission, mises à jour et annulations incluses. Un avis peut couvrir plusieurs États. Sources : instantanés et API sur sept jours.', 'Messaggi effettivi NWS per emissione, inclusi aggiornamenti e annullamenti. Un avviso può coprire più stati. Fonti: istantanee e API di sette giorni.'],
@@ -39,10 +66,9 @@
     prev: ['上一页', 'Previous', 'Anterior', 'Précédent', 'Indietro']
   };
   function text(key) { return words[key][Math.max(0, ['zh','en','es','fr','it'].indexOf(lang()))]; }
-  const archives = ['quake', 'gdacs', 'china', 'us'];
+  const archives = ['global', 'quake', 'gdacs', 'china', 'us'];
   const filenames = { quake: 'global-quakes-history', gdacs: 'gdacs-disaster-history', china: 'china-warning-history', us: 'nws-history/index' };
-  const sourceNames = { quake: 'USGS / APIZERO', gdacs: 'GDACS', china: 'WeatherCN', us: 'NWS' };
-  const dayMs = 86400000;
+  const sourceNames = { global: 'USGS / APIZERO · GDACS', quake: 'USGS / APIZERO', gdacs: 'GDACS', china: 'WeatherCN', us: 'NWS' };
   const dateKey = time => new Date(time).toISOString().slice(0, 10);
   const json = async path => {
     const response = await fetch(path, {cache: 'no-cache'});
@@ -61,17 +87,60 @@
     const south = Math.min(80, Math.floor(lat / 10) * 10);
     return [west, south];
   }
-  function cellLabel(coords) {
-    const [w, s] = cell(coords);
-    return s + '°…' + (s + 10) + '° N, ' + w + '°…' + (w + 10) + '° E';
+  function polygons(feature) {
+    const g = feature.geometry;
+    return g?.type === 'Polygon' ? [g.coordinates] : g?.type === 'MultiPolygon' ? g.coordinates : [];
   }
-  function normalize(key, data) {
+  function insideRing(x,y,ring) {
+    let inside = false;
+    for (let i=0,j=ring.length-1; i<ring.length; j=i++) {
+      const [a,b] = ring[i], [c,d] = ring[j];
+      if ((b>y)!==(d>y) && x < a+(c-a)*(y-b)/(d-b)) inside = !inside;
+    }
+    return inside;
+  }
+  function locationIndex(world, regions) {
+    const display = new Intl.DisplayNames([lang()],{type:'region'});
+    const country = (code, name) => /^[A-Z]{2}$/.test(code || '') ? display.of(code) || name : name;
+    const countries = new Map((world?.features || []).map(({properties:p})=>[p.name.toLowerCase(),country(p.iso2,p.name)]));
+    function shapes(features, name) {
+      return features.flatMap(f => polygons(f).map(rings => {
+        const bounds = [180,90,-180,-90];
+        for (const [x,y] of rings[0]) {
+          bounds[0]=Math.min(bounds[0],x); bounds[1]=Math.min(bounds[1],y);
+          bounds[2]=Math.max(bounds[2],x); bounds[3]=Math.max(bounds[3],y);
+        }
+        return {name:name(f.properties),rings,bounds};
+      }));
+    }
+    const land = shapes(world?.features || [], p=>country(p.iso2,p.name));
+    const areas = shapes(regions?.features || [], p=>p['NAME_'+ lang().toUpperCase()] || p.NAME_EN);
+    function contains({bounds:[west,south,east,north],rings},[x,y]) {
+      return x>=west && x<=east && y>=south && y<=north &&
+        insideRing(x,y,rings[0]) && !rings.slice(1).some(ring=>insideRing(x,y,ring));
+    }
+    return {
+      reported: (name,iso2) => country(iso2,countries.get(name.toLowerCase()) || name),
+      places: (xy,reported = []) => {
+        if (!xy) return reported.length ? [...new Set(reported)] : [text('noPlace')];
+        const plotted = reported.length ? reported : [land.find(shape=>contains(shape,xy))?.name ||
+          text(world ? 'offshore' : 'noPlace')];
+        return [...new Set([...plotted, ...areas.filter(a=>contains(a,xy)).map(a=>a.name)])];
+      }
+    };
+  }
+  const levels = ['red','orange','yellow','blue','green','extreme','severe','moderate','minor'];
+  function severity(value) {
+    const key = String(value || '').toLowerCase();
+    return levels.includes(key) ? key : 'unknown';
+  }
+  function normalize(key, data, geoIndex) {
     const unknown = text('unknown');
     if (key === 'quake') return root.GdacsStatus.uniqueCatalogRows(data.rows).filter(r => root.GdacsStatus.isEarthquakeType(r[6])).map(r => {
       const xy = point([r[1], r[2]]);
       const m = r[4];
       const type = !Number.isFinite(m) ? unknown : m < 3 ? 'M < 3' : m >= 7 ? 'M ≥ 7' : Math.floor(m) + ' ≤ M < ' + (Math.floor(m) + 1);
-      return {time:r[0], type, places:[xy ? cellLabel(xy) : unknown], xy, title:r[5], detail:{id:r[7], originTime:new Date(r[0]).toISOString(), place:r[5], eventType:r[6], magnitude:m, depthKm:r[3], longitude:r[1], latitude:r[2]}};
+      return {time:r[0], type:text('earthquake'), magnitude:type, severity:'unknown', feed:'quake', places:geoIndex.places(xy), xy, title:r[5], detail:{id:r[7], originTime:new Date(r[0]).toISOString(), place:r[5], eventType:r[6], magnitude:m, depthKm:r[3], longitude:r[1], latitude:r[2]}};
     });
     if (key === 'gdacs') {
       const events = new Map();
@@ -86,24 +155,32 @@
         episodes.sort((a,b) => root.GdacsStatus.reportTime(b.properties) - root.GdacsStatus.reportTime(a.properties));
         const f = episodes[0], p = f.properties;
         const starts = episodes.map(e => root.GdacsStatus.time(e.properties.fromdate)).filter(Number.isFinite);
-        const countries = [...new Set(episodes.flatMap(e => (e.properties.affectedcountries || []).map(c => c.countryname)).filter(Boolean))];
-        return {time:starts.length ? Math.min(...starts) : null, type:root.NDGlobal.typeLabel(p.eventtype), places:countries.length ? countries : [p.country || unknown], xy:point(f.geometry?.coordinates), title:p.name, detail:episodes.map(e => e.properties)};
+        const countries = episodes.flatMap(({properties:e}) => {
+          if (e.affectedcountries?.length) return e.affectedcountries.filter(c=>c.countryname)
+            .map(c=>geoIndex.reported(c.countryname,c.iso2));
+          return String(e.country || '').split(/[,;]/).map(country=>country.trim()).filter(Boolean)
+            .map(country=>geoIndex.reported(country));
+        });
+        const xy = point(f.geometry?.coordinates);
+        return {time:starts.length ? Math.min(...starts) : null, type:root.NDGlobal.typeLabel(p.eventtype),
+          severity:severity(p.alertlevel), magnitude:unknown, feed:'gdacs', places:geoIndex.places(xy,countries),
+          xy, title:p.name, detail:episodes.map(e => e.properties)};
       });
     }
     if (key === 'china') {
       const cities = __require('cities'), districts = __require('districts'), i18n = __require('i18n');
       const byRoute = new Map();
       for (const province of cities.PROVINCES) for (const city of cities.getCitiesOfProvince(province.name)) {
-        if (city.key) byRoute.set('/alerts/v1/' + city.key + '.json', city);
+        if (city.key) byRoute.set('/alerts/v1/' + city.key + '.json', {...city,province:province.name});
       }
       return data.records.map(r => {
         const city = byRoute.get(r.route), geo = city && districts.getCityGeo(city.adcode);
         const a = r.alert, label = a.Description || {};
-        return {time:r.firstSeen, type:i18n.disasterName(a.Type || unknown, lang()), places:[city ? i18n.placeName(city.name, lang()) : r.route], xy:geo && point([geo.lng, geo.lat]), title:(lang() === 'zh' ? label.Localized : label.English) || label.Localized || a.Type, detail:r};
+        return {time:r.firstSeen, type:i18n.disasterName(a.Type || unknown, lang()), severity:severity(a.AlarmLevel), magnitude:unknown, feed:'china', places:[city ? i18n.placeName(city.province, lang()) : text('noPlace')], xy:geo && point([geo.lng, geo.lat]), title:(lang() === 'zh' ? label.Localized : label.English) || label.Localized || a.Type, detail:r};
       });
     }
-    return data.map(([id, sent, event, severity, states, kind]) => ({
-      time:Date.parse(sent), type:event || unknown, places:states.length ? states : [unknown], title:[event, severity, kind].filter(Boolean).join(' · '), id
+    return data.map(([id, sent, event, level, states, kind]) => ({
+      time:Date.parse(sent), type:event || unknown, severity:severity(level), magnitude:unknown, feed:'us', places:states.length ? states : [text('noPlace')], title:[event, level, kind].filter(Boolean).join(' · '), id
     }));
   }
 
@@ -112,23 +189,6 @@
     for (const row of rows) for (const k of getKeys(row)) groups.set(k, (groups.get(k) || 0) + 1);
     return groups;
   }
-  function timeline(rows, start, end) {
-    if (!start || !end || start > end) return [];
-    const monthly = Date.parse(end) - Date.parse(start) > 62 * dayMs;
-    const size = monthly ? 7 : 10;
-    const groups = bins(rows, row => [row.day?.slice(0,size)]);
-    const entries = [];
-    const cursor = new Date(start + 'T00:00:00Z');
-    if (monthly) cursor.setUTCDate(1);
-    while (cursor.getTime() <= Date.parse(end)) {
-      const k = dateKey(cursor).slice(0,size);
-      entries.push([k, groups.get(k)]);
-      if (monthly) cursor.setUTCMonth(cursor.getUTCMonth()+1);
-      else cursor.setUTCDate(cursor.getUTCDate()+1);
-    }
-    return entries;
-  }
-
   let chartObserver;
   function unmount() {
     chartObserver?.disconnect();
@@ -153,10 +213,24 @@
       observer.observe(chart);
     }
 
-    let source = 'quake', mode = 'count', rows = [], windows = [], map, page = 0, revision = 0;
+    let source = 'global', mode = 'count', rows = [], windows = [], map, page = 0, revision = 0;
     let batch = '', archivedMonths = [];
-    let dates = [], from = '', to = '', category = '', location = '', period = '';
+    let missingSources = [], dates = [], from = '', to = '', category = '', location = '';
     const labels = key => source === 'us' && root.NDLiveBulletins.areas[key] || key;
+    const plots = root.NDHistoryPlots;
+    let plotX = 'type', plotY = 'value', plotType = 'bar', selection, selectionLabel = '';
+    const dimensions = () => ['type','place','feed',...(source === 'quake' ? [] : ['severity']),
+      ...(['global','quake'].includes(source) ? ['magnitude'] : [])];
+    function plotLabel(axis,key) {
+      if (axis === 'axis') return text(key);
+      if (axis === 'place') return labels(key);
+      if (axis === 'feed') return sourceNames[key];
+      if (axis === 'severity') {
+        if (key === 'unknown') return text('unknown');
+        return ['extreme','severe','moderate','minor'].includes(key) ? root.NDLiveBulletins.severityLabel(key,lang()) : text(key);
+      }
+      return key;
+    }
     const cachedDays = new Map();
     function options(items, selected, label = k => k) {
       return items.map(k => '<option value="' + esc(k) + '"' + (k === selected ? ' selected' : '') + '>' + esc(label(k)) + '</option>').join('');
@@ -171,22 +245,36 @@
       return '<div class="hist-controls">' +
         select('source', text('source'), options(archives, source, text)) +
         (archivedMonths.length ? select('batch', text('batch'), '<option value="">' + text('currentArchive') + '</option>' + options(archivedMonths,batch)) : '') +
-        select('mode', text('measure'), options(['count','percent'],mode,text)) +
         ['from','to'].map(k => '<label>' + text(k) + ' (UTC)<input type="date" data-filter="' + k + '" value="' + esc(k === 'from' ? from : to) + '"></label>').join('') +
         choice('type',text('type'), bins(rows, r => [r.type]).keys(), category) +
         choice('place',text('place'), bins(rows, r => r.places).keys(), location, labels) +
-        (period ? '<button data-hist="period" value="">' + esc(period) + ' ×</button>' : '') +
+        (selection ? '<button data-hist="clear-plot">' + esc(selectionLabel) + ' ×</button>' : '') +
         '<button data-hist="reset">' + text('reset') + '</button></div>';
     }
     function display(n, total) {
       return mode === 'percent' ? (n / total).toLocaleString(lang(), {style:'percent', maximumFractionDigits:2}) : format(n);
     }
-    function bars(title, entries, filter, total) {
-      const max = Math.max(1,...entries.map(e=> e[1] || 0));
-      return '<section><h3>' + esc(title) + '</h3><div class="hist-bars">' + entries.map(([key,n]) =>
-        n ? '<button data-hist="' + filter + '" value="' + esc(key) + '"><span>' + esc(filter === 'place' ? labels(key) : key) + '</span><b>' +
-          display(n,total) + '</b><i aria-hidden="true" style="width:' + (100*n/(mode === 'percent' ? total : max)) + '%"></i></button>' :
-          '<div class="hist-gap">' + esc(key) + '　—</div>').join('') + '</div></section>';
+    function plotEditor(filtered, start, end) {
+      const available = dimensions();
+      if (!['time',...available].includes(plotX)) plotX = 'type';
+      const allowedY = ['value',...available.filter(axis=>axis!==plotX)];
+      if (!allowedY.includes(plotY)) plotY = 'value';
+      const kinds = plots.formats(plotX,plotY);
+      if (!kinds.includes(plotType)) plotType = kinds[0];
+      return '<section class="hist-builder"><h3>' + text('plot') + '</h3><div class="hist-controls">' +
+        select('x',text('axisX'),options(['time',...available],plotX,text)) +
+        select('y',text('axisY'),options(allowedY,plotY,k=>k==='value' ? text(mode) : text(k))) +
+        select('chart',text('chart'),options(kinds,plotType,text)) +
+        select('mode',text('measure'),options(['count','percent'],mode,text)) + '</div>' +
+        plots.draw({rows:filtered,x:plotX,y:plotY,kind:plotType,start,end,label:plotLabel,
+          measure:text(mode),display,word:text}) + (filtered.length ? '<p>' + text('drill') + '</p>' : '') + '</section>';
+    }
+    function locationBars(entries,total) {
+      const max = Math.max(1,...entries.map(([,n])=>n));
+      return '<section><h3>' + text('place') + '</h3><div class="hist-bars">' + entries.map(([key,n]) =>
+        '<button data-hist="place" value="' + esc(key) + '"><span>' + esc(labels(key)) + '</span><b>' +
+        display(n,total) + '</b><i aria-hidden="true" style="width:' + (100*n/(mode === 'percent' ? total : max)) +
+        '%;background:' + plots.color(key,'place') + '"></i></button>').join('') + '</div></section>';
     }
     function geoMap(filtered) {
       if (!map || !filtered.length) return '';
@@ -197,7 +285,7 @@
         for (const [code, name] of Object.entries(root.NDLiveBulletins.areas)) {
           if (!map.states[name]) continue;
           const n = groups.get(code);
-          shapes += '<path d="' + esc(map.states[name][0]) + '"' + (n ? ' class="hist-state" data-place="' + code + '" style="fill-opacity:' +
+          shapes += '<path d="' + esc(map.states[name][0]) + '"' + (n ? ' class="hist-state" data-place="' + code + '" style="fill:' + plots.color(code,'place') + ';fill-opacity:' +
             (.35 + .65 * Math.sqrt(n/filtered.length)) + '"' : '') + '><title>' + esc(name + (n ? ' · ' + display(n,filtered.length) : '')) + '</title></path>';
         }
       } else {
@@ -207,17 +295,18 @@
         for (const r of filtered) {
           if (!r.xy) continue;
           let [x,y] = r.xy;
-          if (source === 'quake' || source === 'gdacs') {
+          if (['global','quake','gdacs'].includes(source)) {
             const [w,s] = cell(r.xy);
             x = w + 5; y = s + 5;
           }
-          const k = [x,y,r.places[0]].join('|');
-          if (!markers.has(k)) markers.set(k,{x,y,place:r.places[0],n:0});
+          const place = r.places.includes(location) ? location : r.places[0];
+          const k = [x,y,place].join('|');
+          if (!markers.has(k)) markers.set(k,{x,y,place,n:0});
           markers.get(k).n++;
         }
         for (const m of markers.values()) {
           const radius = (source === 'china' ? .35 : .8) + Math.sqrt(m.n / filtered.length) * (source === 'china' ? 3 : 6);
-          shapes += '<circle data-place="' + esc(m.place) + '" cx="' + m.x + '" cy="' + -m.y + '" r="' + radius + '"><title>' +
+          shapes += '<circle data-place="' + esc(m.place) + '" cx="' + m.x + '" cy="' + -m.y + '" r="' + radius + '" style="fill:' + plots.color(m.place,'place') + '"><title>' +
             esc(m.place + ' · ' + display(m.n,filtered.length)) + '</title></circle>';
         }
       }
@@ -225,10 +314,13 @@
     }
     function matches(r) {
       return (!from || r.day && r.day >= from) && (!to || r.day && r.day <= to) &&
-        (!period || r.day?.startsWith(period)) && (!category || category === r.type) && (!location || r.places.includes(location));
+        (!category || category === r.type) && (!location || r.places.includes(location)) &&
+        (!selection || (plots.keysFor(r,selection.x,selection.precision).includes(selection.a) &&
+          (selection.y === 'value' || plots.keysFor(r,selection.y,selection.precision).includes(selection.b))));
     }
     function render(focusKey, animate = true) {
       observer?.disconnect();
+      const recordsOpen = host.querySelector('[data-records]')?.open;
       const start = from || dates[0], end = to || dates[1];
       const filtered = rows.filter(matches);
       const number = filtered.length;
@@ -236,21 +328,25 @@
       const fit = [...new Set(filtered.map(r=>r.day).filter(Boolean))].sort();
       const rank = groups => [...groups].sort((a,b)=> b[1]-a[1] || a[0].localeCompare(b[0]));
       host.innerHTML = '<div class="hist-panel"><h2>' + text('title') + '</h2>' + controls() +
+        (missingSources.length ? '<p role="status">' + text('missingArchives') + ' · ' + missingSources.map(k=>text(k)).join(', ') + '</p>' : '') +
         '<p>' + sourceNames[source] + ' · ' + text(source+'Note') + '</p><p>' + text('archiveRange') + ' (UTC) · ' +
         (dates.length ? dates.join(' — ') : '—') + '</p>' +
         (source === 'us' && windows.length ? '<details><summary>' + text('windows') + '</summary>' + windows.map(w=>'<p>' + esc(w.join(' — ')) + '</p>').join('') + '</details>' : '') +
         '<p>' + text('gap') + (mode === 'percent' ? ' ' + text('basis') : '') + '</p>' +
         '<strong aria-live="polite">' + text('records') + ' · ' + format(number) + '</strong>' +
-        (start && end && start > end ? '<p role="status">' + text('invalid') + '</p>' : !number ? '<p>' + text('noData') + '</p>' :
-          '<div class="hist-grid">' + bars(text('trend') + ' · UTC',timeline(filtered, period ? fit[0] : [start, dates[0]].sort().at(-1), period ? fit.at(-1) : [end, dates[1]].sort()[0]), 'period', number) +
-          bars(text('type'),rank(bins(filtered,r=>[r.type])),'type',number) + '</div>' +
-          '<div class="hist-geo">' + geoMap(filtered) + bars(text('place'),rank(bins(filtered,r=>r.places)),'place',number) + '</div>' +
-          '<section data-records><h3 tabindex="-1">' + text('records') + '</h3>' + filtered.slice(offset,offset+20).map((r,i)=>
+        (start && end && start > end ? '<p role="status">' + text('invalid') + '</p>' : !number ? plotEditor(filtered,start,end) :
+          plotEditor(filtered, selection ? fit[0] : [start,dates[0]].sort().at(-1),
+            selection ? fit.at(-1) : [end,dates[1]].sort()[0]) +
+          '<p>' + text('overlap') + (['global','quake','gdacs'].includes(source) ?
+            ' <a href="https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-physical-labels/" target="_blank" rel="noopener noreferrer">Natural Earth ↗</a>' : '') + '</p><div class="hist-geo">' + geoMap(filtered) +
+          locationBars(rank(bins(filtered,r=>r.places)),number) + '</div>' +
+          '<details class="hist-records" data-records' + (recordsOpen ? ' open' : '') + '><summary>' +
+          text('records') + ' · ' + format(number) + '</summary>'  + filtered.slice(offset,offset+20).map((r,i)=>
             '<details data-row="' + i + '"><summary><time>' + esc(r.day || '—') + '</time> ' + esc(r.title || r.type) + ' · ' +
             esc(r.places.map(labels).join(', ')) + '</summary><div class="hist-detail"></div></details>').join('') +
           '<div class="db-pager"><button data-hist="prev"' + (!page ? ' disabled' : '') + '>' + text('prev') + '</button>' +
-          (page+1) + ' / ' + Math.ceil(number/20) + '<button data-hist="next"' + (offset+20 >= number ? ' disabled' : '') + '>' + text('more') + '</button></div></section>') + '</div>';
-      if (animate) host.querySelectorAll('.hist-bars, .hist-map').forEach(watchChart);
+          (page+1) + ' / ' + Math.ceil(number/20) + '<button data-hist="next"' + (offset+20 >= number ? ' disabled' : '') + '>' + text('more') + '</button></div></details>') + '</div>';
+      if (animate) host.querySelectorAll('.hist-bars, .hist-map, .hist-plot').forEach(watchChart);
       if (focusKey) host.querySelector('[data-filter="' + focusKey + '"]')?.focus({preventScroll:true});
       for (const el of host.querySelectorAll('[data-row]')) {
         el.addEventListener('toggle', async () => {
@@ -258,14 +354,14 @@
           const row = filtered[offset+Number(el.dataset.row)], detail = el.querySelector('.hist-detail');
           try {
             let record = row.detail;
-            if (source === 'us') {
+            if (row.feed === 'us') {
               if (!cachedDays.has(row.day)) cachedDays.set(row.day,archiveFile('nws-history/'+row.day).catch(err=>{cachedDays.delete(row.day); throw err;}));
               record = (await cachedDays.get(row.day)).find(r => r.id === row.id);
               if (!record) throw Error('Missing message');
             }
-            const summary = source === 'us' ? record.description || record.headline :
-              source === 'gdacs' ? record[0]?.description :
-              source === 'china' ? record.alert.Area?.[0]?.Text : record.place;
+            const summary = row.feed === 'us' ? record.description || record.headline :
+              row.feed === 'gdacs' ? record[0]?.description :
+              row.feed === 'china' ? record.alert.Area?.[0]?.Text : record.place;
             const fields = document.createElement('details');
             const heading = document.createElement('summary');
             heading.textContent = text('raw');
@@ -292,17 +388,30 @@
           const manifest = await archiveFile('global-history/index').catch(() => ({}));
           months = (manifest[key] || []).filter(m => /^\d{4}-\d{2}$/.test(m)).sort().reverse();
         }
-        const dataPath = batch ? 'global-history/' + key + '-' + batch : filenames[key];
-        let data = await archiveFile(dataPath);
+        const sourceKeys = key === 'global' ? ['quake','gdacs'] : [key];
+        const maps = Promise.all([
+          key === 'us' ? null : json('assets/world-countries.geojson').catch(()=>null),
+          sourceKeys.some(k=>k==='quake' || k==='gdacs') ? json('assets/database-regions.geojson').catch(()=>null) : null
+        ]);
+        const geography = maps.then(([world,regions])=>locationIndex(world,regions));
         let covered = [];
-        if (key === 'us') {
-          covered = data.windows;
-          const shards = await Promise.all(Object.keys(data.months).sort().map(m => archiveFile('nws-history/'+m)));
-          data = shards.flatMap(shard => Object.values(shard).flat());
-        }
+        const archives = await Promise.allSettled(sourceKeys.map(async kind => {
+          const path = batch ? 'global-history/' + kind + '-' + batch : filenames[kind];
+          let data = await archiveFile(path);
+          if (kind === 'us') {
+            covered = data.windows;
+            const shards = await Promise.all(Object.keys(data.months).sort().map(m => archiveFile('nws-history/'+m)));
+            data = shards.flatMap(shard => Object.values(shard).flat());
+          }
+          return normalize(kind,data,await geography);
+        }));
         if (!host.isConnected || version !== revision) return;
+        missingSources = sourceKeys.filter((_,i)=>archives[i].status==='rejected');
+        if (missingSources.length === sourceKeys.length) throw Error('Archive unavailable');
+        const [world] = await maps;
         archivedMonths = months;
-        rows = normalize(key,data).sort((a,b)=> (b.time || 0)-(a.time || 0));
+        map = world ? landPaths(world) : null;
+        rows = archives.flatMap(record=>record.status==='fulfilled' ? record.value : []).sort((a,b)=> (b.time || 0)-(a.time || 0));
         for (const r of rows) r.day = Number.isFinite(r.time) ? dateKey(r.time) : '';
         const dated = rows.filter(r => r.day);
         dates = dated.length ? [dated.at(-1).day, dated[0].day] : [];
@@ -312,10 +421,11 @@
         if (host.isConnected && version === revision) host.innerHTML = '<p>' + web('dataUnavailable') + '</p>' + select('source',text('source'),options(archives,source,text)) + (batch ? ' <button data-hist="regular">' + text('currentArchive') + '</button>' : '') + ' <button data-hist="retry">↻</button>';
         return;
       }
+      if (key !== 'us') return;
       try {
-        const geometry = await json(key === 'us' ? 'assets/us-states-map.json' : 'assets/world-countries.geojson');
+        const geometry = await json('assets/us-states-map.json');
         if (!host.isConnected || version !== revision) return;
-        map = key === 'us' ? geometry : landPaths(geometry);
+        map = geometry;
         // Only insert the map; a delayed asset must preserve filters, focus, and open records.
         const picker = host.querySelector('[data-filter="place"]');
         if (picker && host.querySelector('.hist-geo')) {
@@ -329,35 +439,48 @@
       const key = e.target.dataset.filter, val = e.target.value;
       if (!key) return;
       page = 0;
-      if (key === 'source') { source = val; batch = category = location = period = ''; load(); return; }
-      if (key === 'batch') { batch = val; category = location = period = ''; load(); return; }
+      if (!['mode','chart'].includes(key)) selection = null;
+      if (key === 'source') { source = val; batch = category = location = ''; load(); return; }
+      if (key === 'batch') { batch = val; category = location = ''; load(); return; }
+      if (key === 'x') plotX = val;
+      if (key === 'y') plotY = val;
+      if (key === 'chart') plotType = val;
       if (key === 'mode') mode = val;
-      if (key === 'from') { from = val; period = ''; }
-      if (key === 'to') { to = val; period = ''; }
+      if (key === 'from') from = val;
+      if (key === 'to') to = val;
       if (key === 'type') category = val;
       if (key === 'place') location = val;
       render(key);
     };
     host.onclick = e => {
+      const mark = e.target.closest('[data-plot-pick]');
+      if (mark) {
+        const {x,a,y,b,precision} = JSON.parse(mark.dataset.plotPick);
+        selection = {x,a,y,b,precision};
+        selectionLabel = [plotLabel(x,a),y === 'value' ? '' : plotLabel(y,b)].filter(Boolean).join(' · ');
+        page = 0;
+        render();
+        host.querySelector('[data-records] > summary')?.focus();
+        return;
+      }
       const el = e.target.closest('[data-hist],[data-place]');
       if (!el) return;
       const action = el.dataset.hist || 'place', value = el.dataset.place || el.value;
       if (action === 'regular') { batch = ''; load(); return; }
       if (action === 'retry') { load(); return; }
       if (action === 'prev') page--; else if (action === 'next') page++; else page = 0;
-      if (action === 'period') period = value;
       if (action === 'type') category = value;
       if (action === 'place') location = value;
-      if (action === 'reset') { from = to = category = location = period = ''; }
+      if (action === 'clear-plot' || action === 'reset' || action === 'place') selection = null;
+      if (action === 'reset') { from = to = category = location = ''; }
       render(undefined, action !== 'prev' && action !== 'next');
-      if (action !== 'reset') host.querySelector('[data-records] h3')?.focus();
+      if (action !== 'reset') host.querySelector('[data-records] > summary')?.focus();
     };
     load();
   }
   function landPaths(data) {
     return data.features.map(f => {
-      const g = f.geometry, polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
-      const d = polys.flatMap(p => p.map(r => r.map(([x,y],i)=>(i?'L':'M')+Number(x)+','+(-Number(y))).join('')+'Z')).join('');
+      const d = polygons(f).flatMap(p => p.map(r => r.map(([x,y],i)=>(i?'L':'M')+Number(x)+','+(-Number(y))).join('')+'Z')).join('');
       return '<path d="' + d + '"/>';
     }).join('');
   }
