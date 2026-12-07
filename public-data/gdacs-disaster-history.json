@@ -1,11 +1,11 @@
 {
   "source": "GDACS",
-  "updatedAt": "2026-12-06T22:57:06.632Z",
+  "updatedAt": "2026-12-07T04:09:33.458Z",
   "range": [
     "2025-01-01",
     "2026-12-06"
   ],
-  "count": 5733,
+  "count": 5750,
   "features": [
     {
       "type": "Feature",
@@ -27260,19 +27260,45 @@
         "eventtype": "FL",
         "eventid": "1104310",
         "episodeid": "1",
-        "name": "Green flood alert in Indonesia",
-        "description": "On 07/12/2026, a flood started in Indonesia, lasting until 09/12/2026 (last update). The flood caused 0 deaths and 0 displaced .",
-        "country": "Indonesia",
-        "alertlevel": "Green",
-        "fromdate": "Mon, 07 Dec 2026 01:00:00 GMT",
-        "todate": "Wed, 09 Dec 2026 01:00:00 GMT",
-        "datemodified": "Wed, 02 Dec 2026 07:31:12 GMT",
-        "iscurrent": true,
+        "eventname": "",
+        "glide": "",
+        "name": "Flood in Indonesia",
+        "description": "Flood in Indonesia",
+        "htmldescription": "Green Flood in Indonesia from: 07 Dec 2026 01 to: 09 Dec 2026 01.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
         "url": {
           "report": "http://www.gdacs.org/report.aspx?eventtype=FL&eventid=1104310"
         },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Indonesia",
+        "fromdate": "Mon, 07 Dec 2026 01:00:00 GMT",
+        "todate": "Wed, 09 Dec 2026 01:00:00 GMT",
+        "datemodified": "Wed, 02 Dec 2026 07:31:12 GMT",
+        "iso3": "IDN",
+        "source": "GLOFAS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "ID",
+            "iso3": "IDN",
+            "countryname": "Indonesia"
+          }
+        ],
+        "severitydata": {
+          "severity": 0,
+          "severitytext": "Magnitude 0 ",
+          "severityunit": ""
+        },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -156077,7 +156103,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -156105,7 +156131,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034081"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -156309,7 +156335,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034122"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -156339,7 +156365,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -156367,7 +156393,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034079"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -156533,7 +156559,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -156708,7 +156734,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -156763,7 +156789,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -156793,7 +156819,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -156913,7 +156939,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -156943,7 +156969,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -156978,7 +157004,7 @@
         "country": "Côte d'Ivoire",
         "fromdate": "Thu, 26 Nov 2026 00:00:00 GMT",
         "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sun, 06 Dec 2026 20:24:07 GMT",
+        "datemodified": "Mon, 07 Dec 2026 01:04:55 GMT",
         "iso3": "CIV",
         "source": "GWIS",
         "sourceid": "",
@@ -156991,7 +157017,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -157020,7 +157046,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034192"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -157154,7 +157180,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034133"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -157245,7 +157271,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -157341,7 +157367,7 @@
         "country": "South Sudan",
         "fromdate": "Fri, 27 Nov 2026 00:00:00 GMT",
         "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sun, 06 Dec 2026 20:22:25 GMT",
+        "datemodified": "Mon, 07 Dec 2026 00:55:50 GMT",
         "iso3": "SSD",
         "source": "GWIS",
         "sourceid": "",
@@ -157360,7 +157386,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -157390,7 +157416,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -157529,7 +157555,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -157558,7 +157584,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -157606,7 +157632,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -157636,7 +157662,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -157690,7 +157716,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -157720,7 +157746,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -157884,7 +157910,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -157914,7 +157940,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -157968,7 +157994,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -158078,7 +158104,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -158133,7 +158159,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -158243,7 +158269,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -158272,7 +158298,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034156"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -158382,7 +158408,7 @@
           "severityunit": ""
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -158538,7 +158564,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -158647,7 +158673,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -158677,7 +158703,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -158786,7 +158812,7 @@
           "severityunit": ""
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -158957,7 +158983,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -159183,7 +159209,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -159212,7 +159238,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034199"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -159358,7 +159384,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -159374,45 +159400,19 @@
         "eventtype": "WF",
         "eventid": "1034217",
         "episodeid": "4",
-        "eventname": "",
-        "glide": "",
-        "name": "Forest fires in Nigeria",
-        "description": "Forest fires in Nigeria",
-        "htmldescription": "Green Forest fires in Nigeria from: 29 Nov 2026 to: 04 Dec 2026.",
-        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "url": {
-          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034217"
-        },
-        "alertlevel": "Green",
-        "alertscore": 1,
-        "episodealertlevel": "Green",
-        "episodealertscore": 0.5,
-        "istemporary": "false",
-        "iscurrent": true,
+        "name": "Green forest fire notification in Nigeria",
+        "description": "On 29/11/2026, a forest fire started in Nigeria,  until 04/12/2026.",
         "country": "Nigeria",
+        "alertlevel": "Green",
         "fromdate": "Sun, 29 Nov 2026 00:00:00 GMT",
         "todate": "Fri, 04 Dec 2026 00:00:00 GMT",
         "datemodified": "Thu, 03 Dec 2026 16:22:00 GMT",
-        "iso3": "NGA",
-        "source": "GWIS",
-        "sourceid": "",
-        "polygonlabel": "Centroid",
-        "Class": "Point_Centroid",
-        "affectedcountries": [
-          {
-            "iso2": "NG",
-            "iso3": "NGA",
-            "countryname": "Nigeria"
-          }
-        ],
-        "severitydata": {
-          "severity": 7591,
-          "severitytext": "Green impact for forestfire in 7591 ha",
-          "severityunit": "ha"
+        "iscurrent": true,
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034217"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -159442,7 +159442,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -159611,7 +159611,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -159843,7 +159843,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -160202,7 +160202,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -160422,7 +160422,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -160647,7 +160647,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -160702,7 +160702,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -160738,7 +160738,7 @@
         "country": "Australia",
         "fromdate": "Wed, 02 Dec 2026 00:00:00 GMT",
         "todate": "Sat, 05 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sun, 06 Dec 2026 20:07:20 GMT",
+        "datemodified": "Mon, 07 Dec 2026 00:12:28 GMT",
         "iso3": "AUS",
         "source": "GWIS",
         "sourceid": "",
@@ -160757,7 +160757,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -160913,7 +160913,7 @@
         "country": "Ghana",
         "fromdate": "Wed, 02 Dec 2026 00:00:00 GMT",
         "todate": "Fri, 04 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sun, 06 Dec 2026 20:06:46 GMT",
+        "datemodified": "Mon, 07 Dec 2026 00:11:37 GMT",
         "iso3": "GHA",
         "source": "GWIS",
         "sourceid": "",
@@ -160932,7 +160932,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -160987,7 +160987,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -161042,7 +161042,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -161207,7 +161207,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -161262,7 +161262,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -161482,7 +161482,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -162235,7 +162235,7 @@
           "severityunit": "km/h"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -162290,7 +162290,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -162345,7 +162345,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -162400,7 +162400,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -162455,7 +162455,7 @@
           "severityunit": ""
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -162510,7 +162510,7 @@
           "severityunit": ""
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -162784,7 +162784,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -301321,7 +301321,7 @@
         "country": "South Sudan",
         "fromdate": "Sun, 29 Nov 2026 00:00:00 GMT",
         "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sun, 06 Dec 2026 20:13:25 GMT",
+        "datemodified": "Mon, 07 Dec 2026 00:21:37 GMT",
         "iso3": "SSD",
         "source": "GWIS",
         "sourceid": "",
@@ -301340,7 +301340,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -301496,7 +301496,7 @@
         "country": "South Sudan, Central African Republic",
         "fromdate": "Thu, 03 Dec 2026 00:00:00 GMT",
         "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sun, 06 Dec 2026 20:05:27 GMT",
+        "datemodified": "Mon, 07 Dec 2026 00:11:12 GMT",
         "iso3": "SSD",
         "source": "GWIS",
         "sourceid": "",
@@ -301520,7 +301520,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -301556,7 +301556,7 @@
         "country": "South Sudan",
         "fromdate": "Fri, 04 Dec 2026 00:00:00 GMT",
         "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sun, 06 Dec 2026 20:04:54 GMT",
+        "datemodified": "Mon, 07 Dec 2026 00:05:29 GMT",
         "iso3": "SSD",
         "source": "GWIS",
         "sourceid": "",
@@ -301575,7 +301575,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -301611,7 +301611,7 @@
         "country": "Central African Republic, Sudan",
         "fromdate": "Fri, 04 Dec 2026 00:00:00 GMT",
         "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sun, 06 Dec 2026 20:03:46 GMT",
+        "datemodified": "Mon, 07 Dec 2026 00:07:36 GMT",
         "iso3": "CAF",
         "source": "GWIS",
         "sourceid": "",
@@ -301635,7 +301635,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -301791,7 +301791,7 @@
         "country": "Australia",
         "fromdate": "Wed, 02 Dec 2026 00:00:00 GMT",
         "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sun, 06 Dec 2026 20:07:44 GMT",
+        "datemodified": "Mon, 07 Dec 2026 00:12:51 GMT",
         "iso3": "AUS",
         "source": "GWIS",
         "sourceid": "",
@@ -301810,7 +301810,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -301975,7 +301975,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -302195,7 +302195,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -302250,7 +302250,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -302305,7 +302305,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -302480,7 +302480,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -302590,7 +302590,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -302645,7 +302645,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -302755,7 +302755,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -302810,7 +302810,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -302865,7 +302865,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -303085,7 +303085,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -303140,7 +303140,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -303250,7 +303250,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -303305,7 +303305,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -303360,7 +303360,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -303580,7 +303580,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -303746,7 +303746,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -303990,7 +303990,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -304025,7 +304025,7 @@
         "country": "Central African Republic, South Sudan, Sudan",
         "fromdate": "Fri, 04 Dec 2026 00:00:00 GMT",
         "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sun, 06 Dec 2026 20:03:59 GMT",
+        "datemodified": "Mon, 07 Dec 2026 00:09:09 GMT",
         "iso3": "CAF",
         "source": "GWIS",
         "sourceid": "",
@@ -304054,7 +304054,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -304110,7 +304110,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -304165,7 +304165,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -304200,7 +304200,7 @@
         "country": "Nigeria",
         "fromdate": "Sat, 28 Nov 2026 00:00:00 GMT",
         "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sun, 06 Dec 2026 20:21:44 GMT",
+        "datemodified": "Mon, 07 Dec 2026 00:35:55 GMT",
         "iso3": "NGA",
         "source": "GWIS",
         "sourceid": "",
@@ -304219,7 +304219,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -304284,7 +304284,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -304339,7 +304339,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -304394,7 +304394,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -304449,7 +304449,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -304505,7 +304505,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -304560,7 +304560,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -304615,7 +304615,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -304670,7 +304670,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -304725,7 +304725,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -304780,7 +304780,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -304844,7 +304844,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -304904,7 +304904,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -304960,7 +304960,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -305015,7 +305015,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -305069,7 +305069,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -305134,7 +305134,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -305190,7 +305190,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -305244,7 +305244,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -305299,7 +305299,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -305354,7 +305354,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -305409,7 +305409,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -305469,7 +305469,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -305524,7 +305524,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -305579,7 +305579,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -305634,7 +305634,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -305689,7 +305689,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -305744,7 +305744,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -305799,7 +305799,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -305854,7 +305854,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -305910,7 +305910,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -305965,7 +305965,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -306020,7 +306020,7 @@
         },
         "_currentFeed": true,
         "_verifiedAt": "2026-12-06T22:57:06.632Z",
-        "_active": true
+        "_active": false
       }
     },
     {
@@ -306084,7 +306084,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -306144,7 +306144,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     },
@@ -306199,7 +306199,885 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-06T22:57:06.632Z",
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          83.41,
+          -4.59
+        ]
+      },
+      "properties": {
+        "eventtype": "TC",
+        "eventid": "1001353",
+        "episodeid": "19",
+        "eventname": "BERTRAND-27",
+        "glide": "",
+        "name": "Tropical Cyclone BERTRAND-27",
+        "description": "Tropical Cyclone BERTRAND-27",
+        "htmldescription": "Green Tropical Cyclone BERTRAND-27 off-shore from: 03 Dec 2026  to: 07 Dec 2026 .",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/TC.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=TC&eventid=1001353"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 1,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "",
+        "fromdate": "Thu, 03 Dec 2026 06:00:00 GMT",
+        "todate": "Mon, 07 Dec 2026 00:00:00 GMT",
+        "datemodified": "Fri, 04 Dec 2026 08:05:09 GMT",
+        "iso3": "",
+        "source": "RSMC",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "countryonland": "",
+        "affectedcountries": [],
+        "severitydata": {
+          "severity": 242.776224,
+          "severitytext": "Tropical Cyclone (maximum wind speed of 243 km/h)",
+          "severityunit": "km/h"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.27897318246332,
+          -21.538163664893847
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034278",
+        "episodeid": "2",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 05 Dec 2026 to: 06 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034278"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
+        "datemodified": "Sun, 06 Dec 2026 20:03:20 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 5756,
+          "severitytext": "Green impact for forestfire in 5756 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.69107250339323,
+          -28.396472153253143
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034277",
+        "episodeid": "2",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 06 Dec 2026 to: 06 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034277"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Sun, 06 Dec 2026 00:00:00 GMT",
+        "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
+        "datemodified": "Sun, 06 Dec 2026 20:02:20 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 7464,
+          "severitytext": "Green impact for forestfire in 7464 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          136.40294542725638,
+          -20.72905688322927
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034265",
+        "episodeid": "3",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 05 Dec 2026 to: 06 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034265"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Sat, 05 Dec 2026 00:00:00 GMT",
+        "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
+        "datemodified": "Sun, 06 Dec 2026 16:03:08 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 11756,
+          "severitytext": "Green impact for forestfire in 11756 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          142.49476955087223,
+          -19.44330679130849
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034263",
+        "episodeid": "4",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 29 Nov 2026 to: 06 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034263"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Sun, 29 Nov 2026 00:00:00 GMT",
+        "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
+        "datemodified": "Sun, 06 Dec 2026 08:11:52 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 6064,
+          "severitytext": "Green impact for forestfire in 6064 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          144.2550680399061,
+          -17.04646090501167
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034262",
+        "episodeid": "4",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 03 Dec 2026 to: 06 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034262"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Thu, 03 Dec 2026 00:00:00 GMT",
+        "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
+        "datemodified": "Sun, 06 Dec 2026 08:04:08 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 10435,
+          "severitytext": "Green impact for forestfire in 10435 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          144.23770474450558,
+          -17.47352511109292
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034261",
+        "episodeid": "5",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 04 Dec 2026 to: 06 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034261"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Fri, 04 Dec 2026 00:00:00 GMT",
+        "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
+        "datemodified": "Sun, 06 Dec 2026 00:02:51 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 5470,
+          "severitytext": "Green impact for forestfire in 5470 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          139.3420130756779,
+          -21.614773152774198
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034251",
+        "episodeid": "6",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 04 Dec 2026 to: 06 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034251"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Fri, 04 Dec 2026 00:00:00 GMT",
+        "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
+        "datemodified": "Sat, 05 Dec 2026 20:03:34 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 9059,
+          "severitytext": "Green impact for forestfire in 9059 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          127.49109865779532,
+          -17.717131136311522
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034246",
+        "episodeid": "5",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 03 Dec 2026 to: 06 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034246"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Thu, 03 Dec 2026 00:00:00 GMT",
+        "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
+        "datemodified": "Sat, 05 Dec 2026 20:04:26 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 8234,
+          "severitytext": "Green impact for forestfire in 8234 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          142.0717055823318,
+          -19.192828966903807
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034236",
+        "episodeid": "11",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 28 Nov 2026 to: 06 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034236"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Sat, 28 Nov 2026 00:00:00 GMT",
+        "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
+        "datemodified": "Fri, 04 Dec 2026 16:12:48 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 11898,
+          "severitytext": "Green impact for forestfire in 11898 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          123.97264498465283,
+          -17.166165369986086
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034181",
+        "episodeid": "11",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 29 Nov 2026 to: 06 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034181"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Sun, 29 Nov 2026 00:00:00 GMT",
+        "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
+        "datemodified": "Tue, 01 Dec 2026 20:05:02 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 7178,
+          "severitytext": "Green impact for forestfire in 7178 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.44764452338313,
+          -17.307489950958274
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034180",
+        "episodeid": "14",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 30 Nov 2026 to: 06 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034180"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Mon, 30 Nov 2026 00:00:00 GMT",
+        "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
+        "datemodified": "Tue, 01 Dec 2026 20:03:45 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 12395,
+          "severitytext": "Green impact for forestfire in 12395 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          144.9155065722336,
+          -19.468218616917735
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034176",
+        "episodeid": "20",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 22 Nov 2026 to: 06 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034176"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Sun, 22 Nov 2026 00:00:00 GMT",
+        "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
+        "datemodified": "Tue, 01 Dec 2026 08:08:41 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 9152,
+          "severitytext": "Green impact for forestfire in 9152 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          122.75780049010125,
+          -17.429096755408512
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034162",
+        "episodeid": "15",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 27 Nov 2026 to: 06 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034162"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Fri, 27 Nov 2026 00:00:00 GMT",
+        "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
+        "datemodified": "Tue, 01 Dec 2026 08:04:20 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 13774,
+          "severitytext": "Green impact for forestfire in 13774 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          147.95797140447044,
+          -39.839167554320085
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034037",
+        "episodeid": "32",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 23 Nov 2026 to: 06 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034037"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Mon, 23 Nov 2026 00:00:00 GMT",
+        "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
+        "datemodified": "Mon, 23 Nov 2026 20:00:18 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 21319,
+          "severitytext": "Green impact for forestfire in 21319 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          127.41008625466667,
+          -17.677814396563925
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034266",
+        "episodeid": "3",
+        "name": "Green forest fire notification in Australia",
+        "description": "On 03/12/2026, a forest fire started in Australia,  until 06/12/2026.",
+        "country": "Australia",
+        "alertlevel": "Green",
+        "fromdate": "Thu, 03 Dec 2026 00:00:00 GMT",
+        "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
+        "datemodified": "Sun, 06 Dec 2026 16:06:05 GMT",
+        "iscurrent": true,
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034266"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          148.1145976242405,
+          -20.57856611993388
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034255",
+        "episodeid": "6",
+        "name": "Green forest fire notification in Australia",
+        "description": "On 01/12/2026, a forest fire started in Australia,  until 06/12/2026.",
+        "country": "Australia",
+        "alertlevel": "Green",
+        "fromdate": "Tue, 01 Dec 2026 00:00:00 GMT",
+        "todate": "Sun, 06 Dec 2026 00:00:00 GMT",
+        "datemodified": "Sat, 05 Dec 2026 20:15:50 GMT",
+        "iscurrent": true,
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034255"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-07T04:09:33.458Z",
         "_active": true
       }
     }
