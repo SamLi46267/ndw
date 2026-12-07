@@ -2200,7 +2200,7 @@ dialog.db-modal-card::backdrop { background: transparent; }
   font-variant-numeric: tabular-nums;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not(.reduce-motion) .chart-reveal .real-time-ring { animation: chart-sector-sweep .75s linear both; }
+  :root:not(.reduce-motion) .chart-reveal .real-time-ring { animation: chart-sector-sweep .5s linear both; }
   :root:not(.reduce-motion) .chart-reveal .real-time-ring::before {
     mask-image: conic-gradient(#000 0deg var(--chart-sweep-angle, 360deg), transparent 0deg);
   }
