@@ -1820,7 +1820,8 @@ dialog.db-modal-card::backdrop { background: transparent; }
 
 .analytics-prompt {
   position: fixed;
-  inset: max(.75rem, env(safe-area-inset-top), 4vh) 0 auto;
+  --analytics-top: max(.75rem, env(safe-area-inset-top), 4vh);
+  inset: var(--analytics-top) 0 auto;
   margin: 0 auto;
   width: min(52rem, calc(100% - 2rem));
   max-height: min(90vh, 90dvh);
@@ -1851,9 +1852,12 @@ dialog.db-modal-card::backdrop { background: transparent; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root:not(.reduce-motion) .analytics-prompt[open] { animation: analytics-slide-down 220ms ease-out; }
+  :root:not(.reduce-motion) .analytics-prompt[open] {
+    animation: analytics-slide-down 460ms cubic-bezier(.25, .46, .45, 1) both;
+  }
   @keyframes analytics-slide-down {
-    from { transform: translateY(calc(-100% - max(.75rem, env(safe-area-inset-top), 4vh))); }
+    from { transform: translateY(calc(-100% - var(--analytics-top))); }
+    to { transform: none; }
   }
 }
 

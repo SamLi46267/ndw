@@ -123,6 +123,25 @@ def run(browser):
         banner = page.locator("#analyticsPrompt")
         expect(banner.locator(".analytics-privacy")).to_be_visible()
         assert banner.evaluate("(el) => el.scrollWidth <= el.clientWidth")
+        positions = banner.evaluate("""el => {
+            const animation = el.getAnimations().find(item => item.animationName === 'analytics-slide-down');
+            animation.pause();
+            animation.currentTime = 0;
+            const startBottom = el.getBoundingClientRect().bottom;
+            animation.currentTime = animation.effect.getTiming().duration / 2;
+            const middleTop = el.getBoundingClientRect().top;
+            animation.finish();
+            return { startBottom, middleTop, endTop: el.getBoundingClientRect().top };
+        }""")
+        assert abs(positions["startBottom"]) <= 1, positions
+        assert positions["middleTop"] < 0 < positions["endTop"], positions
+        page.emulate_media(reduced_motion="reduce")
+        expect(banner).to_have_css("animation-name", "none")
+        page.emulate_media(reduced_motion="no-preference")
+        page.evaluate("wx.setStorageSync('access_reduce_motion', '1')")
+        page.reload()
+        expect(banner).to_be_visible()
+        expect(banner).to_have_css("animation-name", "none")
         expect(banner.locator('[data-action="manage-analytics"]')).to_be_visible()
         banner.locator('[data-action="manage-analytics"]').click()
         expect(banner).not_to_be_visible()
@@ -130,7 +149,7 @@ def run(browser):
         expect(page.locator('[data-action="toggle-analytics"]')).not_to_be_checked()
         assert not requests and not errors
         context.close()
-    print("PASS consent layout and Manage settings at phone and desktop widths")
+    print("PASS consent drop-down, reduced motion, and Manage settings at phone and desktop widths")
 
 
     context, page, requests, errors = open_test(browser, configured=True, consent=True)
