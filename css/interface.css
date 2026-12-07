@@ -698,7 +698,7 @@ body.gmap-lock .global-side { display: none; }
 }
 .main-landing-inner { max-width: 1360px; margin: 0 auto; padding-inline: 36px; }
 .main-copy { max-width: 900px; padding-top: 36px; }
-.main-source-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+.main-source-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: clamp(24px, 2vw, 28px); }
 .main-source-badges .eyebrow { margin: 0; font-size: .72rem; }
 .main-source-badges .eyebrow::before {
   content: '';
@@ -716,6 +716,7 @@ body.gmap-lock .global-side { display: none; }
   .main-source-badges .eyebrow:nth-child(3n + 2) { --source-pulse-delay: .18s; }
   .main-source-badges .eyebrow:nth-child(3n) { --source-pulse-delay: .36s; }
 }
+.main-copy .home-lang { margin-block: 0 clamp(8px, 1vw, 12px); }
 .main-copy :is(.home-lang-btn, .theme-toggle) { font-size: .78rem; }
 @font-face {
   font-family: "Orbitron";
@@ -723,7 +724,7 @@ body.gmap-lock .global-side { display: none; }
   font-weight: 400 900;
   font-display: swap;
 }
-.main-copy h1 { font-family: "Orbitron", system-ui, sans-serif; margin: 0 0 18px; font-size: clamp(2.8rem, 5.8vw, 5.5rem); line-height: 1.12; letter-spacing: -.025em; font-weight: 500; }
+.main-copy h1 { font-family: "Orbitron", system-ui, sans-serif; margin: 0 0 18px; font-size: clamp(2.8rem, 5.8vw, 5.5rem); line-height: 1.04; letter-spacing: -.025em; font-weight: 500; }
 .main-copy :is(h1, p) { text-shadow: 0 1px 12px rgba(0, 0, 0, .86); }
 .main-copy p { max-width: 760px; margin: 0; color: var(--text-mid); font-size: 1.04rem; line-height: 1.6; }
 .main-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
@@ -1531,7 +1532,6 @@ dialog.db-modal-card::backdrop { background: transparent; }
   .main-landing { padding-top: 16px; }
   .main-copy { padding-top: 0; }
   .main-copy h1 { margin-bottom: 8px; font-size: clamp(1.9rem, 8.6vw, 2.85rem); }
-  .main-source-badges { margin-bottom: 8px; }
   .main-copy p { font-size: .98rem; }
   .main-actions { margin-top: 14px; }
   .main-actions .btn { min-height: 48px; padding: 10px 14px; font-size: .9rem; }
