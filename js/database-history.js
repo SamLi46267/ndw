@@ -129,7 +129,30 @@
     return entries;
   }
 
+  let chartObserver;
+  function unmount() {
+    chartObserver?.disconnect();
+    chartObserver = null;
+  }
+
   function mount(host) {
+    unmount();
+    const observer = root.IntersectionObserver && new root.IntersectionObserver(entries => {
+      for (const {target, isIntersecting} of entries) {
+        if (!target.isConnected) observer.unobserve(target);
+        else if (isIntersecting) {
+          target.classList.replace('hist-chart-pending', 'chart-reveal');
+          observer.unobserve(target);
+        }
+      }
+    });
+    chartObserver = observer;
+    function watchChart(chart) {
+      if (!observer || !chart || observer !== chartObserver) return;
+      chart.classList.add('hist-chart-pending');
+      observer.observe(chart);
+    }
+
     let source = 'quake', mode = 'count', rows = [], windows = [], map, page = 0, revision = 0;
     let batch = '', archivedMonths = [];
     let dates = [], from = '', to = '', category = '', location = '', period = '';
@@ -162,7 +185,7 @@
       const max = Math.max(1,...entries.map(e=> e[1] || 0));
       return '<section><h3>' + esc(title) + '</h3><div class="hist-bars">' + entries.map(([key,n]) =>
         n ? '<button data-hist="' + filter + '" value="' + esc(key) + '"><span>' + esc(filter === 'place' ? labels(key) : key) + '</span><b>' +
-          display(n,total) + '</b><i style="width:' + (100*n/(mode === 'percent' ? total : max)) + '%"></i></button>' :
+          display(n,total) + '</b><i aria-hidden="true" style="width:' + (100*n/(mode === 'percent' ? total : max)) + '%"></i></button>' :
           '<div class="hist-gap">' + esc(key) + '　—</div>').join('') + '</div></section>';
     }
     function geoMap(filtered) {
@@ -204,7 +227,8 @@
       return (!from || r.day && r.day >= from) && (!to || r.day && r.day <= to) &&
         (!period || r.day?.startsWith(period)) && (!category || category === r.type) && (!location || r.places.includes(location));
     }
-    function render(focusKey) {
+    function render(focusKey, animate = true) {
+      observer?.disconnect();
       const start = from || dates[0], end = to || dates[1];
       const filtered = rows.filter(matches);
       const number = filtered.length;
@@ -226,6 +250,7 @@
             esc(r.places.map(labels).join(', ')) + '</summary><div class="hist-detail"></div></details>').join('') +
           '<div class="db-pager"><button data-hist="prev"' + (!page ? ' disabled' : '') + '>' + text('prev') + '</button>' +
           (page+1) + ' / ' + Math.ceil(number/20) + '<button data-hist="next"' + (offset+20 >= number ? ' disabled' : '') + '>' + text('more') + '</button></div></section>') + '</div>';
+      if (animate) host.querySelectorAll('.hist-bars, .hist-map').forEach(watchChart);
       if (focusKey) host.querySelector('[data-filter="' + focusKey + '"]')?.focus({preventScroll:true});
       for (const el of host.querySelectorAll('[data-row]')) {
         el.addEventListener('toggle', async () => {
@@ -256,6 +281,7 @@
       }
     }
     async function load() {
+      observer?.disconnect();
       const version = ++revision;
       const key = source;
       rows = []; map = null; windows = []; dates = []; page = 0;
@@ -295,6 +321,7 @@
         if (picker && host.querySelector('.hist-geo')) {
           const subset = rows.filter(matches);
           host.querySelector('.hist-geo').insertAdjacentHTML('afterbegin',geoMap(subset));
+          watchChart(host.querySelector('.hist-map'));
         }
       } catch { /* The location list also works without map geometry. */ }
     }
@@ -322,7 +349,7 @@
       if (action === 'type') category = value;
       if (action === 'place') location = value;
       if (action === 'reset') { from = to = category = location = period = ''; }
-      render();
+      render(undefined, action !== 'prev' && action !== 'next');
       if (action !== 'reset') host.querySelector('[data-records] h3')?.focus();
     };
     load();
@@ -334,5 +361,5 @@
       return '<path d="' + d + '"/>';
     }).join('');
   }
-  root.NDDatabaseHistory = {mount, title:() => text('title')};
+  root.NDDatabaseHistory = {mount, unmount, title:() => text('title')};
 })(window);

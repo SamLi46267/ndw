@@ -42,6 +42,16 @@ with sync_playwright() as pw:
         page.locator('#analyticsPrompt [data-value="decline"]').click()
         total = page.locator('.hist-panel strong').first
         expect(total).to_have_text('Matching records · 2')
+        timeline = page.locator('.hist-bars').first
+        timeline.scroll_into_view_if_needed()
+        expect(timeline).to_have_class('hist-bars chart-reveal')
+        fill = timeline.locator('i').first
+        expect(fill).to_have_css('animation-name', 'chart-bar-fill')
+        expect(fill).to_have_css('animation-timing-function', 'cubic-bezier(0.16, 1, 0.3, 1)')
+        expect(fill).to_have_css('transform', 'none')
+        map_chart = page.locator('.hist-map')
+        map_chart.scroll_into_view_if_needed()
+        expect(map_chart.locator('circle').first).to_have_css('animation-name', 'hist-map-reveal')
         expect(page.locator('.hist-gap')).to_contain_text('2024-01-02')
         page.locator('[data-filter=mode]').select_option('percent')
         bar = page.locator('button[data-hist=period]').first
@@ -74,6 +84,19 @@ with sync_playwright() as pw:
         expect(page.locator('.hist-panel')).to_have_count(0)
         page.locator('[data-action=db-cat][data-v=analytics]').click()
         expect(total).to_have_text('Matching records · 2')
+
+        page.emulate_media(reduced_motion='reduce')
+        timeline.scroll_into_view_if_needed()
+        expect(fill).to_have_css('animation-name', 'none')
+        expect(fill).to_have_css('transform', 'none')
+        expect(map_chart.locator('circle').first).to_have_css('opacity', '1')
+        page.emulate_media(reduced_motion='no-preference')
+        page.evaluate("localStorage.setItem('access_reduce_motion', JSON.stringify('1'))")
+        page.reload()
+        expect(page.locator('html')).to_have_class('reduce-motion')
+        timeline.scroll_into_view_if_needed()
+        expect(fill).to_have_css('animation-name', 'none')
+        expect(fill).to_have_css('transform', 'none')
         assert not errors, errors
         ctx.close()
-        print('PASS Database navigation, missing observations, categories, percentages and drill-down at',width)
+        print('PASS Database navigation, missing observations, percentages, record drill-down and chart motion at',width)

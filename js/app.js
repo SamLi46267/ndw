@@ -1156,6 +1156,7 @@
   }
 
   function renderDatabase() {
+    window.NDDatabaseHistory.unmount();
     var cats = dbCategories();
     if (!cats.some(function (c) { return c[0] === dbState.category; })) dbState.category = 'earthquake';
     viewEl.innerHTML = '<section class="database-page"><div class="container">' +
@@ -2929,6 +2930,7 @@
       return;
     }
     window.NDRealTimeData.unmount();
+    window.NDDatabaseHistory.unmount();
     if (window.NDLiveBulletins) { window.NDLiveBulletins.unmount(); }
     updateChinaMapSheet.dispose?.();
     updateChinaMapSheet = function () {};
