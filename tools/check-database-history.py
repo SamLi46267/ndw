@@ -101,7 +101,8 @@ with sync_playwright() as pw:
         expect(records).not_to_have_attribute('open','')
         expect(plot).to_have_attribute('aria-label','Count / Time · UTC')
         expect(plot.locator('polyline')).to_have_count(1)
-        expect(plot.locator('.hist-plot-marks title').filter(has_text='2024-01-02')).to_have_count(0)
+        expect(plot.locator('text title').filter(has_text='2024-01-02')).to_have_count(0)
+        assert plot.locator('line').count() > 3
 
         radio('chart','area')
         expect(plot.locator('.hist-plot-marks polygon')).to_have_count(1)

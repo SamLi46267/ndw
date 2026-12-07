@@ -19,18 +19,21 @@
     return [row[axis]];
   };
 
-  function timeKeys(start, end, monthly) {
-    if (!start || !end) return [];
-    const cursor = new Date(start + 'T00:00:00Z');
-    const last = Date.parse(end);
-    if (monthly) cursor.setUTCDate(1);
-    const keys = [];
-    while (cursor.getTime() <= last) {
-      keys.push(cursor.toISOString().slice(0, monthly ? 7 : 10));
-      if (monthly) cursor.setUTCMonth(cursor.getUTCMonth()+1);
-      else cursor.setUTCDate(cursor.getUTCDate()+1);
+  function adjacentDates(previous, current) {
+    if (!previous) return false;
+    if (previous.length===7) {
+      const [year,month] = previous.split('-').map(Number);
+      return new Date(Date.UTC(year,month,1)).toISOString().slice(0,7)===current;
     }
-    return keys;
+    return Date.parse(current)-Date.parse(previous)===86400000;
+  }
+
+  function numericTicks(peak, whole = true) {
+    const target = peak/5;
+    const scale = 10**Math.floor(Math.log10(target));
+    const step = [1,2,2.5,5,10].map(n=>n*scale).find(n=>n>=target);
+    const interval = whole ? Math.max(1,Math.ceil(step)) : Math.max(.001,step);
+    return Array.from({length:Math.floor(peak/interval)+1},(_,i)=>i*interval);
   }
 
   function aggregate(rows, x, y, start, end, label) {
@@ -49,15 +52,16 @@
       if (y !== 'value') for (const b of keysFor(row,y,precision)) add(frequenciesY,b);
     }
     function axisKeys(axis, frequencies, limit) {
-      if (axis === 'time') return timeKeys(start,end,monthly);
+      if (axis === 'time') return [...frequencies.keys()].sort();
       const selected = [...frequencies].sort((a,b) => b[1]-a[1]).slice(0,limit).map(([key]) => key);
       if (axis === 'severity') return selected.sort((a,b)=>severityOrder.indexOf(a)-severityOrder.indexOf(b));
       if (axis === 'magnitude') return selected.sort((a,b)=>label(axis,a).localeCompare(label(axis,b),undefined,{numeric:true}));
       return selected;
     }
-    const xs = axisKeys(x,frequenciesX,18);
     const ys = y === 'value' ? ['value'] : axisKeys(y,frequenciesY,14);
-    return {xs,ys,cells,precision,limited:frequenciesX.size>xs.length || frequenciesY.size>ys.length};
+    const candidates = axisKeys(x,frequenciesX,18);
+    const xs = x==='time' ? candidates.filter(a=>ys.some(b=>cells.get(a).has(b))) : candidates;
+    return {xs,ys,cells,precision,limited:(x!=='time' && frequenciesX.size>xs.length) || frequenciesY.size>ys.length};
   }
 
   function formats(x,y) {
@@ -81,10 +85,10 @@
     const abbreviated = (s,n) => esc(s.length > n ? s.slice(0,n-1)+'…' : s);
     axes.push('<text x="12" y="18">' + esc(yText) + '</text>');
     axes.push('<text x="' + (width-12) + '" y="' + (bottom+112) + '" text-anchor="end">' + esc(xText) + '</text>');
-    const levels = numeric ? [0,Math.ceil(max/2),max].filter((n,i,a)=>i===0 || n!==a[i-1]) : ys;
+    const levels = numeric ? numericTicks(max) : ys;
     for (const [i,b] of levels.entries()) {
       const py = numeric ? bottom-b/max*height : top+(i+.5)*height/ys.length;
-      const tick = numeric ? display(b,rows.length) : label(y,b);
+      const tick = numeric ? display(b,rows.length,4) : label(y,b);
       axes.push('<line x1="' + left + '" x2="' + (width-22) + '" y1="' + py + '" y2="' + py + '"/>' +
         '<text x="' + (left-8) + '" y="' + (py+4) + '" text-anchor="end"><title>' + esc(tick) + '</title>' + abbreviated(tick,21) + '</text>');
     }
@@ -97,7 +101,7 @@
       if (!time || i%Math.max(1,Math.ceil(72/step)) === 0 || i === xs.length-1) {
         axes.push('<text transform="translate(' + px + ' ' + (bottom+12) + ') rotate(42)"><title>' + esc(tick) + '</title>' + abbreviated(tick,16) + '</text>');
       }
-      if (linked && !cells.get(a)?.get('value')) {
+      if (linked && !adjacentDates(xs[i-1],a)) {
         if (segment.length > 1) paths.push(segment);
         segment = [];
       }
@@ -153,7 +157,6 @@
 
   function comparison(series, {start,end,kind,mode,word,lang}) {
     const monthly = Date.parse(end)-Date.parse(start)>62*86400000;
-    const dates = timeKeys(start,end,monthly);
     const precision = monthly ? 7 : 10;
     const percent = mode === 'percent';
     const value = (n,total) => percent ? 100*n/total : n;
@@ -166,12 +169,13 @@
       }
       return {name,total:scope,matching:matching.length,counts,accent:palette[i],dashed:i===1};
     });
-    if (!dates.length || !models.some(m=>m.matching)) return '';
+    const dates = [...new Set(models.flatMap(m=>[...m.counts.keys()]))].sort();
+    if (!dates.length) return '';
     const measure = word(mode);
     const step = Math.max(24,500/dates.length), left = 73, top = 33, bottom = 218;
     const width = left + dates.length*step + 21;
     const max = Math.max(0.001,...models.flatMap(m=>[...m.counts.values()].map(n=>value(n,m.total))));
-    const levels = percent ? [0,max/2,max] : [...new Set([0,Math.ceil(max/2),max])];
+    const levels = numericTicks(max,!percent);
     const axes = ['<text x="12" y="18">' + esc(measure) + '</text>'];
     for (const tick of levels) {
       const y = bottom-tick/max*(bottom-top);
@@ -190,6 +194,7 @@
       if (i%Math.ceil(72/step)===0 || i===dates.length-1) {
         axes.push('<text transform="translate(' + x + ' ' + (bottom+12) + ') rotate(42)">' + esc(key) + '</text>');
       }
+      if (!adjacentDates(dates[i-1],key)) models.forEach((_,j)=>finish(j));
       const cells = [];
       for (const [j,m] of models.entries()) {
         const n = m.counts.get(key);

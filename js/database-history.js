@@ -74,7 +74,7 @@
     records: ['匹配记录', 'Matching records', 'Registros coincidentes', 'Enregistrements correspondants', 'Record corrispondenti'],
     raw: ['存档字段', 'Archived fields', 'Campos archivados', 'Champs archivés', 'Campi archiviati'],
     basis: ['百分比以匹配记录总数为基数。', 'Percentages use the total number of matching records.', 'El porcentaje se calcula sobre los registros coincidentes.', 'Les pourcentages portent sur les enregistrements correspondants.', 'Le percentuali si riferiscono ai record corrispondenti.'],
-    gap: ['图表空白处没有匹配的存档记录，采集可能有缺口。','Blank areas have no matching archived records. Collection may have gaps.','Los espacios vacíos no tienen registros coincidentes. Puede haber lagunas.','Les espaces vides n’ont pas de relevé correspondant. La collecte peut avoir des lacunes.','Le aree vuote non hanno record corrispondenti. La raccolta può avere lacune.'],
+    gap: ['仅显示有匹配记录的日期。采集可能有缺口。','Only dates with matching records appear. Collection may have gaps.','Solo se muestran las fechas con registros coincidentes. Puede haber lagunas.','Seules les dates avec des relevés correspondants apparaissent. La collecte peut avoir des lacunes.','Sono mostrate solo le date con record corrispondenti. La raccolta può avere lacune.'],
     noData: ['没有匹配的存档记录', 'No matching archived records', 'Sin registros coincidentes', 'Aucun enregistrement correspondant', 'Nessun record corrispondente'],
     invalid: ['结束日期须晚于或等于开始日期', 'End date must be on or after the start date', 'La fecha final debe ser igual o posterior a la inicial', 'La fin doit suivre ou égaler le début', 'La fine deve essere uguale o successiva all’inizio'],
     reset: ['重置筛选', 'Reset filters', 'Restablecer filtros', 'Réinitialiser les filtres', 'Azzera filtri'],
@@ -302,8 +302,8 @@
         '<label><input type="radio" name="hist-' + id + '" data-filter="' + id + '" value="' + esc(key) + '"' +
         (key===current ? ' checked' : '') + '><span>' + esc(label(key)) + '</span></label>').join('') + '</div></fieldset>';
     }
-    function display(n, total) {
-      return mode === 'percent' ? (n / total).toLocaleString(lang(), {style:'percent', maximumFractionDigits:2}) : format(n);
+    function display(n, total, digits = 2) {
+      return mode === 'percent' ? (n / total).toLocaleString(lang(), {style:'percent', maximumFractionDigits:digits}) : format(n);
     }
     function plotEditor(filtered, start, end, valid) {
       const available = dimensions();
