@@ -37,9 +37,12 @@
     resetDates: ["重置日期", "Reset dates", "Restablecer fechas", "Réinitialiser les dates", "Azzera date"],
     area: ["面积图", "Area", "Área", "Aire", "Area"],
     compare: ["比较地区", "Compare places", "Comparar lugares", "Comparer les lieux", "Confronta località"],
-    compareRun: ["开始比较", "Compare", "Comparar", "Comparer", "Confronta"],
-    firstPlace: ["第一个地点", "First place", "Primer lugar", "Premier lieu", "Prima località"],
-    secondPlace: ["第二个地点", "Second place", "Segundo lugar", "Second lieu", "Seconda località"],
+    addPlace: ['添加地点','Add place','Añadir lugar','Ajouter un lieu','Aggiungi località'],
+    removePlace: ['移除地点','Remove place','Quitar lugar','Retirer le lieu','Rimuovi località'],
+    compareMetric: ['指标','Metric','Métrica','Indicateur','Metrica'],
+    compareAll: ['全部存档记录','All archived records','Todos los registros archivados','Tous les relevés archivés','Tutti i record archiviati'],
+    compareSelection: ['所选灾害记录','Selected hazard records','Registros de amenazas seleccionadas','Relevés des aléas sélectionnés','Record dei pericoli selezionati'],
+    compareHighlight: ['标记表示该行最高值。破折号表示没有匹配的存档记录。','Highlights mark the largest value in a row. A dash means no matching archived records.','Se destaca el valor mayor de cada fila. Un guion indica que no hay registros coincidentes.','La valeur la plus élevée est mise en évidence. Un tiret indique une absence de relevé correspondant.','È evidenziato il valore maggiore di ogni riga. Un trattino indica che non ci sono record corrispondenti.'],
     choosePlace: ["选择地点", "Choose a place", "Elige un lugar", "Choisir un lieu", "Scegli una località"],
     compareBasis: ["共享时间范围。百分比分母为该地点在此时段内的全部存档记录。", "Both places use the same date range. Percentages use all archived records in that range for each place.", "Ambos lugares usan las mismas fechas. Los porcentajes usan todos los registros del lugar en ese periodo.", "Les lieux utilisent les mêmes dates. Les pourcentages portent sur tous les relevés du lieu durant la période.", "Le località usano le stesse date. Le percentuali usano tutti i record della località nel periodo."],
     compareShared: ["比较使用同一档案和日期范围。", "Compare records from the same archive and date range.", "Compara registros del mismo archivo y periodo.", "Comparez les relevés des mêmes archives et de la même période.", "Confronta i record dello stesso archivio e periodo."],
@@ -235,9 +238,10 @@
     const labels = key => source === 'us' && root.NDLiveBulletins.areas[key] || key;
     const plots = root.NDHistoryPlots;
     let plotX = 'time', plotY = 'value', plotType = 'line', selection, selectionLabel = '';
-    let view = 'plot', compared = false;
+    let view = 'plot';
     let compareType = 'line', compareMode = 'count';
     const sides = [{place:'',type:''},{place:'',type:''}];
+    const maxPlaces = 4;
     const draft = {from:'',to:''};
     const dimensions = () => ['type','place','feed',...(source === 'quake' ? [] : ['severity']),
       ...(['global','quake'].includes(source) ? ['magnitude'] : [])];
@@ -308,27 +312,52 @@
     }
     function compareEditor(start,end,valid) {
       const places = [...bins(rows,r=>r.places).keys()].sort((a,b)=>labels(a).localeCompare(labels(b),lang()));
-      const inputs = sides.map(({place,type},i)=>{
-        const names = places.filter(p=>p!==sides[1-i].place);
-        const hazards = [...bins(rows.filter(r=>!place || r.places.includes(place)),r=>[r.type]).keys()];
-        return '<fieldset class="hist-compare-side"><legend>' + text(i===0 ? 'firstPlace' : 'secondPlace') + '</legend>' +
-          select('place-'+i,text('place'),'<option value="">' + text('choosePlace') + '</option>' + options(names,place,labels)) +
-          choice('hazard-'+i,text('type'),hazards,type) + '</fieldset>';
-      }).join('');
-      const ready = sides.every(side=>places.includes(side.place)) && sides[0].place!==sides[1].place;
-      const series = compared && ready && valid ? sides.map(({place,type})=>{
-        const scope = rows.filter(r=>r.day && dateMatches(r) && r.places.includes(place));
-        return {name:[labels(place),type || text('all')].join(' · '),scope:scope.length,
-          matching:scope.filter(r=>!type || r.type===type)};
-      }) : null;
+      const otherPlaces = places.length > sides.filter(side=>side.place).length;
+      const canAdd = sides.length < maxPlaces && otherPlaces && sides.every(side=>side.place);
+      const columns = sides.map(({place,type},i)=>{
+        const names = places.filter(p=>!sides.some((side,j)=>j!==i && side.place===p));
+        const hazards = place ? [...bins(rows.filter(r=>r.places.includes(place)),r=>[r.type]).keys()] : [];
+        const scope = place && valid ? rows.filter(r=>r.day && dateMatches(r) && r.places.includes(place)) : [];
+        return {
+          place,type,scope,counts:bins(scope,r=>[r.type]),matching: scope.filter(r=>!type || r.type===type),
+          header: '<th scope="col"><div class="hist-compare-side">' +
+            select('place-'+i,text('place') + ' ' + (i+1),'<option value="">' + text('choosePlace') + '</option>' + options(names,place,labels)) +
+            (place ? choice('hazard-'+i,text('type'),hazards,type) : '') +
+            (sides.length>2 ? '<button type="button" data-hist="remove-place" value="' + i + '">' + text('removePlace') + '</button>' : '') +
+            '</div></th>'
+        };
+      });
+      const showHighlights = columns.filter(c=>c.scope.length).length > 1;
+      const comparable = columns.filter(c=>c.place).every((c,_,a)=>c.type===a[0].type);
+      const hazardTypes = [...new Set(columns.flatMap(c=>[...c.counts.keys()]))].sort((a,b)=>a.localeCompare(b,lang()));
+      const share = (n,total) => compareMode==='percent' ? n/total : n;
+      function metric(label, getCount, highlight=true, rowClass='') {
+        const counts = columns.map(getCount);
+        const sizes = counts.map((n,i)=>n ? share(n,columns[i].scope.length) : null);
+        const max = Math.max(0,...sizes.filter(Number.isFinite));
+        return '<tr class="' + rowClass + '"><th scope="row">' + esc(label) + '</th>' + counts.map((n,i)=>{
+          const marked = showHighlights && highlight && max>0 && sizes[i]===max &&
+            sizes.some(v=>v!==null && v<max);
+          const value = n ? compareMode==='percent' ?
+            sizes[i].toLocaleString(lang(),{style:'percent',maximumFractionDigits:3}) : format(n) : '—';
+          return '<td>' + (marked ? '<strong class="hist-compare-highlight">' + esc(value) + '</strong>' :
+            rowClass ? '<strong>' + esc(value) + '</strong>' : esc(value)) + '</td>';
+        }).join('') + '</tr>';
+      }
+      const series = columns.filter(c=>c.place).map(c=>({name:[labels(c.place),c.type || text('all')].join(' · '),
+        scope:c.scope.length,matching:c.matching}));
+      const values = valid && series.length ? metric(text('compareAll'),c=>c.scope.length) +
+        metric(text('compareSelection'),c=>c.matching.length,comparable,'hist-compare-selected') +
+        hazardTypes.map(type=>metric(type,c=>c.counts.get(type))).join('') : '';
       return '<p>' + text(compareMode==='percent' ? 'compareBasis' : 'compareShared') + '</p>' +
-        '<div class="hist-compare-inputs">' + inputs + '</div>' +
-        radioGroup('compare-chart',text('chart'),['line','area','bar'],compareType) +
         '<div class="hist-controls hist-builder-actions">' +
         select('compare-mode',text('measure'),options(['count','percent'],compareMode,text)) +
-        '<button type="button" class="hist-primary" data-hist="compare-run"' + (ready ? '' : ' disabled') +
-        '>' + text('compareRun') + '</button></div>' +
-        (series ? plots.comparison(series,{start,end,kind:compareType,mode:compareMode,word:text,lang:lang()}) : '');
+        (canAdd ? '<button type="button" data-hist="add-place">+ ' + text('addPlace') + '</button>' : '') + '</div>' +
+        '<div class="hist-compare-table" tabindex="0" role="region" aria-label="' + esc(text('compare')) + '"><table><thead><tr><th scope="col">' +
+        text('compareMetric') + '</th>' + columns.map(c=>c.header).join('') + '</tr></thead><tbody>' + values + '</tbody></table></div>' +
+        (values ? '<p>' + text('compareHighlight') + '</p>' : '') +
+        (valid && series.some(c=>c.matching.length) ? radioGroup('compare-chart',text('chart'),['line','area','bar'],compareType) +
+          plots.comparison(series,{start,end,kind:compareType,mode:compareMode,word:text,lang:lang()}) : '');
     }
     function analysisPanel(filtered,start,end,valid) {
       return '<section class="hist-builder"><div class="hist-tabs">' + ['plot','compare'].map(key=>
@@ -530,8 +559,7 @@
         else batch = val;
         category = location = '';
         selection = null;
-        compared = false;
-        sides.forEach(side=>{ side.place = side.type = ''; });
+        sides.splice(0,sides.length,{place:'',type:''},{place:'',type:''});
         load();
         return;
       }
@@ -549,7 +577,6 @@
         side.type = '';
       }
       if (key.startsWith('hazard-')) sides[Number(key.slice(-1))].type = val;
-      if (key.startsWith('compare-') || key.startsWith('place-') || key.startsWith('hazard-')) compared = false;
       selection = null;
       render(key);
     };
@@ -574,13 +601,14 @@
       else page = 0;
 
       if (action==='view') view = value;
-      if (action==='apply-dates' || action==='compare-run') applyDates();
-      if (action==='compare-run') compared = true;
+      if (action==='apply-dates') applyDates();
+      if (action==='add-place' && sides.length < maxPlaces) sides.push({place:'',type:''});
+      if (action==='remove-place' && sides.length > 2) sides.splice(Number(value),1);
       if (action==='reset-dates' || action==='reset') clearDates();
       if (action==='place') location = value;
       if (action==='reset') category = location = '';
       if (['clear-plot','apply-dates','reset-dates','reset','place'].includes(action)) selection = null;
-      render(undefined, action!=='prev' && action!=='next');
+      render(action==='add-place' ? 'place-'+(sides.length-1) : undefined, action!=='prev' && action!=='next');
       if (action==='prev' || action==='next' || action==='place') host.querySelector('[data-records] > summary')?.focus();
       else {
         const button = '[data-hist="' + action + '"]' + (action==='view' ? '[value="' + value + '"]' : '');

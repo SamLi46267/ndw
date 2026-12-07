@@ -166,11 +166,7 @@
       }
       return {name,total:scope,matching:matching.length,counts,accent:palette[i],dashed:i===1};
     });
-    const legend = '<div class="hist-compare-summary">' + models.map(m=>'<div style="--series-color:' + m.accent + '">' +
-      '<b>' + esc(m.name) + '</b><strong>' + (m.matching ? format(value(m.matching,m.total)) : '—') +
-      '</strong><span>' + (m.matching ? esc(m.matching.toLocaleString(lang) + ' · ' + word('records')) :
-        esc(word('noData'))) + '</span></div>').join('') + '</div>';
-    if (!dates.length || !models.some(m=>m.matching)) return legend;
+    if (!dates.length || !models.some(m=>m.matching)) return '';
     const measure = word(mode);
     const step = Math.max(24,500/dates.length), left = 73, top = 33, bottom = 218;
     const width = left + dates.length*step + 21;
@@ -202,8 +198,8 @@
         const y = bottom-amount/max*(bottom-top);
         const title = '<title>' + esc(key + ' · ' + m.name + ' · ' + format(amount)) + '</title>';
         if (kind==='bar') {
-          const w = Math.min(32,step*.37);
-          marks.push('<rect class="hist-plot-bar" x="' + (x+(j-1)*w) + '" y="' + y + '" width="' + (w-1) +
+          const w = Math.min(32,step*.76/models.length);
+          marks.push('<rect class="hist-plot-bar" x="' + (x+(j-models.length/2)*w) + '" y="' + y + '" width="' + (w-1) +
             '" height="' + (bottom-y) + '" fill="' + m.accent + '" rx="2">' + title + '</rect>');
         } else {
           segments[j].push([x,y]);
@@ -215,7 +211,7 @@
     }
     models.forEach((_,i)=>finish(i));
     axes.push('<text x="' + (width-12) + '" y="' + (bottom+101) + '" text-anchor="end">' + esc(word('time')) + ' · UTC</text>');
-    return legend + '<div class="hist-plot-scroll" tabindex="0" role="region" aria-label="' + esc(word('compare')) +
+    return '<div class="hist-plot-scroll" tabindex="0" role="region" aria-label="' + esc(word('compare')) +
       '"><svg class="hist-plot hist-comparison" role="img" aria-label="' + esc(models.map(m=>m.name).join(' / ')) +
       '" viewBox="0 0 ' + width + ' ' + (bottom+110) + '" style="width:' + width + 'px">' + axes.join('') +
       '<g class="hist-plot-marks">' + paths.join('') + marks.join('') + '</g></svg></div>' +

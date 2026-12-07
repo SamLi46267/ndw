@@ -2344,11 +2344,16 @@ dialog.db-modal-card::backdrop { background: transparent; }
 .hist-builder-actions { margin-block: .85rem; }
 .hist-builder .hist-primary { border-color: var(--holo); background: var(--holo-soft); font-weight: 700; }
 .hist-builder .hist-primary:disabled { cursor: default; opacity: .55; }
-.hist-compare-inputs, .hist-compare-summary { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .7rem; }
 .hist-compare-side { display: grid; gap: .5rem; }
 .hist-compare-side label { display: grid; gap: .35rem; font-size: .86rem; }
 .hist-compare-side select { width: 100%; min-height: 44px; min-width: 0; padding-inline: .35rem; color: var(--text); background: var(--card-solid); border: 1px solid var(--border-strong); border-radius: 6px; }
-.hist-compare-summary { margin-block: .6rem 1rem; }
-.hist-compare-summary > div { display: grid; gap: .3rem; padding: .7rem; background: var(--card-solid); border-block-start: 3px solid var(--series-color); border-radius: 6px; overflow-wrap: anywhere; }
-.hist-compare-summary strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
-.hist-compare-summary span { font-size: .84rem; color: var(--text-mid); }
+
+.hist-compare-table { overflow: auto; max-width: 100%; border: 1px solid var(--border); border-radius: 8px; }
+.hist-compare-table table { width: 100%; border-spacing: 0; background: var(--card-solid); }
+.hist-compare-table :is(th,td) { padding: .6rem .7rem; text-align: start; border-bottom: 1px solid var(--border); }
+.hist-compare-table thead th { min-width: 10.5rem; vertical-align: top; }
+.hist-compare-table tr > :first-child { position: sticky; inset-inline-start: 0; z-index: 1; min-width: 8.5rem; background: var(--card-solid); }
+.hist-compare-table tbody td { text-align: center; font-variant-numeric: tabular-nums; }
+.hist-compare-table tbody tr:nth-child(even) > * { background: var(--card-2); }
+.hist-compare-table .hist-compare-side { margin: 0; }
+.hist-compare-highlight { display: inline-block; padding: .15rem .5rem; border-radius: 1rem; background: var(--holo-soft); color: var(--holo-bright); }
