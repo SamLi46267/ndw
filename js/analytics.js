@@ -57,11 +57,11 @@
     it: ['Statistiche sulle visite', 'Consenti le statistiche sulle visite', 'Con il tuo consenso, misuriamo i caricamenti di pagina e le prestazioni del browser. Puoi disattivare l’opzione nelle Impostazioni.', 'Privacy delle statistiche', 'Impossibile salvare la preferenza sulle statistiche.']
   };
   var choices = {
-    zh: ['允许统计', '拒绝统计', '管理设置'],
-    en: ['Allow analytics', 'Decline analytics', 'Manage settings'],
-    es: ['Permitir estadísticas', 'Rechazar estadísticas', 'Gestionar preferencias'],
-    fr: ['Autoriser les statistiques', 'Refuser les statistiques', 'Gérer les préférences'],
-    it: ['Consenti le statistiche', 'Rifiuta le statistiche', 'Gestisci le preferenze']
+    zh: ['允许', '拒绝', '管理设置'],
+    en: ['Allow', 'Decline', 'Manage settings'],
+    es: ['Permitir', 'Rechazar', 'Gestionar preferencias'],
+    fr: ['Autoriser', 'Refuser', 'Gérer les préférences'],
+    it: ['Consenti', 'Rifiuta', 'Gestisci le preferenze']
   };
 
   function text(language) {
