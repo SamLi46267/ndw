@@ -80,6 +80,7 @@ var UI = {
     defensePoints: '防御要点',
     guideNote: "预警颜色和阈值参照中国的预警制度。请以所在地主管部门发布的预警和行动指引为准。",
     emergencyPhone: "中国大陆紧急与公共服务电话",
+    usEmergencyPhone: "美国紧急与公共服务电话",
     materialList: '应急物资清单',
     prepared: '已备 {progress}%',
     evacuationTips: '避险要点',
@@ -305,6 +306,7 @@ var UI = {
     defensePoints: 'Key Actions',
     guideNote: "Warning colors and thresholds in these guides refer to Chinese warning systems. Follow the alerts and instructions issued for your location.",
     emergencyPhone: "Mainland China emergency and service numbers",
+    usEmergencyPhone: "U.S. emergency and service numbers",
     materialList: 'Emergency Kit Checklist',
     prepared: '{progress}% ready',
     evacuationTips: 'Safety Tips',
@@ -530,6 +532,7 @@ var UI = {
     defensePoints: 'Acciones clave',
     guideNote: "Los colores y umbrales corresponden a los sistemas de alerta chinos. Sigue los avisos e indicaciones emitidos para tu zona.",
     emergencyPhone: "Números de emergencia y servicios en China continental",
+    usEmergencyPhone: "Números de emergencia y servicios en Estados Unidos",
     materialList: 'Kit de Emergencia',
     prepared: '{progress}% listo',
     evacuationTips: 'Consejos de Seguridad',
@@ -755,6 +758,7 @@ var UI = {
     defensePoints: 'Mesures clés',
     guideNote: "Les couleurs et les seuils correspondent aux systèmes d’alerte chinois. Suivez les alertes et consignes émises pour votre lieu de résidence ou de passage.",
     emergencyPhone: "Numéros d’urgence et de services en Chine continentale",
+    usEmergencyPhone: "Numéros d’urgence et de services aux États-Unis",
     materialList: 'Kit d’Urgence',
     prepared: '{progress}% prêt',
     evacuationTips: 'Conseils de Sécurité',
@@ -980,6 +984,7 @@ var UI = {
     defensePoints: 'Azioni chiave',
     guideNote: "Colori e soglie si riferiscono ai sistemi di allerta cinesi. Segui le allerte e le istruzioni emesse per il luogo in cui ti trovi.",
     emergencyPhone: "Numeri di emergenza e di servizio nella Cina continentale",
+    usEmergencyPhone: "Numeri di emergenza e di servizio negli Stati Uniti",
     materialList: 'Kit di Emergenza',
     prepared: '{progress}% pronto',
     evacuationTips: 'Consigli di Sicurezza',
@@ -1181,6 +1186,21 @@ var PHONES_I18N = {
   fr: [['Police', 'Sécurité et urgences'], ['Pompiers', 'Incendie et secours'], ['Ambulance', 'Urgence médicale'], ['Accident de la route', 'Signaler un accident'], ['Ligne Météo', 'Climat et alertes'], ['Feu de forêt', 'Signaler un feu'], ['Service Électrique', 'Pannes et renseignements'], ['Ligne du Gouvernement', 'Services administratifs non urgents']],
   it: [['Polizia', 'Sicurezza e emergenze'], ['Vigili del Fuoco', 'Incendi e soccorso'], ['Ambulanza', 'Emergenza medica'], ['Incidente stradale', 'Segnalazione incidenti'], ['Linea Meteo', 'Meteo e allerte'], ['Incendio boschivo', 'Segnalazione incendi'], ['Servizio Elettrico', 'Guasti e informazioni'], ['Linea del Governo', 'Servizi pubblici non urgenti']]
 };
+
+var US_PHONE_NUMBERS = ['911', '988', '1-800-222-1222'];
+var US_PHONES_I18N = {
+  zh: [['紧急救援', '警察、消防和医疗急救'], ['自杀与危机援助热线', '危机支持，可拨打电话或发送短信'], ['中毒求助', '联系当地中毒控制中心']],
+  en: [['Emergency services', 'Police, fire, and medical emergencies'], ['Suicide & Crisis Lifeline', 'Call or text for crisis support'], ['Poison Help', 'Connects you to your local poison center']],
+  es: [['Servicios de emergencia', 'Policía, bomberos y emergencias médicas'], ['Línea de Prevención del Suicidio y Crisis', 'Llama o envía un mensaje para recibir apoyo en una crisis'], ['Ayuda por intoxicación', 'Comunica con el centro local de toxicología']],
+  fr: [['Services d’urgence', 'Police, pompiers et urgences médicales'], ['Ligne d’aide en cas de crise ou de risque suicidaire', 'Appelez ou envoyez un SMS pour obtenir du soutien'], ['Aide antipoison', 'Vous met en relation avec le centre antipoison local']],
+  it: [['Servizi di emergenza', 'Polizia, vigili del fuoco ed emergenze mediche'], ['Linea di assistenza per crisi e rischio suicidario', 'Chiama o invia un SMS per ricevere supporto'], ['Assistenza antiveleni', 'Ti mette in contatto con il centro antiveleni locale']]
+};
+
+function usPhones(lang) {
+  return (US_PHONES_I18N[lang] || US_PHONES_I18N.en).map(function (item, index) {
+    return { number: US_PHONE_NUMBERS[index], name: item[0], desc: item[1] };
+  });
+}
 
 // ---- 工具页：应急物资清单（5 语言） ----
 var MATERIALS_ZH = [
@@ -2661,6 +2681,7 @@ module.exports = {
   defenseByType: defenseByType,
   alertSummary: alertSummary,
   phones: phones,
+  usPhones: usPhones,
   materials: materials,
   tips: tips,
   quizByType: quizByType,

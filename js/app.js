@@ -79,7 +79,7 @@
         ['.quiz-block, .guide-content .guide-note', 'quiz', 'before']
       ],
       '#/tools': [
-        ['.aid-tabs', 'firstAid', 'before'], ['.phone-grid', 'phones', 'before'],
+        ['.aid-tabs', 'firstAid', 'before'], ['.container:has(#tool-contacts) > .phone-grid', 'phones', 'before'],
         ['.wizard-card', 'packing', 'before'], ['.material-list', 'materials', 'before'],
         ['.plan-card', 'plan', 'before'], ['.tip-list', 'tips', 'before']
       ],
@@ -2431,16 +2431,25 @@
   var toolSections = {
     'first-aid': 'firstAid',
     contacts: 'emergencyPhone',
+    'us-contacts': 'usEmergencyPhone',
     kit: 'packWizard',
     checklist: 'materialList',
     plan: 'familyPlan',
     evacuation: 'evacuationTips'
   };
 
+  function phoneCards(phones) {
+    return '<div class="phone-grid">' + phones.map(function (phone) {
+      return '<a class="phone-card" href="tel:' + esc(phone.number.replace(/-/g, '')) + '">' +
+        '<span class="phone-number">' + esc(phone.number) + '</span>' +
+        '<span class="phone-name">' + esc(phone.name) + '</span>' +
+        '<span class="phone-desc">' + esc(phone.desc) + '</span></a>';
+    }).join('') + '</div>';
+  }
+
   function renderTools() {
     var l = lang();
     var t = T(l);
-    var phones = i18n.phones(l);
     var tips = i18n.tips(l);
     var materialsList = buildMaterials();
     var done = materialsList.filter(function (m) { return m.checked; }).length;
@@ -2484,14 +2493,10 @@
     html += '<section class="section section-alt"><div class="container">' +
       '<div class="section-head"><h2 id="tool-contacts">' + esc(t.emergencyPhone) + '</h2></div>' +
       '<p><a href="#/rescue">' + esc(web('rescueNav')) + ' →</a></p>' +
-      '<div class="phone-grid">' +
-        phones.map(function (p) {
-          return '<a class="phone-card" href="tel:' + esc(p.number) + '">' +
-            '<span class="phone-number">' + esc(p.number) + '</span>' +
-            '<span class="phone-name">' + esc(p.name) + '</span>' +
-            '<span class="phone-desc">' + esc(p.desc) + '</span></a>';
-        }).join('') +
-      '</div></div></section>';
+      phoneCards(i18n.phones(l)) + '</div></section>' +
+      '<section class="section section-alt" aria-labelledby="tool-us-contacts"><div class="container">' +
+      '<div class="section-head"><h2 id="tool-us-contacts">' + esc(t.usEmergencyPhone) + '</h2></div>' +
+      phoneCards(i18n.usPhones(l)) + '</div></section>';
 
     /* ---- 应急包向导 ---- */
     html += '<section class="section"><div class="container">' +
