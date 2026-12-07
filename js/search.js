@@ -52,11 +52,13 @@
           add(row[0], t.tabTools, function () { ctx.navigate('#/tools?section=' + row[1]); }, row[2]);
         });
 
+        var sourcesPath = '#/settings?section=sources';
+        add(ctx.web('sourcesNav'), t.tabSettings, function () { ctx.navigate(sourcesPath); }, 'sources coverage');
         var reference = document.createElement('template');
         reference.innerHTML = window.NDSourceGuide.render(l);
         reference.content.querySelectorAll('details[id^="source-"]').forEach(function (section) {
           add(section.querySelector('summary').textContent, ctx.web('sourcesNav'), function () {
-            ctx.navigate('#/sources?source=' + encodeURIComponent(section.id.slice('source-'.length)));
+            ctx.navigate(sourcesPath + '&source=' + encodeURIComponent(section.id.slice('source-'.length)));
           }, section.textContent);
         });
 
@@ -85,6 +87,7 @@
         i18n.materials(l).forEach(function(name){add(name,t.materialList,function(){ctx.navigate('#/tools?section=checklist');},name);});
         i18n.phones(l).forEach(function(phone){add(phone.name,t.emergencyPhone,function(){ctx.navigate('#/tools?section=contacts');},JSON.stringify(phone));});
         document.querySelectorAll('#view h1,#view h2,#view h3,#view summary').forEach(function(node){
+          if (node.closest('.source-guide')) return;
           var label=node.textContent.trim();
           if(!label)return;
           var container=node.closest('article,details,section')||node.parentElement;

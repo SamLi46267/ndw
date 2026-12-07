@@ -12,7 +12,7 @@
 
   var copy = {
     en: {
-      title: 'Sources and coverage',
+      title: 'Sources & coverage',
       intro: 'An event time tells you when something happened. An issue time dates the notice. A last check tells you when the source was read successfully. Scheduled checks and publication can be delayed.',
       china: {
         title: 'China weather warnings · WeatherCN',
@@ -185,17 +185,9 @@
 
   function render(lang) {
     var page = Object.hasOwn(copy, lang) ? copy[lang] : copy.en;
-    var analytics = root.NDAnalytics;
-    var analyticsNotice = '';
-    if (analytics?.configured) {
-      var esc = root.NDCore.esc;
-      var text = analytics.text(lang);
-      analyticsNotice = '<details><summary>' + esc(text.title) + '</summary><p>' + esc(text.disclosure) +
-        '</p><p class="source-guide-links"><a href="' + esc(analytics.privacyURL) +
-        '" target="_blank" rel="noopener noreferrer">' + esc(text.privacy) + ' ↗</a></p></details>';
-    }
-    return '<section class="source-guide" id="source-guide" aria-labelledby="source-guide-title">' +
-      '<h1 id="source-guide-title">' + page.title + '</h1><p>' + page.intro + '</p>' +
+    return '<section class="set-card expanded source-guide" id="source-guide" aria-labelledby="source-guide-title">' +
+      '<h2 id="source-guide-title" class="set-card-title static-title">' + page.title + '</h2>' +
+      '<div class="set-card-body"><p class="source-guide-intro">' + page.intro + '</p>' +
       '<div class="source-guide-list">' + sources.map(function (source) {
         var row = page[source.id];
         return '<details id="source-' + source.id + '"><summary>' + row.title + '</summary>' +
@@ -203,7 +195,7 @@
           source.links.map(function (href, index) {
             return '<a href="' + href + '">' + row.links[index] + '</a>';
           }).join(' ') + '</p></details>';
-      }).join('') + analyticsNotice + '</div></section>';
+      }).join('') + '</div></div></section>';
   }
 
   root.NDSourceGuide = { render: render };

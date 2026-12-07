@@ -173,7 +173,6 @@
       { group: 'monitorNav', path: '/real-time-data', label: web('realTimeData'), icon: SVG.iChart },
       { group: 'referenceNav', path: '/database', label: web('database'), icon: SVG.iChart },
       { group: 'referenceNav', path: '/rescue', label: web('rescueNav'), icon: SVG.iPin },
-      { group: 'referenceNav', path: '/sources', label: web('sourcesNav'), icon: SVG.iClock },
       { group: 'prepareNav', path: '/guide', label: i18n.t('tabGuide', l), icon: SVG.iGuide },
       { group: 'prepareNav', path: '/tools', label: i18n.t('tabTools', l), icon: SVG.iTools },
       { group: 'prepareNav', path: '/products', label: i18n.t('navProducts', l), icon: SVG.iProducts },
@@ -272,7 +271,7 @@
           items.map(function (it) { return '<li><a href="' + it.hash + '">' + esc(it.label) + '</a></li>'; }).join('') +
         '</ul></div>' +
         '<div class="footer-col"><h4>' + esc(t.dataSource) + '</h4>' +
-          '<ul><li><a href="#/sources">' + esc(web('sourcesNav')) + '</a></li>' +
+          '<ul><li><a href="#/settings?section=sources">' + esc(web('sourcesNav')) + '</a></li>' +
           '<li><a href="#/bulletins">' + esc(web('bulletinsNav')) + '</a></li></ul>' +
         '</div>' +
         '<div class="footer-col"><h4>' + esc(t.disclaimer) + '</h4>' +
@@ -2735,6 +2734,7 @@
         }).join('') +
       '</div>');
 
+    html += window.NDSourceGuide.render(l);
     html += staticCard(localText('recentCheck'), '<div id="settingsDataChecks" tabindex="-1"></div>');
 
     var analytics = window.NDAnalytics;
@@ -2919,6 +2919,10 @@
       location.replace('#/real-time-data?' + parts[1]);
       return;
     }
+    if (path === '/sources') {
+      location.replace('#/settings?section=sources' + (query.source ? '&source=' + encodeURIComponent(query.source) : ''));
+      return;
+    }
     window.NDRealTimeData.unmount();
     if (window.NDLiveBulletins) { window.NDLiveBulletins.unmount(); }
     updateChinaMapSheet.dispose?.();
@@ -2969,17 +2973,6 @@
         document.title = allBulletins ? viewEl.querySelector('h1').textContent : web('bulletinsNav');
         if (allBulletins && !preservePosition) focusDetails('.bulletin-head h1');
         break;
-      case '/sources':
-        viewEl.innerHTML = '<div class="sources-page"><div class="container">' + window.NDSourceGuide.render(lang()) + '</div></div>';
-        document.title = web('sourcesNav');
-        if (query.source) {
-          var disclosure = document.getElementById('source-' + query.source);
-          if (disclosure && disclosure.matches('.source-guide details')) {
-            disclosure.open = true;
-            focusDetails('#' + CSS.escape(disclosure.id) + ' summary');
-          }
-        }
-        break;
       case '/rescue': window.NDRescue.render(viewEl, query); break;
       case '/disasters':
         window.NDDisasterList.render(viewEl, query);
@@ -3018,6 +3011,13 @@
       case '/settings':
         if (entering && query.notifications === '1') settingsUI.notifExpanded = true;
         renderSettings();
+        if (query.section === 'sources') {
+          var source = query.source && document.getElementById('source-' + query.source);
+          if (source && source.matches('.source-guide details')) source.open = true;
+          if (!preservePosition) {
+            focusDetails(source?.open ? '#' + CSS.escape(source.id) + ' summary' : '#source-guide-title');
+          }
+        }
         if (entering && query.section === 'data-checks') focusDetails('#settingsDataChecks');
         if (query.section === 'analytics') focusDetails('#settingsAnalytics');
         break;

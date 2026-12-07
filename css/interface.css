@@ -1132,11 +1132,12 @@ a.potential-hazard:hover b { text-decoration: underline; }
 .tool-sections { margin: 22px 0; padding: 10px 0; border-block: 1px solid var(--border); }
 .tool-sections a { padding: 7px 12px; border-radius: 6px; background: var(--card-solid); border: 1px solid var(--border); font-size: .86rem; }
 .tool-sections a:hover { border-color: var(--holo-line); color: var(--holo); }
-[id^="tool-"], .source-guide details { scroll-margin-top: calc(var(--nav-h) + 12px); }
+[id^="tool-"], .source-guide :is(h2, summary) { scroll-margin-top: calc(var(--nav-h) + 12px); }
 
-.source-guide, .live-bulletins { max-width: 1060px; margin-inline: auto; padding-block: clamp(24px, 4vw, 56px) 64px; }
-.source-guide h1, .bulletin-head h1 { margin-bottom: 10px; font-size: clamp(2rem, 4vw, 3.4rem); letter-spacing: -.045em; line-height: 1.12; }
-.source-guide > p, .bulletin-head p { max-width: 73ch; color: var(--text-mid); line-height: 1.7; }
+.live-bulletins { max-width: 1060px; margin-inline: auto; padding-block: clamp(24px, 4vw, 56px) 64px; }
+.bulletin-head h1 { margin-bottom: 10px; font-size: clamp(2rem, 4vw, 3.4rem); letter-spacing: -.045em; line-height: 1.12; }
+.source-guide-intro, .bulletin-head p { max-width: 73ch; color: var(--text-mid); line-height: 1.7; }
+.source-guide-intro { margin-top: 10px; }
 .source-guide-list, .bulletin-list { margin-top: 22px; display: grid; gap: 10px; }
 .source-guide details, .bulletin-row { min-width: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--card-solid); }
 .source-guide summary, .bulletin-row summary {
