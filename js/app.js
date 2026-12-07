@@ -1962,30 +1962,60 @@
     }, 1000);
   }
 
-  /* 影响范围雷达图 */
-  function radarSvg(chips, focusChips) {
-    var cx = 210, cy = 158;
-    var s = '<svg viewBox="0 0 420 316" class="radar-svg">';
-    [42, 88, 132].forEach(function (r) {
-      s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" class="radar-ring"/>';
-    });
-    s += '<line x1="' + (cx - 132) + '" y1="' + cy + '" x2="' + (cx + 132) + '" y2="' + cy + '" class="radar-cross"/>' +
-         '<line x1="' + cx + '" y1="' + (cy - 132) + '" x2="' + cx + '" y2="' + (cy + 132) + '" class="radar-cross"/>' +
-         '<circle cx="' + cx + '" cy="' + cy + '" r="4.5" class="radar-center-dot"/>' +
-         '<text x="' + cx + '" y="' + (cy - 12) + '" class="radar-center-label">' + T().diagramCenter + '</text>';
+  function radarSvg(alert, chips, focusChips, l) {
+    var t = T(l);
+    var places = districts.allCityGeo();
+    var reference = places.find(function (city) { return city.name === alert.cityName; });
+    var names = Array.from(new Set((alert.reportedAreas || []).concat(chips)));
+    if (!reference || !names.length) return '<p>' + esc(t.diagramUnavailable) + '</p>';
 
-    function place(name, i, n, r, cls) {
-      var a = -Math.PI / 2 + i * (Math.PI * 2 / Math.max(n, 1));
-      var x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
-      s += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4.2" class="radar-p ' + cls + '"/>' +
-           '<text x="' + (x + 8).toFixed(1) + '" y="' + (y + 4).toFixed(1) + '" class="radar-pl">' + esc(name) + '</text>';
+    var radians = Math.PI / 180;
+    var directions = t.diagramDirections.split(' ');
+    var points = names.map(function (name) {
+      var place = places.find(function (city) { return city.name === name; });
+      if (!place) return { name: name };
+      var latA = reference.lat * radians, latB = place.lat * radians;
+      var longitudeDelta = (place.lng - reference.lng) * radians;
+      var h = Math.sin((latB - latA) / 2) ** 2 +
+        Math.cos(latA) * Math.cos(latB) * Math.sin(longitudeDelta / 2) ** 2;
+      var km = 6371.0088 * 2 * Math.asin(Math.sqrt(Math.min(1, h)));
+      var bearing = Math.atan2(Math.sin(longitudeDelta) * Math.cos(latB),
+        Math.cos(latA) * Math.sin(latB) - Math.sin(latA) * Math.cos(latB) * Math.cos(longitudeDelta));
+      return { name: name, km: km, bearing: bearing,
+        direction: directions[(Math.round(bearing / radians / 45) + 8) % 8] };
+    });
+    var referenceLabel = i18n.areaName(reference.name, reference.name, l);
+    var number = new Intl.NumberFormat(l, { maximumFractionDigits: 1 });
+    function distance(km) { return number.format(km) + ' km'; }
+    var max = Math.max(0, ...points.map(function (point) { return point.km || 0; }));
+    var s = '<p>' + esc(t.diagramReference + ' ' + referenceLabel) + '</p>';
+    if (max > 0) {
+      var cx = 210, cy = 158, radius = 116;
+      s += '<svg viewBox="0 0 420 316" class="radar-svg" aria-hidden="true">';
+      [1 / 3, 2 / 3, 1].forEach(function (fraction) {
+        s += '<circle cx="210" cy="158" r="' + (radius * fraction) + '" class="radar-ring"/>';
+      });
+      s += '<path d="M94 158h232 M210 42v232" class="radar-cross"/>' +
+        '<circle cx="210" cy="158" r="4.5" class="radar-center-dot"/>';
+      [[210, 29, 0], [344, 162, 2], [210, 292, 4], [76, 162, 6]].forEach(function (axis) {
+        s += '<text x="' + axis[0] + '" y="' + axis[1] + '" class="radar-center-label">' + esc(directions[axis[2]]) + '</text>';
+      });
+      points.forEach(function (point, index) {
+        if (!(point.km > 0)) return;
+        var r = radius * point.km / max;
+        var x = cx + Math.sin(point.bearing) * r, y = cy - Math.cos(point.bearing) * r;
+        var cls = focusChips.includes(point.name) ? 'rp-focus' : 'rp-other';
+        s += '<circle cx="' + x + '" cy="' + y + '" r="4.2" class="radar-p ' + cls + '"/>' +
+          '<text x="' + (x + 8) + '" y="' + (y + 4) + '" class="radar-pl">' + (index + 1) + '</text>';
+      });
+      s += '</svg>';
     }
-    var f = focusChips;
-    var o = chips.filter(function (c) { return f.indexOf(c) < 0; });
-    f.forEach(function (n, i) { place(n, i, f.length, 64, 'rp-focus'); });
-    o.forEach(function (n, i) { place(n, i, o.length, 114, 'rp-other'); });
-    s += '</svg>';
-    return s;
+    return s + '<ol>' + points.map(function (point) {
+      var name = i18n.areaName(point.name, alert.cityName, l);
+      var offset = point.km === undefined ? t.diagramUnavailable :
+        point.km === 0 ? distance(0) + ' · ' + t.diagramSame : distance(point.km) + ' · ' + point.direction;
+      return '<li><b>' + esc(name) + '</b> · ' + esc(offset) + '</li>';
+    }).join('') + '</ol>';
   }
 
   function localizeAlert(alert) {
@@ -2113,9 +2143,9 @@
         '</div>';
 
     /* 影响范围图 */
-    if (allChips.length) {
+    if (allChips.length || (alert.reportedAreas || []).length) {
       html += '<div class="dcard"><div class="dcard-title"><span class="title-bar"></span>' + esc(t.impactDiagram) + '</div>' +
-        radarSvg(allChips, focusChips) + '</div>';
+        radarSvg(alert, allChips, focusChips, l) + '</div>';
     }
 
     /* 次生风险 */
