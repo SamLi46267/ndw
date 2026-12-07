@@ -723,7 +723,7 @@ body.gmap-lock .global-side { display: none; }
   font-weight: 400 900;
   font-display: swap;
 }
-.main-copy h1 { font-family: "Orbitron", system-ui, sans-serif; margin: 0 0 18px; font-size: clamp(2.8rem, 5.8vw, 5.5rem); line-height: 1.04; letter-spacing: -.025em; font-weight: 500; }
+.main-copy h1 { font-family: "Orbitron", system-ui, sans-serif; margin: 0 0 18px; font-size: clamp(2.8rem, 5.8vw, 5.5rem); line-height: 1.12; letter-spacing: -.025em; font-weight: 500; }
 .main-copy :is(h1, p) { text-shadow: 0 1px 12px rgba(0, 0, 0, .86); }
 .main-copy p { max-width: 760px; margin: 0; color: var(--text-mid); font-size: 1.04rem; line-height: 1.6; }
 .main-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
