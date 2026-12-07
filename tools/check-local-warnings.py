@@ -252,6 +252,23 @@ def verify_real_time_data(browser, *, desktop=False):
         expect(chart).to_have_class(re.compile(r'\bchart-reveal\b'))
         assert plot.evaluate("el => getComputedStyle(el).animationName") == animation
 
+    def check_sweep(panel):
+        plot = panel.locator('.real-time-ring')
+        expect_reveal(panel, plot, 'chart-sector-sweep')
+        frames = plot.evaluate("""el => {
+            const sweep = el.getAnimations().find(a => a.animationName === 'chart-sector-sweep');
+            sweep.pause();
+            return [0, 0.25, 0.75, 1].map(progress => {
+                sweep.currentTime = progress * sweep.effect.getTiming().duration;
+                const style = getComputedStyle(el, '::before');
+                return [style.maskImage, style.backgroundImage];
+            });
+        }""")
+        for (mask, segments), angle in zip(frames, (0, 90, 270, 360)):
+            assert f'{angle}deg,' in mask, mask
+            assert segments == frames[0][1]
+        assert '33.3333%' in frames[0][1] and '66.6667%' in frames[0][1], frames[0][1]
+
     page.locator('.home-lang [data-code="en"]').click()
     page.evaluate("wx.setStorageSync('daily_trend', {'440100': {'2026-07-10': {count: 1}}})")
     at = NOW.isoformat()
@@ -290,7 +307,7 @@ def verify_real_time_data(browser, *, desktop=False):
     gdacs_picker = gdacs.locator("select")
     expect(gdacs_picker).to_have_value("ring")
     gdacs_ring = gdacs.locator('[data-chart-format="ring"]')
-    expect_reveal(gdacs_ring, gdacs_ring.locator('.real-time-ring'), 'chart-ring-reveal')
+    check_sweep(gdacs_ring)
     expect(gdacs.locator('[data-chart-format="ring"] .real-time-ring-key strong')).to_have_text(["1", "1", "1", "0", "0", "0"])
     expect(gdacs.locator(".real-time-bars")).not_to_be_visible()
     gdacs_picker.select_option("bar")
@@ -302,7 +319,7 @@ def verify_real_time_data(browser, *, desktop=False):
     assert len(set(colors)) == 3
     gdacs_picker.select_option("pie")
     gdacs_pie = gdacs.locator('[data-chart-format="pie"]')
-    expect_reveal(gdacs_pie, gdacs_pie.locator('.real-time-ring'), 'chart-ring-reveal')
+    check_sweep(gdacs_pie)
     expect(gdacs.locator('[data-chart-format="ring"]')).not_to_be_visible()
     gdacs_picker.select_option("ring")
     assert gdacs_ring.locator('.real-time-ring').evaluate("el => getComputedStyle(el).animationName") == 'none'
@@ -311,7 +328,7 @@ def verify_real_time_data(browser, *, desktop=False):
     expect(gdacs.locator("table tbody td")).to_have_text(["1", "1", "1", "0", "0", "0"])
     expect(global_panel.locator('[data-chart-format="ring"]:visible').get_by_text("5 ≤ M < 6")).to_be_visible()
     china_ring = page.locator('.real-time-china [data-chart-format="ring"]')
-    expect_reveal(china_ring, china_ring.locator('.real-time-ring'), 'chart-ring-reveal')
+    expect_reveal(china_ring, china_ring.locator('.real-time-ring'), 'chart-sector-sweep')
     expect(page.locator('.real-time-china + .real-time-coverage + .real-time-us')).to_have_count(1)
     map_masks = page.locator(".real-time-region").evaluate_all(
         "(nodes) => nodes.map(el => getComputedStyle(el, '::before').maskImage)"
@@ -330,7 +347,7 @@ def verify_real_time_data(browser, *, desktop=False):
     us = page.locator('[data-chart-key="us-severity"]')
     expect(us.locator("select")).to_have_value("ring")
     us_ring = us.locator('[data-chart-format="ring"]')
-    expect_reveal(us_ring, us_ring.locator('.real-time-ring'), 'chart-ring-reveal')
+    expect_reveal(us_ring, us_ring.locator('.real-time-ring'), 'chart-sector-sweep')
     expect(us.locator('[data-chart-format="ring"] .real-time-ring-key strong')).to_have_text(["0", "1", "0", "0", "0"])
     us.locator("select").select_option("bar")
     expect(us.locator(".real-time-bars")).to_be_visible()
@@ -339,6 +356,7 @@ def verify_real_time_data(browser, *, desktop=False):
     assert page.locator(".real-time-global").evaluate("el => getComputedStyle(el, '::before').animationName") == "none"
     assert us.locator('.real-time-bars b').first.evaluate("el => getComputedStyle(el).animationName") == 'none'
     assert page.locator('canvas[data-chart-animation="us-trend"]').evaluate("el => getComputedStyle(el).animationName") == 'none'
+    assert china_ring.locator('.real-time-ring').evaluate("el => getComputedStyle(el, '::before').maskImage") == 'none'
     expect(page.locator("[data-real-time-us] .real-time-chart-source")).to_contain_text("Published snapshot")
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
     page.set_viewport_size({"width": 1440, "height": 900})

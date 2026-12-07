@@ -2164,16 +2164,30 @@ dialog.db-modal-card::backdrop { background: transparent; }
   justify-content: center;
   gap: 16px;
 }
+@property --chart-sweep-angle {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 360deg;
+}
 .real-time-ring {
+  position: relative;
   width: min(10rem, 100%);
   flex-shrink: 0;
   aspect-ratio: 1;
   border-radius: 50%;
   display: grid;
   place-items: center;
+  background: var(--border);
+}
+.real-time-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background: conic-gradient(var(--ring-segments));
 }
 .real-time-ring span {
+  position: relative;
   width: 74%;
   aspect-ratio: 1;
   display: grid;
@@ -2186,13 +2200,16 @@ dialog.db-modal-card::backdrop { background: transparent; }
   font-variant-numeric: tabular-nums;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not(.reduce-motion) .chart-reveal .real-time-ring { animation: chart-ring-reveal .55s ease-out both; }
+  :root:not(.reduce-motion) .chart-reveal .real-time-ring { animation: chart-sector-sweep 1s linear both; }
+  :root:not(.reduce-motion) .chart-reveal .real-time-ring::before {
+    mask-image: conic-gradient(#000 0deg var(--chart-sweep-angle, 360deg), transparent 0deg);
+  }
   :root:not(.reduce-motion) .chart-reveal .real-time-bars b {
     transform-origin: left;
     animation: chart-bar-fill .6s ease-out both;
   }
   :root:not(.reduce-motion) .real-time-page canvas.chart-reveal { animation: coverage-fill .7s ease-out both; }
-  @keyframes chart-ring-reveal { from { transform: scale(.86); opacity: .2; } }
+  @keyframes chart-sector-sweep { from { --chart-sweep-angle: 0deg; } to { --chart-sweep-angle: 360deg; } }
   @keyframes chart-bar-fill { from { transform: scaleX(0); } }
 }
 .real-time-ring-key {
