@@ -1044,7 +1044,7 @@
   }
 
   function mainSourceLabel() {
-    return i18n.dataSourceName(homeState.rawSource, lang()) || web('mainEyebrow');
+    return i18n.dataSourceName(homeState.rawSource || '华风爱科天气API', lang());
   }
 
   function renderMainPage() {
@@ -1053,7 +1053,10 @@
     var html = '<div class="main-landing">' +
       '<div class="main-landing-inner">' +
         '<section class="main-copy">' +
-          '<div class="eyebrow"><span class="pulse-dot"></span><span data-main-source>' + esc(mainSourceLabel()) + '</span></div>' +
+          '<div class="main-source-badges"><span class="eyebrow" data-main-source>' + esc(mainSourceLabel()) + '</span>' +
+            ['GDACS', 'APIZERO', 'USGS', 'NWS', 'Open-Meteo'].map(function (source) {
+              return '<span class="eyebrow">' + esc(source) + '</span>';
+            }).join('') + '</div>' +
             '<div class="home-lang">' +
               i18n.LANGUAGES.map(function (lg) {
                 var shortName = lg.code === 'zh' ? '中文' : lg.code.toUpperCase();
