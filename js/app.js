@@ -1104,7 +1104,7 @@
     }
   }
 
-  var dbState = { category: 'earthquake', page: 1, minMag: 0, q: '', eq: null, gdacs: null, china: null, loading: false, error: '', eqRows: null, gdacsRows: null };
+  var dbState = { category: 'analytics', page: 1, minMag: 0, q: '', eq: null, gdacs: null, china: null, loading: false, error: '', eqRows: null, gdacsRows: null };
   var DB_PAGE_SIZE = 50;
   var dbRequest = 0;
 
@@ -1137,7 +1137,7 @@
     return key ? web(key) : value || '—';
   }
   function dbCategories() {
-    return [['china', web('chinaStatus')], ['earthquake', dbLabel('seismic')], ['WF', web('gdacsWildfire')], ['FL', web('gdacsFlood')], ['TC', web('gdacsCyclone')], ['DR', web('gdacsDrought')]];
+    return [['analytics', window.NDDatabaseHistory.title()], ['china', web('chinaStatus')], ['earthquake', dbLabel('seismic')], ['WF', web('gdacsWildfire')], ['FL', web('gdacsFlood')], ['TC', web('gdacsCyclone')], ['DR', web('gdacsDrought')]];
   }
   function dbCategoryLabel(cat) {
     if (cat === 'china') return web('chinaStatus');
@@ -1171,7 +1171,12 @@
       '</p>' +
     '</div></section>';
     document.title = web('database');
-    loadDatabase();
+    if (dbState.category === 'analytics') {
+      ++dbRequest;
+      window.NDDatabaseHistory.mount(document.getElementById('dbBody'));
+    } else {
+      loadDatabase();
+    }
   }
 
   function loadDatabase() {

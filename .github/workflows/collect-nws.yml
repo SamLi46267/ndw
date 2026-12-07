@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'backend/collect-nws.mjs'
+      - 'backend/archive-nws.py'
       - '.github/workflows/collect-nws.yml'
   schedule:
     - cron: '7,17,27,37,47,57 * * * *'
@@ -32,12 +33,22 @@ jobs:
           node-version: '22'
       - name: Collect and validate NWS snapshot
         run: node backend/collect-nws.mjs
+      - name: Archive actual messages from the verified snapshot
+        run: python3 backend/archive-nws.py --snapshots-only
+      - name: Recover recently issued messages, including updates and cancellations
+        id: history
+        if: "!cancelled()"
+        run: python3 backend/archive-nws.py --if-due
       - name: Save snapshot
+        id: save
+        if: "!cancelled()"
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add public-data/nws-active-alerts.json
+          git add public-data/nws-active-alerts.json public-data/nws-history/
+          if git diff --cached --quiet; then exit 0; fi
           git commit -m "Publish NWS active alerts snapshot [skip ci]"
           git pull --rebase origin main
           git push origin HEAD:main
       - uses: ./.github/actions/publish-pages
+        if: "!cancelled() && steps.save.outcome == 'success'"

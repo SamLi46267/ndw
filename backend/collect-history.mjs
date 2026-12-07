@@ -115,6 +115,53 @@ async function collectEarthquakeArchive() {
   console.log('USGS retained archive: ' + rows.length + ' rows');
 }
 
+const gdacsKey = feature => {
+  const p = feature.properties;
+  if (!p?.eventtype || !p.eventid) throw Error('Invalid GDACS event');
+  return [p.eventtype, p.eventid, p.episodeid].join(':');
+};
+
+export async function gdacsMonth(from, to, fetcher = fetchJson) {
+  const features = new Map();
+  for (let page = 1; ; page++) {
+    const url = new URL('https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH');
+    url.search = new URLSearchParams({ eventlist:'WF;FL;TC;DR', fromDate:from, toDate:to,
+      alertlevel:'Green;Orange;Red', pagenumber:String(page) });
+    const data = await fetcher(url.href);
+    if (!Array.isArray(data.features)) throw Error('Invalid GDACS result');
+    const size = features.size;
+    for (const f of data.features) features.set(gdacsKey(f), f);
+    if (data.features.length < 100) return [...features.values()];
+    if (features.size === size || page >= 100) throw Error('Incomplete GDACS pagination');
+  }
+}
+
+// Walk backwards one query month per source per run. Failed months are retried.
+// Readers download older shards only when they choose the query year.
+async function extendArchive(source) {
+  const dir = path.join(ROOT, 'public-data', 'global-history');
+  fs.mkdirSync(dir, {recursive:true});
+  const indexPath = path.join(dir, 'index.json');
+  const index = readJson(indexPath, {quake:[], gdacs:[]});
+  const oldest = index[source].slice().sort()[0] || '2025-01';
+  const month = new Date(oldest + '-01T00:00:00Z');
+  month.setUTCMonth(month.getUTCMonth()-1);
+  if (month.getUTCFullYear() < (source === 'quake' ? 1900 : 2004)) return;
+  const label = isoDate(month).slice(0,7);
+  let data;
+  if (source === 'quake') {
+    const collection = await fetchJson(usgsQuery(month, usgsMonthEnd(month, NOW)));
+    if (!Array.isArray(collection.features)) throw Error('Invalid USGS catalog');
+    data = {rows:mergeQuakeRows([], usgsRows(collection))};
+  } else {
+    data = {features:await gdacsMonth(isoDate(month), isoDate(monthEnd(month)))};
+  }
+  writeJson(path.join(dir, source + '-' + label + '.json'), data);
+  index[source].push(label);
+  writeJson(indexPath, index);
+  console.log('Archived query month', source, label);
+}
+
 async function collectGdacsHistory() {
   const start = monthStart(new Date(Date.UTC(NOW.getUTCFullYear(), NOW.getUTCMonth() - 23, 1)));
   const existing = readJson(GDACS_FILE, { features: [] });
@@ -126,19 +173,10 @@ async function collectGdacsHistory() {
   for (let d = start; d <= NOW; d = nextMonth(d)) {
     const from = isoDate(d);
     const to = isoDate(monthEnd(d) > NOW ? NOW : monthEnd(d));
-    const url = 'https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH' +
-      '?eventlist=' + encodeURIComponent('WF;FL;TC;DR') +
-      '&fromDate=' + from + '&toDate=' + to +
-      '&alertlevel=' + encodeURIComponent('Green;Orange;Red');
     try {
-      const data = await fetchJson(url);
-      (data.features || []).forEach((f) => {
-        const p = f.properties || {};
-        const key = [p.eventtype, p.eventid, p.episodeid].join(':');
-        if (!key || key === '::') { return; }
-        map.set(key, f);
-      });
-      console.log('GDACS ' + from.slice(0, 7) + ': ' + (data.features || []).length);
+      const features = await gdacsMonth(from, to);
+      for (const f of features) map.set(gdacsKey(f), f);
+      console.log('GDACS ' + from.slice(0, 7) + ': ' + features.length);
     } catch (err) {
       console.warn('GDACS ' + from.slice(0, 7) + ' failed: ' + (err.message || err));
     }
@@ -157,9 +195,15 @@ async function collectGdacsHistory() {
 }
 
 async function main() {
-  await collectRecent();
-  await collectEarthquakeArchive();
-  await collectGdacsHistory();
+  const jobs = process.argv.includes('--older-only') ? [] : [collectRecent, collectEarthquakeArchive, collectGdacsHistory];
+  jobs.push(() => extendArchive('quake'), () => extendArchive('gdacs'));
+  for (const job of jobs) {
+    try { await job(); }
+    catch (error) {
+      console.error('::warning::History query failed: ' + error.message);
+      process.exitCode = 1;
+    }
+  }
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((err) => {

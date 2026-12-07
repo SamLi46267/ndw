@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {archiveWarnings, mergeQuakeRows} from './alert-history.mjs';
 import {collect} from './collect.mjs';
-import {usgsMonthEnd, usgsQuery, usgsRows} from './collect-history.mjs';
+import {gdacsMonth, usgsMonthEnd, usgsQuery, usgsRows} from './collect-history.mjs';
 test('warning history retains every observed revision after all-clear and is repeatable', async () => {
   const route = '/alerts/v1/1.json';
   const original = { AlertID: 123, title: 'Flood warning' };
@@ -51,4 +51,12 @@ test('USGS archive retains valid zero coordinates and distinguishes missing meas
   const event = (coordinates) => ({ geometry: { coordinates }, properties: { time: 123, mag: 3 } });
   const rows = usgsRows({ features: [event([0, 0]), event([2, null]), event([200, 10]), event([1, 2, 0])] });
   assert.deepEqual(rows.map(row => row.slice(1, 4)), [[0, 0, null], [1, 2, 0]]);
+});
+
+test('GDACS monthly searches retain paged episodes and reject stalled pagination', async () => {
+  const full = Array.from({length:100}, (_,i) => ({properties:{eventtype:'WF', eventid:i+1, episodeid:1}}));
+  const next = {properties:{eventtype:'WF', eventid:100, episodeid:2}};
+  const fetch = async url => ({features: new URL(url).searchParams.get('pagenumber') === '1' ? full : [full[99], next]});
+  assert.equal((await gdacsMonth('2020-01-01','2020-01-31',fetch)).length,101);
+  await assert.rejects(gdacsMonth('2020-01-01','2020-01-31',async () => ({features:full})), /pagination/);
 });

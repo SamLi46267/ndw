@@ -34,7 +34,10 @@ jobs:
       - name: Collect USGS recent and GDACS history
         run: node backend/collect-history.mjs
       - name: Publish history
+        id: save
+        if: "!cancelled()"
         run: |
+          if [ -d public-data/global-history ]; then git add public-data/global-history/; fi
           git add public-data/global-quakes-recent.json
           git add public-data/global-quakes-history.json
           if [ -f public-data/gdacs-disaster-history.json ]; then git add public-data/gdacs-disaster-history.json; fi
@@ -48,3 +51,4 @@ jobs:
           git pull --rebase origin main
           git push
       - uses: ./.github/actions/publish-pages
+        if: "!cancelled() && steps.save.outcome == 'success'"

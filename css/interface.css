@@ -2232,3 +2232,31 @@ dialog.db-modal-card::backdrop { background: transparent; }
 .real-time-chart-table :is(th, td) { padding: 8px 4px; border-bottom: 1px solid var(--border); text-align: start; }
 .real-time-chart-table tbody th { font-weight: 500; }
 .real-time-chart-table :is(td, thead th:last-child) { text-align: end; }
+
+.hist-panel { padding: clamp(14px, 3vw, 32px); border: 1px solid var(--border); background: var(--card-solid); border-radius: var(--radius); }
+.hist-panel h2, .hist-panel h3 { margin: 0 0 .6em; }
+.hist-panel p { margin: .7em 0; color: var(--text-mid); }
+.hist-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
+.hist-controls label { display: grid; grid-template-columns: minmax(0,1fr); gap: .3rem; min-width: 0; max-width: 100%; font-size: .85rem; }
+.hist-controls select { min-width: 0; width: 100%; }
+.hist-controls label:has(select) { max-width: min(22rem,100%); }
+.hist-controls :is(select,input,button), .hist-panel .db-pager button { max-width: 100%; min-height: 44px; padding: .35rem .65rem; background: var(--card-solid); color: var(--text); border: 1px solid var(--border-strong); border-radius: 6px; }
+.hist-grid, .hist-geo { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 1.2rem; margin: 1.5rem 0; }
+.hist-bars { max-height: 19rem; overflow: auto; }
+.hist-bars button { width: 100%; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .25rem .6rem; padding: .45rem; color: var(--text); text-align: start; border-bottom: 1px solid var(--border); }
+.hist-bars button:hover { background: var(--holo-soft); }
+.hist-bars i { grid-column: 1/-1; height: 4px; border-radius: 2px; background: var(--holo); }
+.hist-gap { padding: .45rem; color: var(--text-mid); }
+.hist-map { width: 100%; align-self: center; background: var(--panel); border: 1px solid var(--border); }
+.hist-map path { fill: var(--card-2); stroke: var(--border-strong); stroke-width: .5px; vector-effect: non-scaling-stroke; }
+.hist-map circle, .hist-map .hist-state { fill: var(--holo); cursor: pointer; }
+.hist-panel [data-records] details { border-top: 1px solid var(--border); padding: .65rem 0; overflow-wrap: anywhere; }
+.hist-panel summary { cursor: pointer; }
+.hist-panel time { font-variant-numeric: tabular-nums; color: var(--text-mid); }
+.hist-detail { max-height: 22rem; overflow: auto; white-space: pre-wrap; font-size: .9rem; padding: .75rem; }
+@media (max-width: 740px) {
+  .hist-grid, .hist-geo { grid-template-columns: minmax(0,1fr); }
+  .hist-controls { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+.hist-detail pre { white-space: pre-wrap; overflow-wrap: anywhere; }
