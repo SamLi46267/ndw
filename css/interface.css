@@ -2301,6 +2301,7 @@ dialog.db-modal-card::backdrop { background: transparent; }
 .hist-values-scroll button { color: var(--holo-bright); text-decoration: underline; }
 .hist-records { padding: .8rem 1rem; border: 1px solid var(--border); border-radius: 8px; }
 .hist-records > summary { font-weight: 700; }
+.hist-records:not([open]) > :not(summary) { display: none; }
 .hist-records[open] > summary { margin-bottom: .55rem; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -2315,3 +2316,39 @@ dialog.db-modal-card::backdrop { background: transparent; }
   }
   @keyframes hist-column-grow { from { transform: scaleY(0); } }
 }
+
+.hist-dates { margin-block: .75rem 1rem; }
+.hist-dates input[type="date"] { inline-size: 100%; min-inline-size: 0; }
+.hist-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding-block-end: .8rem; border-bottom: 1px solid var(--border); }
+.hist-tabs button, .hist-choice span, .hist-primary {
+  min-height: 44px;
+  padding: .55rem .85rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  color: var(--text);
+  background: var(--card-solid);
+}
+.hist-tabs button[aria-pressed="true"], .hist-choice input:checked + span {
+  background: var(--holo-soft);
+  border-color: var(--holo);
+  color: var(--holo-bright);
+  font-weight: 650;
+}
+.hist-choice, .hist-compare-side { margin: .85rem 0; padding: 0; border: 0; min-inline-size: 0; }
+.hist-choice legend, .hist-compare-side legend { margin-block-end: .45rem; padding: 0; color: var(--text); font-weight: 650; }
+.hist-choice > div { display: flex; flex-wrap: wrap; gap: .4rem; }
+.hist-choice label { position: relative; max-width: 100%; }
+.hist-choice input { position: absolute; inline-size: 1px; block-size: 1px; opacity: 0; }
+.hist-choice input:focus-visible + span { outline: 2px solid var(--holo); outline-offset: 2px; }
+.hist-choice span { display: flex; align-items: center; cursor: pointer; font-size: .85rem; }
+.hist-builder-actions { margin-block: .85rem; }
+.hist-builder .hist-primary { border-color: var(--holo); background: var(--holo-soft); font-weight: 700; }
+.hist-builder .hist-primary:disabled { cursor: default; opacity: .55; }
+.hist-compare-inputs, .hist-compare-summary { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .7rem; }
+.hist-compare-side { display: grid; gap: .5rem; }
+.hist-compare-side label { display: grid; gap: .35rem; font-size: .86rem; }
+.hist-compare-side select { width: 100%; min-height: 44px; min-width: 0; padding-inline: .35rem; color: var(--text); background: var(--card-solid); border: 1px solid var(--border-strong); border-radius: 6px; }
+.hist-compare-summary { margin-block: .6rem 1rem; }
+.hist-compare-summary > div { display: grid; gap: .3rem; padding: .7rem; background: var(--card-solid); border-block-start: 3px solid var(--series-color); border-radius: 6px; overflow-wrap: anywhere; }
+.hist-compare-summary strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.hist-compare-summary span { font-size: .84rem; color: var(--text-mid); }

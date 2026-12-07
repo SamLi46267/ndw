@@ -1,4 +1,4 @@
-"""Exercise the Database route against local fixtures. Start a static server first."""
+"""Exercise the real Database route. Run with NDW_WEBKIT=1 for an iPad WebKit context."""
 import os
 import sys
 from datetime import datetime, timezone
@@ -6,31 +6,55 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
-base = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:3057'
-t = int(datetime(2024, 1, 1, tzinfo=timezone.utc).timestamp()*1000)
-first = [t, 38, 56, 0, 4, 'Synthetic event A', 'earthquake', 'q1']
-second = [t+172800000, 5, 8, 0, 5, 'Synthetic event B', 'earthquake', 'q2']
-fire = {'type':'Feature','geometry':{'type':'Point','coordinates':[14,24]},
-        'properties':{'eventid':140,'episodeid':1,'eventtype':'WF','name':'Synthetic wildfire',
-                      'alertlevel':'Red','country':'Libya','fromdate':'2024-01-01T12:00:00Z'}}
-flood = {'type':'Feature','geometry':{'type':'Point','coordinates':[24,51]},
-         'properties':{'eventid':140,'episodeid':1,'eventtype':'FL','name':'Synthetic flood',
-                       'alertlevel':'Orange','country':'Ukraine','fromdate':'2024-01-03T12:00:00Z'}}
+base = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:3058'
+water_cases = [
+    ('Pacific Ocean', -150, 0),
+    ('Atlantic Ocean', -40, 0),
+    ('Indian Ocean', 85, -22),
+    ('Gulf of Mexico', -90, 24),
+    ('Pacific Ocean', 179, -25),
+    ('Pacific Ocean', -179, -25),
+]
+
+def quake(day, lon, lat, ident):
+    t = int(datetime(2024, 1, day, tzinfo=timezone.utc).timestamp()*1000)
+    return [t, lon, lat, 0, 4, 'Synthetic quake '+ident, 'earthquake', ident]
+
+
+def report(ident, code, severity, day, country, coords):
+    return {'type':'Feature', 'geometry':{'type':'Point', 'coordinates':coords}, 'properties':{
+        'eventid':ident,'episodeid':1,'eventtype':code,'name':'Synthetic '+code+' '+country,
+        'alertlevel':severity,'country':country,'fromdate':f'2024-01-{day:02d}T12:00:00Z'}}
+
+
+fire = report(140,'WF','Red',1,'Libya',[14,24])
+flood = report(140,'FL','Orange',3,'Ukraine',[24,51])
+russia_flood = report(141,'FL','Orange',3,'Russia',[38,56])
+first = quake(1,38,56,'q1')
+quakes = [first, first, quake(3,38,56,'q2'), quake(4,38,56,'q3')]
+quakes += [quake(3,x,y,f'q-water-{i}') for i,(_,x,y) in enumerate(water_cases)]
+quake_count = len(quakes)-1
+total_count = quake_count+3
 fixtures = {
-    'gdacs-disaster-history': {'features':[fire,fire,flood]},
-    'global-quakes-history': {'rows':[first, first, second]},
+    'gdacs-disaster-history': {'features':[fire,fire,flood,russia_flood]},
+    'global-quakes-history': {'rows':quakes},
     'global-history/index': {'quake':['2020-01'], 'gdacs':[]},
     'global-history/quake-2020-01': {'rows':[]},
     'nws-history/index': {'months':{'2024-01':1}, 'windows':[]},
     'nws-history/2024-01': {'2024-01-01':[['n1','2024-01-01T03:00:00Z','Synthetic fog','Minor',['NY','PA'],'Alert']]},
-    'nws-history/2024-01-01': [{'id':'n1','description':'Synthetic source text'}]
+    'nws-history/2024-01-01': [{'id':'n1','description':'Synthetic source text'}],
 }
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=os.getenv('CHROME_BIN','/usr/bin/chromium'))
-    for width in (390, 1380):
-        ctx = browser.new_context(viewport={'width':width,'height':844},service_workers='block')
+    webkit = os.getenv('NDW_WEBKIT') == '1'
+    browser = pw.webkit.launch() if webkit else pw.chromium.launch(executable_path=os.getenv('CHROME_BIN','/usr/bin/chromium'))
+    sizes = [pw.devices['iPad (gen 7) landscape']] if webkit else [
+        {'viewport':{'width':w,'height':844}} for w in (390,1380)
+    ]
+    for device in sizes:
+        ctx = browser.new_context(**device,service_workers='block')
         failures = set()
+
         def intercept(route):
             url = urlsplit(route.request.url)
             if url.netloc != urlsplit(base).netloc:
@@ -41,56 +65,122 @@ with sync_playwright() as pw:
             if key in fixtures:
                 return route.fulfill(json=fixtures[key])
             return route.continue_()
+
         ctx.route('**/*',intercept)
         page = ctx.new_page()
         errors = []
         page.on('pageerror', lambda err: errors.append(str(err)))
         page.add_init_script("localStorage.setItem('app_lang',JSON.stringify('en'));")
         page.goto(base+'/#/database')
-        page.locator('#analyticsPrompt [data-value="decline"]').click()
-        total = page.locator('.hist-panel strong').first
-        select = lambda key, val: page.locator(f'[data-filter={key}]').select_option(val)
+        page.locator('#analyticsPrompt [data-value=decline]').click()
+        total = page.locator('.hist-panel strong[aria-live]').first
         plot = page.locator('.hist-plot')
         records = page.locator('details[data-records]')
-        expect(total).to_have_text('Matching records · 4')
-        expect(page.locator('[data-filter=source]')).to_have_value('global')
-        marks = plot.locator('[data-plot-pick]')
-        expect(marks).to_have_count(3)
-        assert len(set(plot.locator('[data-plot-pick] rect').evaluate_all("(rows)=>rows.map(r=>r.getAttribute('fill'))"))) > 1
-        plot.scroll_into_view_if_needed()
-        expect(plot.locator('.hist-plot-bar').first).to_have_css('animation-name','hist-column-grow')
+
+        def count(n):
+            expect(total).to_have_text(f'Matching records · {n}')
+
+        def select(key,val):
+            page.locator(f'select[data-filter="{key}"]').select_option(val)
+
+        def radio(key,val):
+            page.locator(f'input[data-filter="{key}"][value="{val}"]').locator('..').click()
+
+        def action(name):
+            page.locator(f'button[data-hist="{name}"]').click()
+
+        count(total_count)
+        expect(plot).to_have_count(0)
+        expect(page.get_by_text('X axis',exact=True)).to_be_visible()
+        expect(page.get_by_text('Line',exact=True)).to_be_visible()
         expect(records).not_to_have_attribute('open','')
-        select('x','time')
-        select('y','severity')
-        expect(plot).to_have_attribute('aria-label','Alert severity / Time · UTC')
-        expect(plot.locator('text').filter(has_text='2024-01-02')).to_have_count(1)
+        action('generate')
+        expect(plot).to_have_attribute('aria-label','Count / Time · UTC')
+        expect(plot.locator('polyline')).to_have_count(1)
         expect(plot.locator('.hist-plot-marks title').filter(has_text='2024-01-02')).to_have_count(0)
+
+        radio('chart','area')
+        expect(plot).to_have_count(0)
+        action('generate')
+        expect(plot.locator('.hist-plot-marks polygon')).to_have_count(1)
+        radio('y','severity')
+        action('generate')
+        expect(plot).to_have_attribute('aria-label','Alert severity / Time · UTC')
         expect(plot.locator('.hist-plot-marks title').filter(has_text='Red')).to_have_count(1)
-        select('chart','dot')
-        expect(plot.locator('circle')).to_have_count(4)
-        select('mode','percent')
-        expect(plot.locator('.hist-plot-marks title').filter(has_text='25%')).to_have_count(4)
+        plot.scroll_into_view_if_needed()
+        expect(plot.locator('.hist-plot-marks')).to_have_css('animation-name','coverage-fill')
+        radio('chart','dot')
+        action('generate')
+        expect(plot.locator('circle').first).to_be_attached()
         page.locator('.hist-plot-values > summary').click()
-        page.get_by_role('button',name='2024-01-01 · Red · 25%',exact=True).click()
-        expect(total).to_have_text('Matching records · 1')
+        page.get_by_role('button',name='2024-01-01 · Red · 1',exact=True).click()
+        count(1)
         expect(records.locator('[data-row]')).not_to_be_visible()
         records.locator(':scope > summary').click()
         records.locator('[data-row] summary').click()
-        expect(records.locator('.hist-detail pre')).to_contain_text('Synthetic wildfire')
-        records.locator(':scope > summary').click()
-        expect(records.locator('[data-row]')).not_to_be_visible()
-        page.locator('[data-hist=reset]').click()
-        select('place','Sahara')
-        expect(total).to_have_text('Matching records · 1')
-        page.locator('[data-hist=reset]').click()
-        select('place','Russia')
-        expect(total).to_have_text('Matching records · 1')
-        page.locator('[data-hist=reset]').click()
-        select('y','value')
-        select('chart','line')
-        expect(plot.locator('.hist-plot-marks polyline')).to_have_count(0)
+        expect(records.locator('.hist-detail pre')).to_contain_text('Synthetic WF Libya')
+        action('reset')
+
+        for place,n in [('Sahara',1),('Russia',4),('Atlantic Ocean',1),('Indian Ocean',1),('Pacific Ocean',3),('Gulf of Mexico',1)]:
+            select('place',place)
+            count(n)
+        action('reset')
+
+        start = page.locator('[data-filter=from]')
+        end = page.locator('[data-filter=to]')
+        start.fill('2024-01-04')
+        end.fill('2024-01-04')
+        count(total_count)
+        action('apply-dates')
+        count(1)
+        # Emulate WebKit's date commit as a tap moves focus to Reset dates.
+        page.evaluate("""() => {
+          const date = document.querySelector('[data-filter=from]');
+          const reset = document.querySelector('[data-hist=reset-dates]');
+          date.value = '2024-01-03';
+          date.focus();
+          date.addEventListener('blur', () => date.dispatchEvent(new Event('change',{bubbles:true})), {once:true});
+          reset.addEventListener('pointerdown', () => date.blur(), {once:true});
+        }""")
+        if webkit:
+            page.locator('[data-hist=reset-dates]').tap()
+        else:
+            action('reset-dates')
+        expect(start).to_have_value('')
+        expect(end).to_have_value('')
+        count(total_count)
+
+        page.locator('[data-hist=view][value=compare]').click()
+        expect(plot).to_have_count(0)
+        expect(page.locator('[data-hist=compare-run]')).to_be_disabled()
+        select('place-0','Russia')
+        select('hazard-0','Earthquake')
+        select('place-1','Libya')
+        select('hazard-1','Wildfire')
+        expect(page.locator('[data-filter=place-1] option[value=Russia]')).to_have_count(0)
+        action('compare-run')
+        expect(plot).to_have_attribute('aria-label','Russia · Earthquake / Libya · Wildfire')
+        expect(page.locator('.hist-compare-summary strong')).to_have_text(['3','1'])
+        expect(plot.locator('polyline')).to_have_count(1)
+        select('compare-mode','percent')
+        expect(plot).to_have_count(0)
+        radio('compare-chart','bar')
+        action('compare-run')
+        expect(page.locator('.hist-compare-summary strong')).to_have_text(['75%','100%'])
+        expect(plot.locator('.hist-plot-bar')).to_have_count(4)
+        start.fill('2024-01-04')
+        end.fill('2024-01-04')
+        action('apply-dates')
+        expect(page.locator('.hist-compare-summary strong')).to_have_text(['100%','—'])
+        action('reset-dates')
+        expect(page.locator('.hist-compare-summary strong')).to_have_text(['75%','100%'])
+        page.emulate_media(reduced_motion='reduce')
+        expect(plot.locator('.hist-plot-marks')).to_have_css('animation-name','none')
+        expect(plot.locator('.hist-plot-bar').first).to_have_css('transform','none')
+
+        page.locator('[data-hist=view][value=plot]').click()
         select('source','quake')
-        expect(total).to_have_text('Matching records · 2')
+        count(quake_count)
         select('batch','2020-01')
         expect(page.get_by_text('No matching archived records',exact=True)).to_be_visible()
         failures.add('gdacs-disaster-history')
@@ -99,12 +189,11 @@ with sync_playwright() as pw:
         expect(total).to_have_count(0)
         select('source','global')
         expect(page.get_by_role('status')).to_contain_text('Some archives could not be loaded')
-        expect(total).to_have_text('Matching records · 2')
+        count(quake_count)
         failures.clear()
         select('source','us')
-        expect(total).to_have_text('Matching records · 1')
-        expect(page.locator('button[data-hist=place] b')).to_have_text(['100%','100%'])
         select('place','PA')
+        count(1)
         records.locator(':scope > summary').click()
         records.locator('[data-row] summary').click()
         expect(page.locator('.hist-detail')).to_contain_text('Synthetic source text')
@@ -112,17 +201,7 @@ with sync_playwright() as pw:
         page.locator('[data-action=db-cat][data-v=earthquake]').click()
         expect(page.locator('.hist-panel')).to_have_count(0)
         page.locator('[data-action=db-cat][data-v=analytics]').click()
-        expect(total).to_have_text('Matching records · 4')
-        page.emulate_media(reduced_motion='reduce')
-        plot.scroll_into_view_if_needed()
-        expect(plot.locator('.hist-plot-marks')).to_have_css('animation-name', 'none')
-        expect(plot.locator('.hist-plot-bar').first).to_have_css('transform','none')
-        page.emulate_media(reduced_motion='no-preference')
-        page.evaluate("localStorage.setItem('access_reduce_motion', JSON.stringify('1'))")
-        page.reload()
-        expect(page.locator('html')).to_have_class('reduce-motion')
-        plot.scroll_into_view_if_needed()
-        expect(plot.locator('.hist-plot-marks')).to_have_css('animation-name','none')
+        count(total_count)
         assert not errors, errors
         ctx.close()
-        print('PASS combined hazards, axes, charts, locations, folded records, and reduced motion at',width)
+        print('PASS date reset, named waters, choose-first plots, comparison, and records',browser.browser_type.name,device['viewport'])

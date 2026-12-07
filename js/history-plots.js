@@ -62,7 +62,7 @@
 
   function formats(x,y) {
     if (y !== 'value') return ['heat','dot'];
-    return x === 'time' ? ['bar','line','dot'] : ['bar','dot'];
+    return x === 'time' ? ['line','area','bar','dot'] : ['bar','dot'];
   }
 
   function draw({rows,x,y,kind,start,end,label,measure,display,word}) {
@@ -89,6 +89,7 @@
         '<text x="' + (left-8) + '" y="' + (py+4) + '" text-anchor="end"><title>' + esc(tick) + '</title>' + abbreviated(tick,21) + '</text>');
     }
     const paths = [];
+    const linked = kind === 'line' || kind === 'area';
     let segment = [];
     for (const [i,a] of xs.entries()) {
       const px = left+(i+.5)*step;
@@ -96,7 +97,7 @@
       if (!time || i%Math.max(1,Math.ceil(72/step)) === 0 || i === xs.length-1) {
         axes.push('<text transform="translate(' + px + ' ' + (bottom+12) + ') rotate(42)"><title>' + esc(tick) + '</title>' + abbreviated(tick,16) + '</text>');
       }
-      if (kind === 'line' && !cells.get(a)?.get('value')) {
+      if (linked && !cells.get(a)?.get('value')) {
         if (segment.length > 1) paths.push(segment);
         segment = [];
       }
@@ -123,7 +124,7 @@
           const radius = numeric ? 5 : 3+Math.sqrt(n/max)*Math.min(11,step*.38);
           shape = '<circle cx="' + px + '" cy="' + py + '" r="' + radius + '"' + style + '>' + title + '</circle>';
         }
-        if (kind === 'line') segment.push(px+','+py);
+        if (linked) segment.push([px,py]);
         marks.push('<g' + action + '>' + shape + '</g>');
         data.push('<tr><th scope="row">' + esc(tick) + '</th>' + (numeric ? '' : '<td>' + esc(label(y,b)) + '</td>') +
           '<td><button type="button"' + action + ' aria-label="' + esc(name) + '">' + esc(value) + '</button></td></tr>');
@@ -133,7 +134,7 @@
     return '<div class="hist-plot-scroll" tabindex="0" role="region" aria-label="' + esc(word('plot')) + '">' +
       '<svg class="hist-plot" role="img" aria-label="' + esc(yText + ' / ' + xText) + '" viewBox="0 0 ' + width + ' ' +
       (bottom+119) + '" style="width:' + width + 'px">' + axes.join('') + '<g class="hist-plot-marks">' +
-      paths.map(p=>'<polyline points="' + p.join(' ') + '" stroke="' + palette[0] + '"/>').join('') +
+      paths.map(points=>trendShape(points,palette[0],kind === 'area' ? bottom : null,false)).join('') +
       marks.join('') + '</g></svg></div>' +
       (!numeric ? '<p>' + esc(kind === 'heat' ? word('heatKey') : word('dotKey')) + ' · ' + esc(measure) + '</p>' : '') +
       (limited ? '<p>' + esc(word('plotLimit')) + '</p>' : '') +
@@ -142,5 +143,87 @@
       '</th></tr></thead><tbody>' + data.join('') + '</tbody></table></div></details>';
   }
 
-  root.NDHistoryPlots = {draw, formats, color, keysFor};
+  function trendShape(points, accent, baseline, dashed) {
+    const path = points.map(point=>point.join(',')).join(' ');
+    const area = baseline === null ? '' : '<polygon points="' + points[0][0] + ',' + baseline + ' ' + path +
+      ' ' + points.at(-1)[0] + ',' + baseline + '" fill="' + accent + '" fill-opacity=".18"/>';
+    return area + '<polyline points="' + path + '" stroke="' + accent + '"' +
+      (dashed ? ' stroke-dasharray="6 4"' : '') + '/>';
+  }
+
+  function comparison(series, {start,end,kind,mode,word,lang}) {
+    const monthly = Date.parse(end)-Date.parse(start)>62*86400000;
+    const dates = timeKeys(start,end,monthly);
+    const precision = monthly ? 7 : 10;
+    const percent = mode === 'percent';
+    const value = (n,total) => percent ? 100*n/total : n;
+    const format = (n) => n.toLocaleString(lang,{maximumFractionDigits:percent ? 3 : 0}) + (percent ? '%' : '');
+    const models = series.map(({name,scope,matching},i)=>{
+      const counts = new Map();
+      for (const row of matching) {
+        const key = row.day.slice(0,precision);
+        counts.set(key,(counts.get(key) || 0)+1);
+      }
+      return {name,total:scope,matching:matching.length,counts,accent:palette[i],dashed:i===1};
+    });
+    const legend = '<div class="hist-compare-summary">' + models.map(m=>'<div style="--series-color:' + m.accent + '">' +
+      '<b>' + esc(m.name) + '</b><strong>' + (m.matching ? format(value(m.matching,m.total)) : '—') +
+      '</strong><span>' + (m.matching ? esc(m.matching.toLocaleString(lang) + ' · ' + word('records')) :
+        esc(word('noData'))) + '</span></div>').join('') + '</div>';
+    if (!dates.length || !models.some(m=>m.matching)) return legend;
+    const measure = word(mode);
+    const step = Math.max(24,500/dates.length), left = 73, top = 33, bottom = 218;
+    const width = left + dates.length*step + 21;
+    const max = Math.max(0.001,...models.flatMap(m=>[...m.counts.values()].map(n=>value(n,m.total))));
+    const levels = percent ? [0,max/2,max] : [...new Set([0,Math.ceil(max/2),max])];
+    const axes = ['<text x="12" y="18">' + esc(measure) + '</text>'];
+    for (const tick of levels) {
+      const y = bottom-tick/max*(bottom-top);
+      axes.push('<line x1="' + left + '" x2="' + (width-12) + '" y1="' + y + '" y2="' + y +
+        '"/><text text-anchor="end" x="' + (left-8) + '" y="' + (y+4) + '">' + esc(format(tick)) + '</text>');
+    }
+    const marks = [], paths = [], table = [];
+    const segments = models.map(()=>[]);
+    const finish = i => {
+      const m = models[i], segment = segments[i];
+      if (segment.length>1) paths.push(trendShape(segment,m.accent,kind==='area' ? bottom : null,m.dashed));
+      segments[i] = [];
+    };
+    for (const [i,key] of dates.entries()) {
+      const x = left+(i+.5)*step;
+      if (i%Math.ceil(72/step)===0 || i===dates.length-1) {
+        axes.push('<text transform="translate(' + x + ' ' + (bottom+12) + ') rotate(42)">' + esc(key) + '</text>');
+      }
+      const cells = [];
+      for (const [j,m] of models.entries()) {
+        const n = m.counts.get(key);
+        if (!n) { finish(j); cells.push('<td>—</td>'); continue; }
+        const amount = value(n,m.total);
+        const y = bottom-amount/max*(bottom-top);
+        const title = '<title>' + esc(key + ' · ' + m.name + ' · ' + format(amount)) + '</title>';
+        if (kind==='bar') {
+          const w = Math.min(32,step*.37);
+          marks.push('<rect class="hist-plot-bar" x="' + (x+(j-1)*w) + '" y="' + y + '" width="' + (w-1) +
+            '" height="' + (bottom-y) + '" fill="' + m.accent + '" rx="2">' + title + '</rect>');
+        } else {
+          segments[j].push([x,y]);
+          marks.push('<circle cx="' + x + '" cy="' + y + '" r="' + (j===1 ? 3 : 5) + '" fill="' + m.accent + '">' + title + '</circle>');
+        }
+        cells.push('<td>' + esc(format(amount)) + '</td>');
+      }
+      table.push('<tr><th scope="row">' + esc(key) + '</th>' + cells.join('') + '</tr>');
+    }
+    models.forEach((_,i)=>finish(i));
+    axes.push('<text x="' + (width-12) + '" y="' + (bottom+101) + '" text-anchor="end">' + esc(word('time')) + ' · UTC</text>');
+    return legend + '<div class="hist-plot-scroll" tabindex="0" role="region" aria-label="' + esc(word('compare')) +
+      '"><svg class="hist-plot hist-comparison" role="img" aria-label="' + esc(models.map(m=>m.name).join(' / ')) +
+      '" viewBox="0 0 ' + width + ' ' + (bottom+110) + '" style="width:' + width + 'px">' + axes.join('') +
+      '<g class="hist-plot-marks">' + paths.join('') + marks.join('') + '</g></svg></div>' +
+      '<details class="hist-plot-values"><summary>' + esc(word('plotValues')) + '</summary><div class="hist-values-scroll">' +
+      '<table><thead><tr><th scope="col">' + esc(word('time')) + '</th>' +
+      models.map(m=>'<th scope="col">' + esc(m.name) + '</th>').join('') + '</tr></thead><tbody>' +
+      table.join('') + '</tbody></table></div></details>';
+  }
+
+  root.NDHistoryPlots = {draw, comparison, formats, color, keysFor};
 })(window);
