@@ -116,13 +116,14 @@ async function collectEarthquakeArchive() {
 }
 
 const gdacsKey = feature => {
-  const p = feature.properties;
-  if (!p?.eventtype || !p.eventid) throw Error('Invalid GDACS event');
+  const p = feature?.properties;
+  if (!p?.eventtype || !p.eventid || p.eventid === '0') return null;
   return [p.eventtype, p.eventid, p.episodeid].join(':');
 };
 
 export async function gdacsMonth(from, to, fetcher = fetchJson) {
   const features = new Map();
+  let missingIdentity = 0;
   for (let page = 1; ; page++) {
     const url = new URL('https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH');
     url.search = new URLSearchParams({ eventlist:'WF;FL;TC;DR', fromDate:from, toDate:to,
@@ -130,8 +131,15 @@ export async function gdacsMonth(from, to, fetcher = fetchJson) {
     const data = await fetcher(url.href);
     if (!Array.isArray(data.features)) throw Error('Invalid GDACS result');
     const size = features.size;
-    for (const f of data.features) features.set(gdacsKey(f), f);
-    if (data.features.length < 100) return [...features.values()];
+    for (const f of data.features) {
+      const key = gdacsKey(f);
+      if (key) features.set(key, f);
+      else missingIdentity++;
+    }
+    if (data.features.length < 100) {
+      if (missingIdentity) console.warn('GDACS ' + from + '–' + to + ': skipped ' + missingIdentity + ' reports with no usable event ID');
+      return [...features.values()];
+    }
     if (features.size === size || page >= 100) throw Error('Incomplete GDACS pagination');
   }
 }

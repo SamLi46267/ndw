@@ -56,7 +56,8 @@ test('USGS archive retains valid zero coordinates and distinguishes missing meas
 test('GDACS monthly searches retain paged episodes and reject stalled pagination', async () => {
   const full = Array.from({length:100}, (_,i) => ({properties:{eventtype:'WF', eventid:i+1, episodeid:1}}));
   const next = {properties:{eventtype:'WF', eventid:100, episodeid:2}};
-  const fetch = async url => ({features: new URL(url).searchParams.get('pagenumber') === '1' ? full : [full[99], next]});
-  assert.equal((await gdacsMonth('2020-01-01','2020-01-31',fetch)).length,101);
+  const unidentified = {properties:{eventtype:'WF', eventid:0, episodeid:1}};
+  const fetch = async url => ({features: new URL(url).searchParams.get('pagenumber') === '1' ? full : [full[99], unidentified, next]});
+  assert.deepEqual(await gdacsMonth('2020-01-01','2020-01-31',fetch), [...full, next]);
   await assert.rejects(gdacsMonth('2020-01-01','2020-01-31',async () => ({features:full})), /pagination/);
 });
