@@ -7,6 +7,8 @@ test('current RSS preserves event identity, location, dates and XML escaped text
  const f=parse(feed).features[0];
  assert.deepEqual(f.geometry.coordinates,[110,30]);assert.equal(f.properties.name,'Flood & rain');assert.equal(f.properties._currentFeed,true);assert.equal(f.properties.eventid,'123');
  assert.equal(parse('<rss><channel/></rss>').features.length,0);
+ const withChannelDate = feed.replace('<channel>','<channel><pubDate>Wed, 11 Nov 2026 16:08:02 GMT</pubDate>');
+ assert.equal(parse(withChannelDate).publishedAt,'Wed, 11 Nov 2026 16:08:02 GMT');
  assert.throws(()=>parse('<html/>'));
  assert.throws(()=>parse(feed.replace('<geo:lat>30</geo:lat>','')));
 });

@@ -27,10 +27,12 @@ jobs:
         with:
           node-version: '20'
       - name: Reconcile GDACS history
-        run: node backend/collect-gdacs.mjs --reconcile
+        run: |
+          node backend/collect-gdacs.mjs --reconcile
+          node backend/alert-observations.mjs global
       - name: Publish reconciliation
         run: |
-          git add public-data/gdacs-events.json public-data/gdacs-disaster-history.json
+          git add public-data/gdacs-events.json public-data/gdacs-disaster-history.json public-data/alert-observations/global.json
           if [ -f public-data/gdacs-history.json ]; then git add public-data/gdacs-history.json; fi
           if git diff --cached --quiet; then
             echo "No change"

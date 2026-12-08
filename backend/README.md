@@ -20,9 +20,11 @@ The dedicated collector runs at minutes 4, 19, 34 and 49 each hour (UTC),
 with four cities per elapsed 15-minute slot. If GitHub delays a run, the next
 eligible run catches up missed slots, up to one 77-city rotation and the remaining
 rolling quota. Catch-up can spend more requests in one run, but never raises the
-450-attempt daily limit. A manual rerun within 15 minutes reserves no requests.
-That is approximately 384 calls/day and about five hours for all 77 supported
-map cities with regular scheduling. GitHub scheduling and deployment delays can extend this period.
+450-attempt daily limit. After successful checks, a city becomes due again
+at 4 hours 45 minutes. With a regular scheduler the full rotation takes about
+five hours. A 15-minute slot allows up to four requests, about 384 calls/day
+before the rolling cap. GitHub scheduling or deployment delays can extend the
+time between published checks.
 Initial coverage normally fills in the first collection run; missing cities appear unknown.
 Manual runs cannot bypass the 15-minute collection gap or the 450-attempt
 rolling 24-hour cap. Other applications using the key consume additional quota.
@@ -40,7 +42,10 @@ rotation position and last good results. The collector also wakes when a trusted
 source deployment or GDACS or NWS run completes. Those wake-ups attempt catch-up
 only when a city is missing or its check is at least five hours old. They use the
 same cooldown and quota. Reservations stay charged through the latest possible
-start of each request, even if a job is interrupted. Only a successful HTTP 200
+start of each request, even if a job is interrupted. Interrupted and failed city
+checks return to the rotation within a later slot's quota. A provider 429 response
+pauses WeatherCN calls for at least 30 minutes and honors longer Retry-After values.
+Only a successful HTTP 200
 warning array can update a city's check. A valid empty array clears the last
 warning list. Do not delete or reset the ledger branch while using the same key.
 
@@ -57,8 +62,24 @@ Pages publishers share a separate lock and read the latest completed China
 snapshot before staging. Any of those publishers can carry a completed China
 collection if its own Pages job was replaced. The workflow commits the snapshot
 and archive to `main` after Pages serves and verifies the staged snapshot.
-Refresh and Rescan discard browser snapshot caches; they only download public
-JSON and never call the provider directly. Do not edit the generated JSON by hand.
+Refresh and Rescan only download public JSON and never call WeatherCN directly.
+Do not edit the generated JSON by hand.
+
+## Active alert observations
+
+The collectors retain the most recent verified observation in each UTC hour for
+31 days under public-data/alert-observations. Global counts unique active GDACS
+current-feed events. U.S. counts effective, unexpired NWS warning messages after
+updates and cancellations. China counts unique effective WeatherCN notices for
+each monitored city at its successful check time. A confirmed empty response
+can be zero. A failed or ambiguous observation produces a gap. These counts
+describe snapshots, and are separate from issues recorded in alert archives.
+
+The China ledger saves observations with completed collections even when Pages
+publication is delayed. Existing checked snapshots on main seed the series by
+running `node backend/alert-observations.mjs REGION --seed` from a full checkout,
+where REGION is `global`, `us`, or `china`. Seeding only reads Git and local JSON.
+No collection depends on browser traffic.
 
 ## Optional visitor analytics
 
