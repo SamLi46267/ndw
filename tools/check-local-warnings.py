@@ -344,12 +344,12 @@ def verify_real_time_data(browser, *, desktop=False):
     map_masks = page.locator(".real-time-region").evaluate_all(
         "(nodes) => nodes.map(el => getComputedStyle(el, '::before').maskImage)"
     )
-    assert all(name in mask for name, mask in zip(("global", "china", "us"), map_masks))
+    assert len(map_masks) == 3 and all(name in mask for name, mask in zip(("global", "china", "us"), map_masks))
     assert page.locator(".real-time-global").evaluate(
         "(el) => getComputedStyle(el, '::before').animationName"
-    ) == "regional-map-drift"
+    ) == "none"
     expect(page.locator(".real-time-china .local-panel")).to_have_count(0)
-    expect(page.locator(".real-time-china .home-analytics > section")).to_have_count(2)
+    expect(page.locator(".real-time-china .real-time-china-stats > section")).to_have_count(2)
     for key, count in {"global": 3, "china": 1, "us": 1}.items():
         trend = page.locator(f'.real-time-{key} .real-time-trend')
         expect(trend.locator('[data-observation-state="ready"]')).to_be_visible()
@@ -363,7 +363,6 @@ def verify_real_time_data(browser, *, desktop=False):
     expect(us.locator(".real-time-bars")).to_be_visible()
     expect_reveal(us.locator('[data-chart-format="bar"]'), us.locator('.real-time-bars b').first, 'chart-bar-fill')
     page.emulate_media(reduced_motion="reduce")
-    assert page.locator(".real-time-global").evaluate("el => getComputedStyle(el, '::before').animationName") == "none"
     assert us.locator('.real-time-bars b').first.evaluate("el => getComputedStyle(el).animationName") == 'none'
     assert china_ring.locator('.real-time-ring').evaluate("el => getComputedStyle(el, '::before').maskImage") == 'none'
     us_status = page.locator('[data-category-group="us-types"] .monitor-badge')
