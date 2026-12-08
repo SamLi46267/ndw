@@ -224,7 +224,43 @@ with sync_playwright() as pw:
         select('place','Libya')
         expect(page.locator('.hist-month-cards strong')).to_have_text(['1','—'])
         expect(page.locator('.hist-delta')).to_have_text('—')
+        # A distant record in another location must not enlarge the chart buckets.
+        far_record = list(quake(1,-150,0,'later'))
+        far_record[0] = int(datetime(2025,1,1,tzinfo=timezone.utc).timestamp()*1000)
+        fixtures['global-quakes-history'] = {'rows': quakes + [far_record] + [
+            quake(4,38,56,f'busy-{i}') for i in range(250)
+        ]}
+        page.reload()
+        select('place','Russia')
+        page.locator('[data-hist=view][value=plot]').click()
+        radio('y','value')
+        for kind in ('line', 'area', 'bar', 'dot'):
+            radio('chart',kind)
+            expect(page.locator('.hist-plot-values tbody th')).to_have_text(
+                ['2024-01-01','2024-01-03','2024-01-04'])
+            expect(plot.locator('text title').filter(has_text='2024-01-02')).to_have_count(0)
+            expect(plot.locator('.hist-plot-small-count')).to_have_text(['1','2'])
         fixtures['global-quakes-history'] = archive
+
+        page.goto(base+'/#/bulletins')
+        viewport = page.locator('#nwsMapViewport')
+        map_svg = viewport.locator('svg')
+        expect(map_svg.locator('path.bulletin-state')).to_have_count(51)
+        west = map_svg.locator('path[data-state=WA]')
+        east = map_svg.locator('path[data-state=ME]')
+        left = viewport.bounding_box()['x']
+        right = left + viewport.bounding_box()['width']
+        assert west.bounding_box()['x'] >= left
+        assert east.bounding_box()['x'] + east.bounding_box()['width'] <= right
+        assert viewport.evaluate('el => el.scrollWidth <= el.clientWidth')
+        control = page.locator('[aria-controls=nwsMapViewport]')
+        control.click()
+        expect(viewport).to_have_attribute('data-map-active', '')
+        if device['viewport']['width'] <= 660:
+            assert viewport.evaluate('el => el.scrollWidth > el.clientWidth')
+            viewport.evaluate('el => el.scrollLeft = el.scrollWidth')
+        control.click()
+        assert viewport.evaluate('el => el.scrollLeft === 0 && el.scrollWidth <= el.clientWidth')
         assert not errors, errors
         ctx.close()
-        print('PASS date reset, named waters, automatic plots, comparison, and records',browser.browser_type.name,device['viewport'])
+        print('PASS date reset, observed chart dates, comparison, records, and map fit',browser.browser_type.name,device['viewport'])

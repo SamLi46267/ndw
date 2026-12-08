@@ -1264,7 +1264,7 @@ a.potential-hazard:hover b { text-decoration: underline; }
 [data-theme="light"] .bulletin-map-card [data-map-level="clear"] { --nws-fill: #f4f7f3; }
 [data-theme="light"] .bulletin-map-card [data-map-level="unspecified"] { --nws-fill: #a8afc1; }
 @media (max-width: 660px) {
-  .bulletin-map { min-width: 570px; }
+  .bulletin-map-viewport[data-map-active] .bulletin-map { min-width: 570px; }
 }
 @media (max-width: 870px) {
   .bulletin-dashboard { grid-template-columns: minmax(0, 1fr); }
@@ -2321,6 +2321,7 @@ dialog.db-modal-card::backdrop { background: transparent; }
 }
 .hist-plot { display: block; min-width: 100%; max-width: none; }
 .hist-plot text { fill: var(--text); font-size: 13px; }
+.hist-plot .hist-plot-small-count { font-size: 11px; pointer-events: none; }
 .hist-plot line { stroke: var(--border); }
 .hist-plot polyline { fill: none; stroke-width: 2.5px; }
 .hist-plot [data-plot-pick] { cursor: pointer; }

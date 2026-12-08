@@ -621,6 +621,7 @@
       selectedAlert = '';
       openSelected = false;
       changeArea();
+      if (map.contains(path)) tools.centerInScroll(path, viewport);
     }
     function selectMapAlert(event) {
       const row = event.target.closest('[data-nws-area]');

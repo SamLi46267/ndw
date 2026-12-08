@@ -303,9 +303,12 @@
         (key===current ? ' checked' : '') + '><span>' + esc(label(key)) + '</span></label>').join('') + '</div></fieldset>';
     }
     function display(n, total, digits = 2) {
-      return mode === 'percent' ? (n / total).toLocaleString(lang(), {style:'percent', maximumFractionDigits:digits}) : format(n);
+      if (mode !== 'percent') return format(n);
+      const share = n / total, minimum = 10 ** (-digits - 2);
+      const label = value => value.toLocaleString(lang(), {style:'percent', maximumFractionDigits:digits});
+      return share > 0 && share < minimum / 2 ? '<' + label(minimum) : label(share);
     }
-    function plotEditor(filtered, start, end, valid) {
+    function plotEditor(filtered, valid) {
       const available = dimensions();
       if (!['time',...available].includes(plotX)) plotX = 'type';
       const allowedY = ['value',...available.filter(axis=>axis!==plotX)];
@@ -317,10 +320,10 @@
         radioGroup('chart',text('chart'),kinds,plotType) +
         '<div class="hist-controls hist-builder-actions">' +
         select('mode',text('measure'),options(['count','percent'],mode,text)) + '</div>' +
-        (valid ? plots.draw({rows:filtered,x:plotX,y:plotY,kind:plotType,start,end,label:plotLabel,
+        (valid ? plots.draw({rows:filtered,x:plotX,y:plotY,kind:plotType,label:plotLabel,
           measure:text(mode),display,word:text}) + (filtered.length ? '<p>' + text('drill') + (mode==='percent' ? ' ' + text('basis') : '') + '</p>' : '') : '');
     }
-    function compareEditor(start,end,valid) {
+    function compareEditor(valid) {
       const places = [...bins(rows,r=>r.places).keys()].sort((a,b)=>labels(a).localeCompare(labels(b),lang()));
       const otherPlaces = places.length > sides.filter(side=>side.place).length;
       const canAdd = sides.length < maxPlaces && otherPlaces && sides.every(side=>side.place);
@@ -367,7 +370,7 @@
         text('compareMetric') + '</th>' + columns.map(c=>c.header).join('') + '</tr></thead><tbody>' + values + '</tbody></table></div>' +
         (values ? '<p>' + text('compareHighlight') + '</p>' : '') +
         (valid && series.some(c=>c.matching.length) ? radioGroup('compare-chart',text('chart'),['line','area','bar'],compareType) +
-          plots.comparison(series,{start,end,kind:compareType,mode:compareMode,word:text,lang:lang()}) : '');
+          plots.comparison(series,{kind:compareType,mode:compareMode,word:text,lang:lang()}) : '');
     }
     function navigation() {
       return '<nav class="hist-tabs" aria-label="' + text('analyticsNav') + '">' + [
@@ -408,9 +411,9 @@
           '</b><i aria-hidden="true" style="width:' + (100*n/max) + '%;background:' + plots.color(type,'type') +
           '"></i></button>').join('') + '</div>' : '<p>' + text('noData') + '</p>') + '</section></div>';
     }
-    function analysisPanel(filtered,start,end,valid) {
+    function analysisPanel(filtered,valid) {
       return '<section class="hist-builder hist-view-' + view + '">' + (view==='overview' ? overview(filtered) :
-        view==='plot' ? plotEditor(filtered,start,end,valid) : compareEditor(start,end,valid)) + '</section>';
+        view==='plot' ? plotEditor(filtered,valid) : compareEditor(valid)) + '</section>';
     }
     function locationBars(entries,total) {
       const max = Math.max(1,...entries.map(([,n])=>n));
@@ -471,16 +474,13 @@
       const filtered = rows.filter(matches);
       const number = filtered.length;
       const offset = page * 20;
-      const fit = [...new Set(filtered.map(r=>r.day).filter(Boolean))].sort();
       const invalid = start && end && start>end;
-      const plotRange = selection && view==='plot' ? [fit[0],fit.at(-1)] :
-        [[start,dates[0]].sort().at(-1),[end,dates[1]].sort()[0]];
       const rank = groups => [...groups].sort((a,b)=> b[1]-a[1] || a[0].localeCompare(b[0]));
       host.innerHTML = '<div class="hist-panel"><header class="hist-heading"><h2>' + text('title') + '</h2></header>' + navigation() +
         '<div class="hist-filter-band">' + controls() + '</div>' +
         (missingSources.length ? '<p role="status">' + text('missingArchives') + ' · ' + missingSources.map(k=>text(k)).join(', ') + '</p>' : '') +
         (invalid ? '<p role="status">' + text('invalid') + '</p>' : '') +
-        analysisPanel(filtered,...plotRange,!invalid) +
+        analysisPanel(filtered,!invalid) +
         '<details class="hist-coverage"' + (coverageOpen ? ' open' : '') + '><summary>' + text('coverage') + '</summary><p>' + sourceNames[source] + ' · ' + text(source+'Note') + '</p><p>' + text('archiveRange') + ' (UTC) · ' +
         (dates.length ? dates.join(' — ') : '—') + '</p>' +
         (source === 'us' && windows.length ? '<details><summary>' + text('windows') + '</summary>' + windows.map(w=>'<p>' + esc(w.join(' — ')) + '</p>').join('') + '</details>' : '') +
