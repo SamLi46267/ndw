@@ -2481,3 +2481,20 @@ dialog.db-modal-card::backdrop { background: transparent; }
 .hist-month-meter i { display: block; height: 100%; border-radius: inherit; background: var(--holo); }
 .hist-month-cards article:first-child .hist-month-meter i { background: var(--text-mid); }
 .hist-hazard-overview button[aria-pressed="true"] { background: var(--holo-soft); }
+
+.hist-region-filter label { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.hist-region-filter select { max-width: min(100%, 20rem); }
+.hist-chart-tooltip {
+  position: fixed;
+  z-index: 100;
+  max-width: calc(100vw - 16px);
+  padding: .45rem .65rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--card-solid);
+  color: var(--text);
+  box-shadow: 0 3px 12px #0004;
+  font-size: .85rem;
+  pointer-events: none;
+}
+.hist-chart-tooltip[hidden] { display: none; }

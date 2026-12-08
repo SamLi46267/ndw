@@ -103,6 +103,19 @@ with sync_playwright() as pw:
         expect(plot.locator('polyline')).to_have_count(1)
         expect(plot.locator('text title').filter(has_text='2024-01-02')).to_have_count(0)
         assert plot.locator('line').count() > 3
+        first_point = plot.locator('[data-chart-value]').first
+        tooltip = page.locator('.hist-chart-tooltip')
+        first_point.focus()
+        expect(tooltip).to_contain_text('2024-01-01')
+        first_point.press('ArrowRight')
+        expect(tooltip).to_contain_text('2024-01-03')
+        page.keyboard.press('Escape')
+        expect(tooltip).to_be_hidden()
+        if webkit:
+            first_point.tap()
+        else:
+            first_point.hover()
+        expect(tooltip).to_contain_text('2024-01-01')
 
         radio('chart','area')
         expect(plot.locator('.hist-plot-marks polygon')).to_have_count(1)
@@ -114,7 +127,7 @@ with sync_playwright() as pw:
         radio('chart','dot')
         expect(plot.locator('circle').first).to_be_attached()
         page.locator('.hist-plot-values > summary').click()
-        page.get_by_role('button',name='2024-01-01 · Red · 1',exact=True).click()
+        page.locator('.hist-plot-values').get_by_role('button',name='2024-01-01 · Red · 1',exact=True).click()
         count(1)
         expect(records.locator('[data-row]')).not_to_be_visible()
         records.locator(':scope > summary').click()
@@ -258,6 +271,21 @@ with sync_playwright() as pw:
             expect(plot.locator('text title').filter(has_text='2024-01-02')).to_have_count(0)
             expect(plot.locator('.hist-plot-small-count')).to_have_text(['1','2'])
         fixtures['global-quakes-history'] = archive
+        cross_border = {**flood, 'properties':{**flood['properties'],'country':'Ukraine, Russia'}}
+        fixtures['gdacs-disaster-history'] = {'features':[fire,cross_border,russia_flood]}
+        page.reload()
+        select('source','gdacs')
+        switch = page.locator('[data-filter=region-switch]')
+        switch.select_option('Russia')
+        count(2)
+        expect(page.locator('.hist-geo [data-hist=place]')).to_have_count(1)
+        expect(page.locator('.hist-geo [data-hist=place]')).to_contain_text('Russia')
+        switch.select_option('Ukraine')
+        count(1)
+        expect(page.locator('.hist-geo [data-hist=place]')).to_have_count(1)
+        switch.select_option('Russia')
+        count(2)
+        fixtures['gdacs-disaster-history'] = {'features':[fire,fire,flood,russia_flood]}
 
         page.goto(base+'/#/bulletins')
         viewport = page.locator('#nwsMapViewport')

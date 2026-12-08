@@ -50,7 +50,7 @@
 
   function aggregate(rows, x, y, label) {
     const precision = x === 'time' ? timePrecision([rows]) : 10;
-    const frequenciesX = new Map(), frequenciesY = new Map(), cells = new Map();
+    const frequenciesX = new Map(), frequenciesY = new Map(), cells = new Map(), sources = new Map();
     const add = (map, key) => map.set(key,(map.get(key) || 0)+1);
     for (const row of rows) {
       const xKeys = keysFor(row,x,precision);
@@ -59,6 +59,10 @@
       for (const a of xKeys) {
         add(frequenciesX,a);
         if (!cells.has(a)) cells.set(a,new Map());
+        if (x === 'time' && y === 'value' && row.feed) {
+          if (!sources.has(a)) sources.set(a,new Map());
+          add(sources.get(a),row.feed);
+        }
         for (const b of yKeys) add(cells.get(a),b);
       }
       if (y !== 'value') for (const b of yKeys) add(frequenciesY,b);
@@ -73,7 +77,7 @@
     const ys = y === 'value' ? ['value'] : axisKeys(y,frequenciesY,14);
     const candidates = axisKeys(x,frequenciesX,18);
     const xs = x==='time' ? candidates.filter(a=>ys.some(b=>cells.get(a).has(b))) : candidates;
-    return {xs,ys,cells,precision,limited:(x!=='time' && frequenciesX.size>xs.length) || frequenciesY.size>ys.length};
+    return {xs,ys,cells,sources,precision,limited:(x!=='time' && frequenciesX.size>xs.length) || frequenciesY.size>ys.length};
   }
 
   function formats(x,y) {
@@ -81,9 +85,14 @@
     return x === 'time' ? ['line','area','bar','dot'] : ['bar','dot'];
   }
 
+  function markAttributes(name) {
+    const label = esc(name);
+    return ' data-chart-value="' + label + '" aria-label="' + label + '" tabindex="-1"';
+  }
+
   function draw({rows,x,y,kind,label,measure,display,word}) {
     if (!rows.length) return '<p>' + esc(word('noData')) + '</p>';
-    const {xs,ys,cells,precision,limited} = aggregate(rows,x,y,label);
+    const {xs,ys,cells,sources,precision,limited} = aggregate(rows,x,y,label);
     if (!xs.length || !ys.length) return '<p>' + esc(word('noData')) + '</p>';
     const numeric = y === 'value', time = x === 'time';
     const max = Math.max(1,...xs.flatMap(a=>ys.map(b=>cells.get(a)?.get(b) || 0)));
@@ -145,7 +154,10 @@
         const smallCount = time && numeric && bottom-py < 12 && value.length*7 <= step ?
           '<text class="hist-plot-small-count" x="' + px + '" y="' + (py-8) + '" text-anchor="middle" aria-hidden="true">' +
           esc(value) + '</text>' : '';
-        marks.push('<g' + action + '>' + shape + smallCount + '</g>');
+        const breakdown = [...(sources.get(a) || [])];
+        const detail = breakdown.length > 1 ? name + ' · ' +
+          breakdown.map(([feed,count])=>label('feed',feed) + ' ' + count).join(' · ') : name;
+        marks.push('<g' + action + markAttributes(detail) + ' role="button">' + shape + smallCount + '</g>');
         data.push('<tr><th scope="row">' + esc(tick) + '</th>' + (numeric ? '' : '<td>' + esc(label(y,b)) + '</td>') +
           '<td><button type="button"' + action + ' aria-label="' + esc(name) + '">' + esc(value) + '</button></td></tr>');
       }
@@ -216,14 +228,16 @@
         if (!n) { finish(j); cells.push('<td>—</td>'); continue; }
         const amount = value(n,m.total);
         const y = bottom-amount/max*(bottom-top);
-        const title = '<title>' + esc(key + ' · ' + m.name + ' · ' + format(amount)) + '</title>';
+        const name = key + ' · ' + m.name + ' · ' + format(amount);
+        const title = '<title>' + esc(name) + '</title>';
+        const group = '<g' + markAttributes(name) + '>';
         if (kind==='bar') {
           const w = Math.min(32,step*.76/models.length);
-          marks.push('<rect class="hist-plot-bar" x="' + (x+(j-models.length/2)*w) + '" y="' + y + '" width="' + (w-1) +
-            '" height="' + (bottom-y) + '" fill="' + m.accent + '" rx="2">' + title + '</rect>');
+          marks.push(group + '<rect class="hist-plot-bar" x="' + (x+(j-models.length/2)*w) + '" y="' + y + '" width="' + (w-1) +
+            '" height="' + (bottom-y) + '" fill="' + m.accent + '" rx="2">' + title + '</rect></g>');
         } else {
           segments[j].push([x,y]);
-          marks.push('<circle cx="' + x + '" cy="' + y + '" r="' + (j===1 ? 3 : 5) + '" fill="' + m.accent + '">' + title + '</circle>');
+          marks.push(group + '<circle cx="' + x + '" cy="' + y + '" r="' + (j===1 ? 3 : 5) + '" fill="' + m.accent + '">' + title + '</circle></g>');
         }
         cells.push('<td>' + esc(format(amount)) + '</td>');
       }

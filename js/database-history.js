@@ -54,6 +54,7 @@
     monthPrevious: ["上月同期", "Same days last month", "Mismos días del mes pasado", "Mêmes jours du mois dernier", "Stessi giorni del mese scorso"],
     monthlyBasis: ["在所选地点和灾害类型中比较两个月等长的完整 UTC 日期内的存档记录。此比较使用独立日期，存档覆盖可能变化。", "Compares archived records for the selected place and hazard over the same number of completed UTC days in each month. This comparison uses its own dates. Archive coverage can vary.", "Compara registros del lugar y tipo seleccionados con el mismo número de días UTC completos en cada mes. La comparación usa sus propias fechas y la cobertura puede variar.", "Compare les relevés du lieu et de l’aléa sélectionnés sur le même nombre de jours UTC complets par mois. La comparaison utilise ses propres dates et la couverture peut varier.", "Confronta i record della località e del pericolo selezionati per lo stesso numero di giorni UTC completi per mese. Il confronto usa date proprie e la copertura può variare."],
     monthlyUnavailable: ["计算变化需要两段时间均有记录且所选存档均已加载。", "Change requires matching records in both periods and access to all selected archives.", "El cambio requiere registros en ambos periodos y acceso a todos los archivos seleccionados.", "La variation nécessite des relevés dans les deux périodes et l’accès à toutes les archives sélectionnées.", "La variazione richiede record in entrambi i periodi e l’accesso a tutti gli archivi selezionati."],
+    archiveCoverage: ['档案覆盖期间因来源而异，记录数仅反映已存档数据。','Archive coverage varies by source. Counts reflect the records available for each period.','La cobertura varía por fuente. Los recuentos reflejan los registros disponibles.','La couverture varie selon la source. Les totaux reflètent les relevés disponibles.','La copertura varia per fonte. I conteggi riflettono i record disponibili.'],
     showAllRegions: ["显示所有地区", "Show all regions", "Mostrar todas las regiones", "Afficher toutes les régions", "Mostra tutte le regioni"],
     allPlaces: ["所有地点", "All places", "Todos los lugares", "Tous les lieux", "Tutte le località"],
     coverage: ["来源与覆盖", "Sources and coverage", "Fuentes y cobertura", "Sources et couverture", "Fonti e copertura"],
@@ -220,9 +221,12 @@
     return groups;
   }
   let chartObserver;
+  let removeChartValues;
   function unmount() {
     chartObserver?.disconnect();
     chartObserver = null;
+    removeChartValues?.();
+    removeChartValues = null;
   }
 
   function mount(host) {
@@ -248,6 +252,56 @@
     let missingSources = [], dates = [], from = '', to = '', category = '', location = '';
     const labels = key => source === 'us' && root.NDLiveBulletins.areas[key] || key;
     const plots = root.NDHistoryPlots;
+    const tooltip = document.createElement('output');
+    tooltip.className = 'hist-chart-tooltip';
+    tooltip.hidden = true;
+    const chartMark = e => e.target.closest('.hist-plot [data-chart-value]');
+    const hideValue = () => { tooltip.hidden = true; };
+    const showValue = mark => {
+      if (!mark) return;
+      const bounds = mark.getBoundingClientRect();
+      tooltip.textContent = mark.dataset.chartValue;
+      tooltip.hidden = false;
+      tooltip.style.left = Math.max(8,Math.min(bounds.left+(bounds.width-tooltip.offsetWidth)/2,
+        root.innerWidth-tooltip.offsetWidth-8)) + 'px';
+      tooltip.style.top = (bounds.top > tooltip.offsetHeight+14 ?
+        bounds.top-tooltip.offsetHeight-8 : Math.min(bounds.bottom+8,root.innerHeight-tooltip.offsetHeight-8)) + 'px';
+    };
+    host.onpointerover = e => { if (e.pointerType === 'mouse') showValue(chartMark(e)); };
+    host.onpointerout = e => { if (e.pointerType === 'mouse' && chartMark(e) && !chartMark(e).contains(e.relatedTarget)) hideValue(); };
+    let touchMark;
+    host.onpointerdown = e => {
+      touchMark = e.pointerType === 'touch' ? chartMark(e) : null;
+      if (touchMark) showValue(touchMark);
+      else if (!chartMark(e)) hideValue();
+    };
+    host.onpointercancel = hideValue;
+    host.oncontextmenu = e => { if (chartMark(e)) e.preventDefault(); };
+    const chartEvents = new AbortController();
+    const eventOptions = {signal:chartEvents.signal};
+    host.addEventListener('focusin',e=>showValue(chartMark(e)),eventOptions);
+    host.addEventListener('focusout',e=>{ if (chartMark(e)) hideValue(); },eventOptions);
+    host.onkeydown = e => {
+      if (e.key === 'Escape') hideValue();
+      const mark = chartMark(e);
+      if (!mark) return;
+      if ((e.key === 'Enter' || e.key === ' ') && mark.hasAttribute('data-plot-pick')) {
+        e.preventDefault();
+        mark.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+      }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        const next = e.key === 'ArrowLeft' ? mark.previousElementSibling : mark.nextElementSibling;
+        if (next?.hasAttribute('data-chart-value')) {
+          e.preventDefault();
+          mark.setAttribute('tabindex','-1');
+          next.setAttribute('tabindex','0');
+          next.focus();
+        }
+      }
+    };
+    root.addEventListener('scroll',hideValue,{capture:true,...eventOptions});
+    removeChartValues = () => chartEvents.abort();
+
     let plotX = 'time', plotY = 'value', plotType = 'line', selection, selectionLabel = '';
     let view = 'overview';
     let compareType = 'line', compareMode = 'count';
@@ -462,45 +516,70 @@
     function dateMatches(r) {
       return (!from || r.day && r.day >= from) && (!to || r.day && r.day <= to);
     }
-    function matches(r) {
-      return dateMatches(r) && (!category || category === r.type) && (!location || r.places.includes(location)) &&
+    function matchesScope(r) {
+      return dateMatches(r) && (!category || category === r.type) &&
         (!selection || (plots.keysFor(r,selection.x,selection.precision).includes(selection.a) &&
           (selection.y === 'value' || plots.keysFor(r,selection.y,selection.precision).includes(selection.b))));
+    }
+    function matches(r) {
+      return matchesScope(r) && (!location || r.places.includes(location));
     }
     function render(focusKey, animate = true) {
       observer?.disconnect();
       const recordsOpen = host.querySelector('[data-records]')?.open;
       const coverageOpen = host.querySelector('.hist-coverage')?.open;
       const start = from || dates[0], end = to || dates[1];
-      const filtered = rows.filter(matches);
+      const scope = rows.filter(matchesScope);
+      const filtered = location ? scope.filter(r=>r.places.includes(location)) : scope;
       const number = filtered.length;
+      const locationCounts = bins(scope,r=>r.places);
+      const listedPlaces = location ? [[location,locationCounts.get(location) || 0]] : [...locationCounts]
+        .sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0]));
+      function coverage() {
+        const feeds = new Map();
+        for (const {day,feed} of rows) {
+          if (!day) continue;
+          const range = feeds.get(feed);
+          if (!range) feeds.set(feed,[day,day]);
+          else {
+            if (day < range[0]) range[0] = day;
+            if (day > range[1]) range[1] = day;
+          }
+        }
+        return [...feeds].map(([feed,range])=>'<li>' + esc(sourceNames[feed] + ' · ' +
+          range.join(' — ') + ' (UTC)') + '</li>').join('');
+      }
       const offset = page * 20;
       const invalid = start && end && start>end;
-      const rank = groups => [...groups].sort((a,b)=> b[1]-a[1] || a[0].localeCompare(b[0]));
       host.innerHTML = '<div class="hist-panel"><header class="hist-heading"><h2>' + text('title') + '</h2></header>' + navigation() +
         '<div class="hist-filter-band">' + controls() + '</div>' +
         (missingSources.length ? '<p role="status">' + text('missingArchives') + ' · ' + missingSources.map(k=>text(k)).join(', ') + '</p>' : '') +
         (invalid ? '<p role="status">' + text('invalid') + '</p>' : '') +
+        (view==='overview' ? '' : '<p class="hist-caption">' + esc(text('archiveCoverage')) + '</p>') +
         analysisPanel(filtered,!invalid) +
         '<details class="hist-coverage"' + (coverageOpen ? ' open' : '') + '><summary>' + text('coverage') + '</summary><p>' + sourceNames[source] + ' · ' + text(source+'Note') + '</p><p>' + text('archiveRange') + ' (UTC) · ' +
-        (dates.length ? dates.join(' — ') : '—') + '</p>' +
+        (dates.length ? dates.join(' — ') : '—') + '</p><ul>' + coverage() + '</ul>' +
         (source === 'us' && windows.length ? '<details><summary>' + text('windows') + '</summary>' + windows.map(w=>'<p>' + esc(w.join(' — ')) + '</p>').join('') + '</details>' : '') +
         '<p>' + text('gap') + '</p></details>' +
         '<div class="hist-result-header"><strong aria-live="polite" tabindex="-1">' + text('records') + ' · ' +
         format(number) + '</strong>' +
-        (location ? '<span class="hist-region-filter">' + esc(labels(location)) +
-          '<button type="button" class="btn btn-outline" data-hist="clear-place">' + esc(text('showAllRegions')) +
-          '</button></span>' : '') + '</div>' +
+        '<span class="hist-region-filter">' +
+        choice('region-switch',text('place'),bins(rows,r=>r.places).keys(),location,labels) +
+        (location ? '<button type="button" class="btn btn-outline" data-hist="clear-place">' +
+          esc(text('showAllRegions')) + '</button>' : '') + '</span></div>' +
         (invalid ? '' : !number ? (view==='compare' ? '<p>' + text('noData') + '</p>' : '') :
           '<p>' + text('overlap') + (['global','quake','gdacs'].includes(source) ?
             ' <a href="https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-physical-labels/" target="_blank" rel="noopener noreferrer">Natural Earth ↗</a>' : '') + '</p><div class="hist-geo" tabindex="-1">' + geoMap(filtered) +
-          locationBars(rank(bins(filtered,r=>r.places)),number) + '</div>' +
+          locationBars(listedPlaces,scope.length) + '</div>' +
           '<details class="hist-records" data-records' + (recordsOpen ? ' open' : '') + '><summary>' +
           text('records') + ' · ' + format(number) + '</summary>'  + filtered.slice(offset,offset+20).map((r,i)=>
             '<details data-row="' + i + '"><summary><time>' + esc(r.day || '—') + '</time> ' + esc(r.title || r.type) + ' · ' +
-            esc(r.places.map(labels).join(', ')) + '</summary><div class="hist-detail"></div></details>').join('') +
+            esc(location ? labels(location) : r.places.map(labels).join(', ')) + '</summary><div class="hist-detail"></div></details>').join('') +
           '<div class="db-pager"><button data-hist="prev"' + (!page ? ' disabled' : '') + '>' + text('prev') + '</button>' +
           (page+1) + ' / ' + Math.ceil(number/20) + '<button data-hist="next"' + (offset+20 >= number ? ' disabled' : '') + '>' + text('more') + '</button></div></details>') + '</div>';
+      hideValue();
+      host.append(tooltip);
+      host.querySelectorAll('.hist-plot').forEach(plot=>plot.querySelector('[data-chart-value]')?.setAttribute('tabindex','0'));
       if (animate) host.querySelectorAll('.hist-bars, .hist-map, .hist-plot').forEach(watchChart);
       if (focusKey) {
         const picker = '[data-filter="' + focusKey + '"]';
@@ -622,7 +701,11 @@
       if (key==='chart') plotType = val;
       if (key==='mode') mode = val;
       if (key==='type') category = val;
-      if (key==='place') location = val;
+      if (key==='region-switch' || key==='place') {
+        location = val;
+        render(key);
+        return;
+      }
       if (key==='compare-chart') compareType = val;
       if (key==='compare-mode') compareMode = val;
       if (key.startsWith('place-')) {
@@ -637,6 +720,7 @@
     host.onclick = e => {
       const mark = e.target.closest('[data-plot-pick]');
       if (mark) {
+        if (mark===touchMark) { touchMark = null; return; }
         const {x,a,y,b,precision} = JSON.parse(mark.dataset.plotPick);
         selection = {x,a,y,b,precision};
         selectionLabel = [plotLabel(x,a),y === 'value' ? '' : plotLabel(y,b)].filter(Boolean).join(' · ');
@@ -670,7 +754,7 @@
       else if (action==='place') location = value;
       if (action==='hazard') category = category===value ? '' : value;
       if (action==='reset') category = location = '';
-      if (!clearPlace && ['clear-plot','apply-dates','reset-dates','reset','place','hazard'].includes(action)) selection = null;
+      if (!clearPlace && ['clear-plot','apply-dates','reset-dates','reset','hazard'].includes(action)) selection = null;
       render(action==='add-place' ? 'place-'+(sides.length-1) : action==='hazard' ? 'type' : undefined, action!=='prev' && action!=='next');
       if (clearPlace) (host.querySelector('.hist-geo') || host.querySelector('.hist-result-header strong'))?.focus({preventScroll:true});
       else if (action==='place') host.querySelector('[data-hist="clear-place"]')?.focus({preventScroll:true});
