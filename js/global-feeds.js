@@ -7,8 +7,8 @@
   const gdacsUrl = 'https://www.gdacs.org/xml/rss.xml';
   const gdacsTypes = ['WF', 'FL', 'TC', 'DR', 'VO', 'TS'];
 
-  async function get(url, format) {
-    const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+  async function get(url, format, timeout = 8000) {
+    const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(timeout) });
     if (!response.ok) throw Error('Feed HTTP ' + response.status);
     return response[format]();
   }
@@ -81,26 +81,32 @@
     let cached;
     return () => {
       if (pending) return pending;
-      pending = Promise.all([
-        get(url, format).catch(() => null),
-        get(path, 'json').catch(() => null)
-      ]).then(([raw, published]) => {
+      pending = (async () => {
+        const published = await get(path, 'json', 4000).catch(() => null);
         const now = Date.now();
         const valid = value => {
           const time = Date.parse(value?.[timestamp]);
-          return Array.isArray(value?.[recordsKey]) && Number.isFinite(time) && time <= now + 300000;
+          return Array.isArray(value?.[recordsKey]) && Number.isFinite(time) && time <= Date.now() + 300000;
         };
         const snapshot = valid(published) ? published : null;
         let live;
-        try { if (raw) live = convert(raw, snapshot); } catch (_) { /* Keep usable published data. */ }
+        // A recent same-origin snapshot provides the current view without
+        // requiring a second connection to an external feed.
+        if (!snapshot || now - Date.parse(snapshot[timestamp]) >= interval) {
+          try {
+            const raw = await get(url, format);
+            live = convert(raw, snapshot);
+          } catch (_) { /* Keep usable published data. */ }
+        }
         const received = [live, snapshot].filter(valid).sort((a, b) => Date.parse(b[timestamp]) - Date.parse(a[timestamp]))[0];
-        if (received && (!cached || Date.parse(received[timestamp]) >= Date.parse(cached[timestamp]))) {
+        const accepted = received && (!cached || Date.parse(received[timestamp]) >= Date.parse(cached[timestamp]));
+        if (accepted) {
           cached = received;
           root.NDCore.recordDataCheck(index === 0 ? 'USGS' : 'GDACS', cached[timestamp]);
           if (index === 1) root.NDAlertRevisions.rememberGdacsLive(cached);
         }
-        return { data: cached || null, fetched: Boolean(received), live: Boolean(live) };
-      }).finally(() => { pending = null; });
+        return { data: cached || null, fetched: Boolean(accepted), live: Boolean(accepted && received === live) };
+      })().finally(() => { pending = null; });
       return pending;
     };
   }
@@ -123,7 +129,12 @@
 
   function summary(results, previous, lang) {
     const tools = root.NDAlertTools;
-    const fallback = results.some(result => !result.live);
+    const fallback = results.some((result,index) => {
+      if (!result.fetched || !result.data) return true;
+      if (result.live) return false;
+      const timestamp = index===0 ? result.data.fetchedAt : result.data.checkedAt;
+      return Date.now() - Date.parse(timestamp) >= interval;
+    });
     const known = previous.some(Boolean);
     const next = results.flatMap((result, index) => records(result.data, index));
     const before = known ? previous.flatMap(records) : null;
