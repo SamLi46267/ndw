@@ -36,20 +36,32 @@
     return Array.from({length:Math.floor(peak/interval)+1},(_,i)=>i*interval);
   }
 
-  function aggregate(rows, x, y, start, end, label) {
-    const monthly = Date.parse(end) - Date.parse(start) > 62 * 86400000;
-    const precision = monthly ? 7 : 10;
+  function timePrecision(groups) {
+    let first, last;
+    for (const rows of groups) {
+      for (const {day} of rows) {
+        if (!day) continue;
+        if (!first || day < first) first = day;
+        if (!last || day > last) last = day;
+      }
+    }
+    return Date.parse(last) - Date.parse(first) > 62 * 86400000 ? 7 : 10;
+  }
+
+  function aggregate(rows, x, y, label) {
+    const precision = x === 'time' ? timePrecision([rows]) : 10;
     const frequenciesX = new Map(), frequenciesY = new Map(), cells = new Map();
     const add = (map, key) => map.set(key,(map.get(key) || 0)+1);
     for (const row of rows) {
-      for (const a of keysFor(row,x,precision)) {
+      const xKeys = keysFor(row,x,precision);
+      const yKeys = y === 'value' ? ['value'] : keysFor(row,y,precision);
+      if (!xKeys.length || !yKeys.length) continue;
+      for (const a of xKeys) {
         add(frequenciesX,a);
         if (!cells.has(a)) cells.set(a,new Map());
-        for (const b of y === 'value' ? ['value'] : keysFor(row,y,precision)) {
-          add(cells.get(a),b);
-        }
+        for (const b of yKeys) add(cells.get(a),b);
       }
-      if (y !== 'value') for (const b of keysFor(row,y,precision)) add(frequenciesY,b);
+      if (y !== 'value') for (const b of yKeys) add(frequenciesY,b);
     }
     function axisKeys(axis, frequencies, limit) {
       if (axis === 'time') return [...frequencies.keys()].sort();
@@ -69,9 +81,9 @@
     return x === 'time' ? ['line','area','bar','dot'] : ['bar','dot'];
   }
 
-  function draw({rows,x,y,kind,start,end,label,measure,display,word}) {
+  function draw({rows,x,y,kind,label,measure,display,word}) {
     if (!rows.length) return '<p>' + esc(word('noData')) + '</p>';
-    const {xs,ys,cells,precision,limited} = aggregate(rows,x,y,start,end,label);
+    const {xs,ys,cells,precision,limited} = aggregate(rows,x,y,label);
     if (!xs.length || !ys.length) return '<p>' + esc(word('noData')) + '</p>';
     const numeric = y === 'value', time = x === 'time';
     const max = Math.max(1,...xs.flatMap(a=>ys.map(b=>cells.get(a)?.get(b) || 0)));
@@ -129,13 +141,18 @@
           shape = '<circle cx="' + px + '" cy="' + py + '" r="' + radius + '"' + style + '>' + title + '</circle>';
         }
         if (linked) segment.push([px,py]);
-        marks.push('<g' + action + '>' + shape + '</g>');
+        // In wide-ranging charts, a real low count can appear to sit at zero.
+        const smallCount = time && numeric && bottom-py < 12 && value.length*7 <= step ?
+          '<text class="hist-plot-small-count" x="' + px + '" y="' + (py-8) + '" text-anchor="middle" aria-hidden="true">' +
+          esc(value) + '</text>' : '';
+        marks.push('<g' + action + '>' + shape + smallCount + '</g>');
         data.push('<tr><th scope="row">' + esc(tick) + '</th>' + (numeric ? '' : '<td>' + esc(label(y,b)) + '</td>') +
           '<td><button type="button"' + action + ' aria-label="' + esc(name) + '">' + esc(value) + '</button></td></tr>');
       }
     }
     if (segment.length>1) paths.push(segment);
-    return '<div class="hist-plot-scroll" tabindex="0" role="region" aria-label="' + esc(word('plot')) + '">' +
+    return (time ? '<p>' + esc(word('gap')) + '</p>' : '') +
+      '<div class="hist-plot-scroll" tabindex="0" role="region" aria-label="' + esc(word('plot')) + '">' +
       '<svg class="hist-plot" role="img" aria-label="' + esc(yText + ' / ' + xText) + '" viewBox="0 0 ' + width + ' ' +
       (bottom+119) + '" style="width:' + width + 'px">' + axes.join('') + '<g class="hist-plot-marks">' +
       paths.map(points=>trendShape(points,palette[0],kind === 'area' ? bottom : null,false)).join('') +
@@ -155,17 +172,15 @@
       (dashed ? ' stroke-dasharray="6 4"' : '') + '/>';
   }
 
-  function comparison(series, {start,end,kind,mode,word,lang}) {
-    const monthly = Date.parse(end)-Date.parse(start)>62*86400000;
-    const precision = monthly ? 7 : 10;
+  function comparison(series, {kind,mode,word,lang}) {
+    const precision = timePrecision(series.map(side => side.matching));
     const percent = mode === 'percent';
     const value = (n,total) => percent ? 100*n/total : n;
     const format = (n) => n.toLocaleString(lang,{maximumFractionDigits:percent ? 3 : 0}) + (percent ? '%' : '');
     const models = series.map(({name,scope,matching},i)=>{
       const counts = new Map();
       for (const row of matching) {
-        const key = row.day.slice(0,precision);
-        counts.set(key,(counts.get(key) || 0)+1);
+        for (const key of keysFor(row,'time',precision)) counts.set(key,(counts.get(key) || 0)+1);
       }
       return {name,total:scope,matching:matching.length,counts,accent:palette[i],dashed:i===1};
     });
@@ -216,7 +231,7 @@
     }
     models.forEach((_,i)=>finish(i));
     axes.push('<text x="' + (width-12) + '" y="' + (bottom+101) + '" text-anchor="end">' + esc(word('time')) + ' · UTC</text>');
-    return '<div class="hist-plot-scroll" tabindex="0" role="region" aria-label="' + esc(word('compare')) +
+    return '<p>' + esc(word('gap')) + '</p><div class="hist-plot-scroll" tabindex="0" role="region" aria-label="' + esc(word('compare')) +
       '"><svg class="hist-plot hist-comparison" role="img" aria-label="' + esc(models.map(m=>m.name).join(' / ')) +
       '" viewBox="0 0 ' + width + ' ' + (bottom+110) + '" style="width:' + width + 'px">' + axes.join('') +
       '<g class="hist-plot-marks">' + paths.join('') + marks.join('') + '</g></svg></div>' +

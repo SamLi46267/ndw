@@ -1264,7 +1264,7 @@ a.potential-hazard:hover b { text-decoration: underline; }
 [data-theme="light"] .bulletin-map-card [data-map-level="clear"] { --nws-fill: #f4f7f3; }
 [data-theme="light"] .bulletin-map-card [data-map-level="unspecified"] { --nws-fill: #a8afc1; }
 @media (max-width: 660px) {
-  .bulletin-map { min-width: 570px; }
+  .bulletin-map-viewport[data-map-active] .bulletin-map { min-width: 570px; }
 }
 @media (max-width: 870px) {
   .bulletin-dashboard { grid-template-columns: minmax(0, 1fr); }
@@ -1985,14 +1985,54 @@ dialog.db-modal-card::backdrop { background: transparent; }
 
 /* Real-time data groups and the units shown by each feed. */
 .real-time-page { padding-block: clamp(24px, 4vw, 54px); }
-.real-time-page > h1 { margin: 0 0 26px; font-size: clamp(2rem, 4vw, 3.1rem); }
+.real-time-page > h1 { margin: 0 0 8px; font-size: clamp(2rem, 4vw, 3.1rem); }
+.monitor-intro { color: var(--text-mid); margin: 0 0 16px; }
+.monitor-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+.monitor-nav .btn { min-height: 44px; }
+.real-time-region { scroll-margin-top: 70px; }
+.monitor-count {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+  margin-top: 8px;
+  color: var(--text-mid);
+}
+.monitor-count strong {
+  color: var(--region-accent);
+  font-size: clamp(1.75rem, 4vw, 2.8rem);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.monitor-badge { margin-inline-start: auto; font-size: .79rem; font-weight: 650; }
+[data-monitor-status="previous"] .monitor-badge { color: var(--orange); }
+.monitor-official { margin: 9px 0 0; font-size: .9rem; }
+.monitor-official a { text-decoration: underline; text-underline-offset: .16em; }
+.monitor-trend-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px 17px; }
+.monitor-trend-head .real-time-chart-source { margin-bottom: 5px; }
+.monitor-trend-head .real-time-chart-picker { margin: 0 0 8px; }
+.monitor-trend-graphic { display: block; width: 100%; height: auto; margin-top: 8px; overflow: visible; }
+.monitor-trend-graphic text { font-size: 12px; fill: var(--text-mid); font-variant-numeric: tabular-nums; }
+.monitor-trend-axis line { stroke: var(--border-strong); stroke-dasharray: 3 4; }
+.monitor-trend-line { fill: none; stroke: var(--region-accent); stroke-width: 2; }
+.monitor-trend-graphic circle { fill: var(--region-accent); }
+.monitor-trend-note { color: var(--text-mid); font-size: .82rem; margin: 6px 0 0; }
+.monitor-values, .real-time-coverage { margin-top: 12px; }
+.monitor-values summary, .real-time-coverage summary { cursor: pointer; padding-block: 8px; }
+.monitor-values table { margin: 0; }
+@media (forced-colors: active) {
+  .monitor-trend-graphic text, .monitor-trend-graphic circle { fill: CanvasText; }
+  .monitor-trend-line { stroke: LinkText; }
+  .monitor-trend-axis line { stroke: GrayText; }
+}
 .real-time-coverage {
-  margin-bottom: 22px;
-  padding: clamp(16px, 3.4vw, 36px);
+  margin-bottom: 0;
+  padding: 4px clamp(12px, 2vw, 20px);
   border-inline-start: 4px solid var(--holo);
   background: var(--card-solid);
 }
-.real-time-coverage h2 { font-size: clamp(1.1rem, 2.2vw, 1.55rem); }
+.real-time-coverage summary { font-weight: 650; }
+.real-time-coverage [data-coverage-body] { padding-bottom: 14px; }
 .coverage-summary {
   display: flex;
   flex-wrap: wrap;
@@ -2075,9 +2115,7 @@ dialog.db-modal-card::backdrop { background: transparent; }
 .real-time-warnings .section-head h3, .real-time-page .panel-card-title,
 .real-time-chart h3 { font-size: clamp(1rem, 1.5vw, 1.2rem); }
 .real-time-chart, .real-time-warnings > section { min-width: 0; }
-.real-time-china canvas { max-width: 100%; }
 .real-time-trend { margin-top: 16px; }
-.real-time-trend canvas { max-width: 100%; }
 .real-time-chart-source { color: var(--text-mid); font-size: .85rem; margin: 5px 0 14px; }
 .real-time-bars { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
 .real-time-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
@@ -2129,18 +2167,12 @@ dialog.db-modal-card::backdrop { background: transparent; }
   inset: 0;
   pointer-events: none;
   background: var(--region-accent);
-  opacity: .26;
+  opacity: .14;
   -webkit-mask: var(--region-map) right 3% top 8% / min(86%, 750px) auto no-repeat;
   mask: var(--region-map) right 3% top 8% / min(86%, 750px) auto no-repeat;
 }
 .real-time-region :is(.panel-card, .overview-panel) {
   background: color-mix(in srgb, var(--card-solid) 78%, transparent);
-}
-@media (prefers-reduced-motion: no-preference) {
-  :root:not(.reduce-motion) .real-time-region::before { animation: regional-map-drift 18s ease-in-out infinite alternate; }
-  @keyframes regional-map-drift {
-    to { transform: translate(-3%, 12px) scale(1.035); opacity: .34; }
-  }
 }
 @media (forced-colors: active) {
   .real-time-region::before { display: none; }
@@ -2215,7 +2247,6 @@ dialog.db-modal-card::backdrop { background: transparent; }
     transform-origin: left;
     animation: chart-bar-fill .6s ease-out both;
   }
-  :root:not(.reduce-motion) .real-time-page canvas.chart-reveal { animation: coverage-fill .7s ease-out both; }
   @keyframes chart-sector-sweep { from { --chart-sweep-angle: 0deg; } to { --chart-sweep-angle: 360deg; } }
   @keyframes chart-bar-fill { from { transform: scaleX(0); } }
 }
@@ -2290,6 +2321,7 @@ dialog.db-modal-card::backdrop { background: transparent; }
 }
 .hist-plot { display: block; min-width: 100%; max-width: none; }
 .hist-plot text { fill: var(--text); font-size: 13px; }
+.hist-plot .hist-plot-small-count { font-size: 11px; pointer-events: none; }
 .hist-plot line { stroke: var(--border); }
 .hist-plot polyline { fill: none; stroke-width: 2.5px; }
 .hist-plot [data-plot-pick] { cursor: pointer; }

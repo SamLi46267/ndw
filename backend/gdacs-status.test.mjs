@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import status from '../js/gdacs-status.js';
-import { mergeEvents } from './collect-gdacs.mjs';
+import { enrichCurrentReports, mergeEvents, verifyCurrentFeed } from './collect-gdacs.mjs';
 const now = Date.parse('2026-11-14T12:00:00Z');
 function feature(id, changes = {}) {
   return { type: 'Feature', geometry: { type: 'Point', coordinates: [10, 20] }, properties: {
@@ -106,4 +106,25 @@ test('overdue earthquake cards and their lists use the 24 hours ending at collec
   assert.deepEqual(status.quakeWindow({ ...data, earthquakes: [] }, now), { checkedAt, fresh: false, quakes: [] });
   assert.equal(status.quakeWindow({ ...data, fetchedAt: 'unknown' }, now), null);
   assert.equal(status.quakeWindow({ ...data, fetchedAt: new Date(now + 300001).toISOString() }, now), null);
+});
+
+
+test('a search outage preserves verified RSS and uses available archive details only for its matching episode', () => {
+  const rss = { features: [feature(1), feature(2)] };
+  const saved = [feature(1, { name: 'Saved detail' }), feature(2, { episodeid: 2, name: 'Different episode' })];
+  const verifiedAt = new Date(now).toISOString();
+  const fresh = enrichCurrentReports(rss, [], saved, verifiedAt);
+  assert.equal(fresh[0].properties.name, 'Saved detail');
+  assert.equal(fresh[1].properties.name, undefined);
+  assert.equal(fresh[1].properties._verifiedAt, verifiedAt);
+  assert.deepEqual(mergeEvents({ features: [] }, { features: fresh }, { features: saved }, now).live.map(f => f.properties.eventid), [1, 2]);
+});
+
+test('an explicitly old, future or invalid RSS channel date cannot refresh a live snapshot', () => {
+  const fresh = { publishedAt: new Date(now - 1800000).toUTCString(), features: [] };
+  assert.equal(verifyCurrentFeed(fresh, now), fresh);
+  assert.throws(() => verifyCurrentFeed(fresh, now + 1), /channel date/);
+  assert.throws(() => verifyCurrentFeed({ publishedAt: new Date(now + 301000).toUTCString() }, now), /channel date/);
+  assert.throws(() => verifyCurrentFeed({ publishedAt: 'invalid' }, now), /channel date/);
+  assert.deepEqual(verifyCurrentFeed({ features: [] }, now), { features: [] });
 });

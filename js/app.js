@@ -62,8 +62,7 @@
     var rules = {
       '#/real-time-data': [
         ['.local-panel .section-head', 'alerts'],
-        ['.home-analytics > :nth-child(1) .panel-card-title', 'distribution'],
-        ['.trend-panel .section-head', 'trend']
+        ['.real-time-china-stats > :first-child .panel-card-title', 'distribution']
       ],
       '#/china': [['.hero-location', 'location'], ['.home-freshness', 'refresh'], ['.stat-row', 'levels']],
       '#/map': [],
@@ -110,7 +109,6 @@
       else target.after(help);
     });
   }
-  var charts = __require('charts');
   __require('china-geo');
 
   var REGION_KEY = 'selected_region';
@@ -396,26 +394,6 @@
     });
   }
 
-  /* ---------- 趋势记录 ---------- */
-  function chinaDate(timestamp) {
-    return new Date(timestamp + 8 * 3600000).toISOString().slice(0, 10);
-  }
-  function recordTrend(adcode, count, checkedAt) {
-    if (!adcode || reliability.freshness(checkedAt) !== 'available') return;
-    var all = wx.getStorageSync('daily_trend') || {};
-    var day = chinaDate(checkedAt);
-    var observations = all[adcode] || {};
-    var previous = observations[day];
-    if (previous && previous.checkedAt >= checkedAt) return;
-    var cutoff = chinaDate(checkedAt - 14 * 86400000);
-    Object.keys(observations).forEach(function (date) {
-      if (date.length !== 10 || date < cutoff) delete observations[date];
-    });
-    observations[day] = { checkedAt: checkedAt, count: count };
-    all[adcode] = observations;
-    wx.setStorageSync('daily_trend', all);
-  }
-
   /* ---------- 全息地图/地球状态 ---------- */
   function refreshMaps() {
     updateChinaMapStatus();
@@ -511,7 +489,6 @@
             count: list.length,
             checkedAt: list.fetchedAt
           };
-          recordTrend(c.adcode, list.length, list.fetchedAt);
         } else {
           retainCityStatus({ city: c.name, adcode: c.adcode });
         }
@@ -720,7 +697,6 @@
       } else {
         retainCityStatus(region);
       }
-      if (res.ok && region.adcode) { recordTrend(region.adcode, raw.length, res.fetchedAt); }
       refreshMaps();
 
       var homePath = (location.hash || '#/home').split('?')[0];
@@ -1619,35 +1595,12 @@
       };
     });
 
-    html += '<div class="home-analytics real-time-card-grid">' +
-      '<section class="panel-card"><h3 class="panel-card-title"><span class="h2-ic">' + SVG.iChart + '</span>' + esc(t.typeDist) + '</h3>' +
-        (local.certain && distributionData.length ? window.NDRealTimeData.chart('china-types', t.typeDist, distributionData) : '<div class="state-box">' + esc(dataState) + '</div>') + '</section>';
-    /* ---- 趋势（全国城市汇总） ---- */
-    var trendAll = wx.getStorageSync('daily_trend') || {};
-    var trendAds = Object.keys(trendAll);
-    var days = [], vals = [];
-    var recorded = 0;
-    for (var i = 13; i >= 0; i--) {
-      var key = chinaDate(Date.now() - i * 86400000);
-      days.push(key.slice(5));
-      var total = 0, hasData = false;
-      trendAds.forEach(function (ad) {
-        var v = trendAll[ad] && trendAll[ad][key];
-        if (v && Number.isInteger(v.count) && v.count >= 0) { total += v.count; hasData = true; }
-      });
-      vals.push(hasData ? total : null);
-      if (hasData) { recorded++; }
-    }
-
-    html += '<section class="panel-card trend-panel">' +
-      '<div class="section-head"><h3><span class="h2-ic">' + SVG.iChart + '</span>' + esc(t.trend) + '</h3>' +
-        '<span class="head-hint">' + esc(safetyText('trendScope')) + ' · 14 ' + esc(t.dayShort) + '</span></div>';
-    if (recorded < 1) {
-      html += '<div class="state-box">' + esc(t.trendBuilding) + '</div>';
-    } else {
-      html += '<canvas id="trendLine" data-h="180" data-chart-animation="china-trend"></canvas>';
-    }
-    html += '</section></div>';
+    html += '<div class="real-time-china-stats">' +
+      '<section class="panel-card real-time-chart"><h3 class="panel-card-title"><span class="h2-ic">' + SVG.iChart + '</span>' + esc(t.typeDist) + '</h3>' +
+        (local.certain && distributionData.length ? window.NDRealTimeData.chart('china-types', t.typeDist, distributionData) :
+          '<div class="state-box" role="status">' + esc(dataState) + '</div>') +
+        (!local.certain && !s.loading ? '<p class="local-official">' + officialWarningsLink(s.adcode) + '</p>' : '') + '</section>' +
+      '<section class="panel-card real-time-chart real-time-trend"></section></div>';
     panel.innerHTML = html;
     explainView();
     if (focusSelector) {
@@ -1655,8 +1608,7 @@
       if (target?.id === 'localHeading') target.tabIndex = -1;
       target?.focus({ preventScroll: true });
     }
-    var tl = document.getElementById('trendLine');
-    if (tl) charts.line(tl, days, vals);
+    window.NDRealTimeData.renderChinaTrend(panel.querySelector('.real-time-trend'), String(s.adcode), i18n.placeName(s.city, l));
     window.NDRealTimeData.observeCharts(panel);
     setScanButtonState(nationalSweeping);
   }

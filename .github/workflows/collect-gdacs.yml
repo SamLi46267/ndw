@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'backend/collect-gdacs.mjs'
+      - 'backend/alert-observations.mjs'
       - 'backend/parse-gdacs-feed.py'
       - 'js/gdacs-status.js'
       - '.github/workflows/collect-gdacs.yml'
@@ -53,13 +54,15 @@ jobs:
           JS
       - name: Collect GDACS snapshot
         if: github.event_name != 'issues' || steps.freshness.outputs.gdacs == 'true'
-        run: node backend/collect-gdacs.mjs
+        run: |
+          node backend/collect-gdacs.mjs
+          node backend/alert-observations.mjs global
       - name: Collect USGS earthquake snapshot
         if: github.event_name == 'push' || steps.freshness.outputs.quakes == 'true'
         run: node backend/collect-global.mjs
       - name: Publish snapshot
         run: |
-          git add public-data/gdacs-events.json public-data/gdacs-disaster-history.json \
+          git add public-data/gdacs-events.json public-data/gdacs-disaster-history.json public-data/alert-observations/global.json \
             public-data/global-earthquakes.json public-data/global-quakes-history.json
           if [ -f public-data/gdacs-history.json ]; then git add public-data/gdacs-history.json; fi
           if git diff --cached --quiet; then

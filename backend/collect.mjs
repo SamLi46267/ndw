@@ -1,65 +1,88 @@
 import fs from 'node:fs';
 import { archiveWarnings } from './alert-history.mjs';
 import path from 'node:path';
-import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { hasPublishableChecks, readWarningData, validateSnapshot } from './publish-snapshot.mjs';
+import { mergeAlertObservations } from './alert-observations.mjs';
+import { cities } from './china-cities.mjs';
+
+export { cities };
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const modules = {};
-const context = vm.createContext({ window: { __modules: modules } });
-for (const file of ['cities', 'districts']) vm.runInContext(fs.readFileSync(path.join(root, 'js', file + '.js'), 'utf8'), context);
-export const cities = modules.districts.allCityGeo().map(c => ({ ...c, key: modules.cities.getLocationKey(c.name) })).filter(c => c.key);
 const slot = 15 * 60000;
+const cityInterval = Math.floor(cities.length / 4) * slot;
+const cityRoute = key => '/alerts/v1/' + key + '.json';
 // Match the primary schedule's minute offset so runner jitter does not lose slots.
 const slotIndex = time => Math.floor((time - 4 * 60000) / slot);
+
+function isDue(state, city, now) {
+  const checkedAt = state.entries[cityRoute(city.key)]?.checkedAt;
+  return !Number.isFinite(checkedAt) || checkedAt <= 0 || checkedAt > now || now - checkedAt >= cityInterval;
+}
 
 export function reserve(state, now, limit = 450, batch = 4, bootstrap = false, priority = '') {
   if (!Array.isArray(state.calls) || !state.entries || !Number.isInteger(state.cursor)) throw Error('Invalid quota ledger');
   state.calls = state.calls.filter(t => now - t < 86400000);
+  // An interrupted run's reservations remain charged. Its cities become
+  // retry candidates for a *new* reservation, never free provider attempts.
+  const known = new Map(cities.map(city => [city.key, city]));
+  const retry = new Set([...(state.retry || []), ...(state.pending || []).map(city => city.key)].filter(key => {
+    const city = known.get(key);
+    return city && isDue(state, city, now);
+  }));
   state.pending = [];
+  state.retry = [...retry];
   // Manual reruns cannot accelerate collection. Delayed schedules may consume
   // missed 15-minute slots, capped at one rotation and the rolling quota.
-  if (now - (state.lastAttempt || 0) < slot) return state;
+  if (now - (state.lastAttempt || 0) < slot || now < (state.providerBackoffUntil || 0)) return state;
   const initial = bootstrap && !state.initialCoverageReserved;
   const slots = state.lastAttempt ? Math.max(1, slotIndex(now) - slotIndex(state.lastAttempt)) : 1;
   const requested = initial ? cities.length - state.cursor : Math.min(cities.length, batch * slots);
-  let count = Math.max(0, Math.min(requested, limit - state.calls.length));
-  let reserved = 0;
-  // A city named in the manual update form is collected first; the normal
-  // rotation then continues within the same quota and cooldown.
+  const count = Math.max(0, Math.min(requested, limit - state.calls.length));
+  const chosen = new Set();
+  const select = city => {
+    if (!city || chosen.size >= count || chosen.has(city.key) || !isDue(state, city, now)) return;
+    state.pending.push(city);
+    state.calls.push(now);
+    chosen.add(city.key);
+    retry.delete(city.key);
+  };
+  // Priority and retry use the same budget and only select due cities.
   const wanted = priority
     ? cities.find(c => c.name === priority || c.name.includes(priority) || priority.includes(c.name))
     : null;
-  if (wanted && count > 0) {
-    state.pending.push(wanted);
-    state.calls.push(now);
-    reserved += 1;
-    count -= 1;
-  }
-  for (let i = 0; i < count; i++) {
-    const city = cities[state.cursor % cities.length];
+  select(wanted);
+  // Keep rotation moving even when the oldest retry keeps failing.
+  if (count > 1) select(known.get(retry.values().next().value));
+  for (let scanned = 0; scanned < cities.length && chosen.size < count; scanned++) {
+    select(cities[state.cursor % cities.length]);
     state.cursor = (state.cursor + 1) % cities.length;
-    if (state.pending.some(p => p.key === city.key)) continue;
-    state.pending.push(city);
-    state.calls.push(now);
-    reserved += 1;
   }
-  if (reserved) state.lastAttempt = now;
+  state.retry = [...retry];
+  if (chosen.size) state.lastAttempt = now;
   if (initial && count === requested) state.initialCoverageReserved = true;
   return state;
 }
 
+function retryAfter(response, now) {
+  const value = response.headers?.get?.('retry-after')?.trim() || '';
+  const requested = /^\d+$/.test(value) ? now + Number(value) * 1000 : Date.parse(value);
+  return Math.max(now + 30 * 60000, Number.isSafeInteger(requested) ? requested : 0);
+}
+
 export async function collect(state, key, fetcher = fetch, now = Date.now, pause = () => new Promise(resolve => setTimeout(resolve, 300)), deadline = Infinity) {
   state.alertHistory = archiveWarnings(state.alertHistory, state.entries);
+  const retry = new Set(state.retry || []);
+  for (const city of state.pending || []) retry.add(city.key);
   for (const city of state.pending || []) {
     if (now() >= deadline) break;
-    const route = '/alerts/v1/' + city.key + '.json';
+    const route = cityRoute(city.key);
     try {
       const res = await fetcher('https://openapi.weathercn.com' + route + '?apikey=' + encodeURIComponent(key) + '&details=true&language=zh-cn', { signal: AbortSignal.timeout(10000), redirect: 'error' });
       if ([401, 403, 429].includes(res.status)) {
+        if (res.status === 429) state.providerBackoffUntil = retryAfter(res, now());
         console.error('WeatherCN denied or limited the request. Remaining reservations were left charged.');
         break;
       }
@@ -72,16 +95,18 @@ export async function collect(state, key, fetcher = fetch, now = Date.now, pause
       validateSnapshot({ version: 1, generatedAt: checkedAt, entries: { [route]: { data: safe, checkedAt } } });
       state.entries[route] = { data: safe, checkedAt };
       state.alertHistory = archiveWarnings(state.alertHistory, { [route]: state.entries[route] });
+      retry.delete(city.key);
     } catch { console.error('City update failed; last good result retained.'); }
     await pause();
   }
   state.pending = [];
+  state.retry = [...retry];
   return state;
 }
 
 export function needsRecovery(entries, now) {
   return cities.some(({ key }) => {
-    const checkedAt = entries['/alerts/v1/' + key + '.json']?.checkedAt;
+    const checkedAt = entries[cityRoute(key)]?.checkedAt;
     return !Number.isFinite(checkedAt) || checkedAt > now || now - checkedAt >= 5 * 3600000;
   });
 }
@@ -105,6 +130,7 @@ export async function runWarningCollection(state, previous, key, {
   await collect(state, key, fetcher, now, pause, deadline);
   const snapshot = { version: 1, generatedAt: now(), entries: state.entries };
   const latest = hasPublishableChecks(snapshot, previous, snapshot.generatedAt) ? snapshot : previous;
+  state.alertObservations = mergeAlertObservations('china', state.alertObservations, [snapshot], snapshot.generatedAt);
   await persist(state, latest, 'collect');
   return latest;
 }

@@ -8,6 +8,8 @@ import { reserve, collect, cities, runWarningCollection, pushWarningLedger } fro
 import { prepareWarningPublication, readWarningData } from './publish-snapshot.mjs';
 
 const empty = () => ({ calls: [], entries: {}, cursor: 0, lastAttempt: 0 });
+const confirmedEmpty = async () => ({ ok: true, status: 200, json: async () => [] });
+const complete = (state, now) => collect(state, 'synthetic-key', confirmedEmpty, () => now, async () => {});
 test('initial coverage fills remaining cities once and respects existing quota', () => {
   const t = Date.now(), state = empty();
   state.cursor = 4;
@@ -33,7 +35,8 @@ test('rolling budget, manual reruns, interrupted reservations, rotation', () => 
   assert.equal(persisted.pending.length, 0);
   assert.equal(persisted.calls.length, 4);
   reserve(persisted, t + 900000);
-  assert.equal(persisted.pending[0].adcode, cities[4].adcode);
+  assert.equal(persisted.pending[0].adcode, cities[0].adcode);
+  assert.deepEqual(persisted.pending.slice(1).map(city => city.key), cities.slice(4, 7).map(city => city.key));
   persisted.calls = Array(449).fill(t);
   reserve(persisted, t + 1800000);
   assert.equal(persisted.pending.length, 1);
@@ -43,9 +46,10 @@ test('rolling budget, manual reruns, interrupted reservations, rotation', () => 
   assert.equal(persisted.pending.length, cities.length);
 });
 
-test('delayed schedules catch up missed slots without exceeding one rotation or rolling quota', () => {
+test('delayed schedules catch up missed slots without exceeding one rotation or rolling quota', async () => {
   const t = Date.now(), state = empty();
   reserve(state, t);
+  await complete(state, t);
   reserve(state, t + 3600000);
   assert.equal(state.pending.length, 16);
   assert.equal(state.pending[0].adcode, cities[4].adcode);
@@ -81,9 +85,10 @@ test('collection preserves failed cities, counts failures and redacts credential
   assert.equal(state.pending.length, 0);
 });
 
-test('missed quarter-hour slots are recovered despite runner jitter', () => {
+test('missed quarter-hour slots are recovered despite runner jitter', async () => {
   const state = empty(), t = Date.parse('2026-07-10T00:12:00Z');
   reserve(state, t);
+  await complete(state, t);
   reserve(state, t + 9 * 60000);
   assert.equal(state.pending.length, 0);
   reserve(state, t + 23 * 60000);
@@ -101,13 +106,22 @@ test('404 and malformed responses preserve the last good check, and rate limits 
   await collect(state, 'synthetic-secret', async () => [
     { status: 404, ok: false },
     { status: 200, ok: true, json: async () => ({ error: 'malformed' }) },
-    { status: 429, ok: false }
+    { status: 429, ok: false, headers: new Headers({ 'retry-after': '3600' }) }
   ][requests++], () => t, async () => {});
   assert.equal(requests, 3);
   assert.equal(state.calls.length, 4);
   assert.equal(state.entries[routes[0]], previous);
   assert.equal(state.entries[routes[1]], undefined);
   assert.equal(state.pending.length, 0);
+  assert.equal(state.providerBackoffUntil, t + 3600000);
+  assert.equal(state.retry.length, 4);
+  reserve(state, t + 1800000);
+  assert.equal(state.pending.length, 0);
+  reserve(state, t + 3600000);
+  const retried = state.pending.map(city => city.key);
+  assert.equal(retried[0], cities[1].key);
+  assert(!retried.includes(cities[0].key), 'Recently checked city is ineligible even after a failed direct fixture');
+  assert.equal(retried.length, 16);
 });
 
 test('recovery skips covered cities and obeys the remaining rolling quota', async () => {
@@ -182,6 +196,7 @@ test('overlapping ledger writes cannot spend the same reservation, and a complet
   const ledger = readWarningData(remote, parent, 'backend/data/state.json');
   const snapshot = readWarningData(remote, parent, 'public-data/warnings.json');
   assert.equal(ledger.pending.length, 0);
+  assert.deepEqual(ledger.alertObservations.cities[cities[0].adcode], [{ at: now, count: 0 }]);
   assert.deepEqual(snapshot, completed);
   const publication = prepareWarningPublication(previous, snapshot, ledger, { records: [] }, now);
   assert.deepEqual(publication.snapshot.entries[route], { checkedAt: now, data: [] });
@@ -198,4 +213,28 @@ test('a requested city is reserved first without duplicates', () => {
   const unknown = empty();
   reserve(unknown, t, 450, 4, false, '不存在的城市');
   assert.equal(unknown.pending.length, 4);
+});
+
+
+test('regular scheduling checks only due cities and covers a full 77-city rotation', async () => {
+  const start = Date.parse('2026-07-10T00:04:00Z');
+  const state = { ...empty(), initialCoverageReserved: true };
+  const rotationMinutes = 300;
+  for (let minute = 0; minute < rotationMinutes; minute += 15) {
+    const now = start + minute * 60000;
+    reserve(state, now, 450, 4, true);
+    assert(state.pending.length <= 4);
+    for (const { key } of state.pending) {
+      const prior = state.entries['/alerts/v1/' + key + '.json'];
+      assert(!prior || now - prior.checkedAt >= 285 * 60000);
+    }
+    await complete(state, now);
+  }
+  assert.equal(Object.keys(state.entries).length, cities.length);
+  assert(state.calls.length <= 80);
+  const fresh = { ...state, calls: [], lastAttempt: 0, entries: Object.fromEntries(cities.map(({key}) =>
+    ['/alerts/v1/' + key + '.json', { checkedAt: start, data: [] }])) };
+  reserve(fresh, start + 60000, 450, 4, true, cities[0].name);
+  assert.equal(fresh.pending.length, 0);
+  assert.equal(fresh.calls.length, 0);
 });

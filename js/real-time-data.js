@@ -6,6 +6,7 @@
   const feeds = root.NDGlobalFeeds;
   const bulletins = root.NDLiveBulletins;
   const status = root.GdacsStatus;
+  const archive = root.NDMonitorObservations;
   const api = root.__modules.api;
   const labels = {
     china: ['中国', 'China', 'China', 'Chine', 'Cina'],
@@ -31,14 +32,36 @@
     category: ['类别', 'Category', 'Categoría', 'Catégorie', 'Categoria'],
     count: ['数量', 'Count', 'Cantidad', 'Nombre', 'Conteggio'],
     trend: ['预警数量趋势', 'Alert Count Trend', 'Tendencia de alertas', 'Évolution des alertes', 'Andamento delle allerte'],
-    globalBasis: ['GDACS 当前灾害报告 · 每日最近一次成功记录 · 14 天（UTC）', 'Current GDACS hazard reports · Latest verified observation per day · 14 days (UTC)', 'Informes vigentes de GDACS · Última observación verificada por día · 14 días (UTC)', 'Signalements GDACS en cours · Dernière observation vérifiée par jour · 14 jours (UTC)', 'Segnalazioni GDACS in corso · Ultima osservazione verificata al giorno · 14 giorni (UTC)'],
-    usBasis: ['NWS 生效预警 · 每日最近一次成功记录 · 14 天（UTC）', 'Active NWS alerts · Latest verified observation per day · 14 days (UTC)', 'Alertas NWS vigentes · Última observación verificada por día · 14 días (UTC)', 'Alertes NWS en vigueur · Dernière observation vérifiée par jour · 14 jours (UTC)', 'Allerte NWS attive · Ultima osservazione verificata al giorno · 14 giorni (UTC)'],
-    noHistory: ['此浏览器暂无历史记录', 'No verified history in this browser yet', 'Aún no hay historial verificado en este navegador', 'Aucun historique vérifié dans ce navigateur', 'Nessuno storico verificato in questo browser'],
-    empty: ['此数据源暂无记录', 'No records in this feed', 'Sin registros en esta fuente', 'Aucun relevé dans cette source', 'Nessun dato in questa fonte']
+    globalBasis: ['GDACS · 每次核验时的当前事件', 'GDACS · Current incidents at each verified observation', 'GDACS · Incidentes vigentes en cada observación verificada', 'GDACS · Incidents en cours à chaque observation vérifiée', 'GDACS · Eventi in corso a ogni osservazione verificata'],
+    usBasis: ['NWS · 每次核验时的生效预警', 'NWS · Active alerts at each verified observation', 'NWS · Alertas vigentes en cada observación verificada', 'NWS · Alertes en vigueur à chaque observation vérifiée', 'NWS · Allerte attive a ogni osservazione verificata'],
+    chinaBasis: ['WeatherCN · {city}全市生效预警（含各区县）', 'WeatherCN · Active alerts across {city}, all districts', 'WeatherCN · Alertas vigentes en {city}, todos los distritos', 'WeatherCN · Alertes en vigueur à {city}, tous les districts', 'WeatherCN · Allerte attive in tutta {city}, tutti i distretti'],
+    noHistory: ['所选时段内暂无已核验记录。', 'No verified observations in this time range.', 'No hay observaciones verificadas en este periodo.', 'Aucune observation vérifiée pour cette période.', 'Nessuna osservazione verificata in questo intervallo.'],
+    historyUnavailable: ['历史观测暂不可用。', 'Archived observations are unavailable.', 'Las observaciones archivadas no están disponibles.', 'Les observations archivées sont indisponibles.', 'Le osservazioni archiviate non sono disponibili.'],
+    historyNote: ['每{unit}保留最后一次核验（UTC）。缺失时段省略，折线不跨越缺口。', 'Latest observation per {unit} (UTC). Missing periods are omitted and break the line.', 'Última observación por {unit} (UTC). Los periodos sin datos se omiten y cortan la línea.', 'Dernière observation par {unit} (UTC). Les périodes manquantes sont omises et coupent la ligne.', 'Ultima osservazione per {unit} (UTC). I periodi mancanti vengono omessi e interrompono la linea.'],
+    hour: ['小时', 'hour', 'hora', 'heure', 'ora'],
+    day: ['日', 'day', 'día', 'jour', 'giorno'],
+    range: ['时段', 'Time range', 'Periodo', 'Période', 'Intervallo'],
+    past24: ['过去 24 小时', 'Past 24 hours', 'Últimas 24 horas', 'Dernières 24 heures', 'Ultime 24 ore'],
+    past168: ['过去 7 天', 'Past 7 days', 'Últimos 7 días', '7 derniers jours', 'Ultimi 7 giorni'],
+    past720: ['过去 30 天', 'Past 30 days', 'Últimos 30 días', '30 derniers jours', 'Ultimi 30 giorni'],
+    values: ['观测记录', 'Observation values', 'Valores observados', 'Valeurs observées', 'Valori osservati'],
+    date: ['核验时间（UTC）', 'Observed (UTC)', 'Observación (UTC)', 'Observation (UTC)', 'Osservazione (UTC)'],
+    gdacsCurrent: ['当前列表事件', 'Currently listed incidents', 'Incidentes en la lista actual', 'Incidents actuellement répertoriés', 'Eventi attualmente elencati'],
+    quakeEvents: ['地震事件', 'Earthquake events', 'Eventos sísmicos', 'Événements sismiques', 'Eventi sismici'],
+    usCurrent: ['生效预警', 'Active weather alerts', 'Alertas vigentes', 'Alertes météo en vigueur', 'Allerte meteo attive'],
+    usTypes: ['按类型统计的天气预警', 'Weather alerts by type', 'Alertas meteorológicas por tipo', 'Alertes météo par type', 'Allerte meteo per tipo'],
+    asOf: ['快照时间', 'Snapshot time', 'Hora de la instantánea', 'Heure de l’instantané', 'Ora dell’istantanea'],
+    official: ['查看官方来源', 'Check official source', 'Consultar la fuente oficial', 'Consulter la source officielle', 'Consulta la fonte ufficiale'],
+    monitorIntro: ['按地区查看当前数据与已核验的预警记录。', 'Explore current conditions and verified alert counts by region.', 'Consulta las condiciones actuales y los recuentos verificados por región.', 'Consultez les conditions actuelles et les relevés vérifiés par région.', 'Consulta la situazione attuale e i conteggi verificati per regione.'],
+    empty: ['此数据源确认无记录', 'No records in this verified feed', 'Sin registros en esta fuente verificada', 'Aucun relevé dans cette source vérifiée', 'Nessun dato in questa fonte verificata'],
+    usEmpty: ['暂无生效天气预警', 'No active weather alerts', 'No hay alertas meteorológicas vigentes', 'Aucune alerte météo en vigueur', 'Nessuna allerta meteo attiva']
   };
   const text = key => labels[key][Math.max(0, ['zh', 'en', 'es', 'fr', 'it'].indexOf(lang()))];
   const chartViews = new Map();
   const viewTypes = ['ring', 'bar', 'pie', 'table'];
+  const ranges = [24, 168, 720];
+  const selectedRanges = new Map();
+  let mountState;
   let cleanup;
   let observeCharts = () => {};
 
@@ -142,93 +165,215 @@
     observeCharts(panel);
   }
 
-  function card(key, title, source, state, rows) {
-    return '<section class="panel-card real-time-chart"><h3>' + esc(title) + '</h3>' +
-      '<p class="real-time-chart-source">' + esc(source + (rows ? ' · ' + state : '')) + '</p>' +
-      (rows?.some(row => row.value > 0) ? chart(key, title, rows) :
-        '<p class="state-box">' + esc(rows ? text('empty') : web('dataUnavailable')) + '</p>') + '</section>';
+  function utcDate(at, options) {
+    return new Intl.DateTimeFormat(lang(), { timeZone: 'UTC', ...options }).format(at);
   }
 
-  const dayMs = 86400000;
-  function renderTrend(panel, key, observation) {
-    const storageKey = 'ndw-trend-v1-' + key;
-    const today = Math.floor(Date.now() / dayMs);
-    const days = Array.from({ length: 14 }, (_, i) => today - 13 + i);
-    let history = {};
-    try { history = JSON.parse(root.localStorage.getItem(storageKey)) || {}; } catch (_) { /* Storage is optional. */ }
-    history = Object.fromEntries(days.filter(day => Number.isInteger(history[day]?.count) && history[day].count >= 0)
-      .map(day => [day, history[day]]));
-    if (observation) {
-      const day = Math.floor(observation.at / dayMs);
-      if (days.includes(day) && !(history[day]?.at >= observation.at)) {
-        history[day] = observation;
-        try { root.localStorage.setItem(storageKey, JSON.stringify(history)); } catch (_) { /* Storage is optional. */ }
-      }
-    }
-    const values = days.map(day => history[day]?.count ?? null);
-    const hasHistory = values.some(Number.isInteger);
-    panel.innerHTML = '<h3>' + esc(text('trend')) + '</h3><p class="real-time-chart-source">' + esc(text(key + 'Basis')) +
-      '</p>' + (hasHistory ? '<canvas data-h="180" data-chart-animation="' + key + '-trend" role="img" aria-label="' +
-        esc(values.flatMap((count, i) => count === null ? [] : [new Date(days[i] * dayMs).toISOString().slice(0, 10) + ': ' + count]).join(', ')) +
-        '"></canvas>' : '<p class="state-box">' + esc(text('noHistory')) + '</p>');
-    if (hasHistory) root.__modules.charts.line(panel.querySelector('canvas'),
-      days.map(day => new Date(day * dayMs).toISOString().slice(5, 10)), values);
-    observeCharts(panel);
+  function stamp(at) {
+    return '<time datetime="' + new Date(at).toISOString() + '">' +
+      esc(utcDate(at, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })) +
+      ' UTC</time>';
   }
 
-  function mode(result, current) {
-    if (!result?.data) return web('dataUnavailable');
-    if (!current || root.navigator.onLine === false || !result.fetched) return text('previous');
-    return text(result.live ? 'live' : 'published');
+  function card(key, title, unit, source, checkedAt, phase, kind, rows, official) {
+    const hasRows = rows?.some(row => row.value > 0);
+    const showCount = phase === 'current' || (phase === 'previous' && hasRows);
+    const count = rows?.reduce((sum, row) => sum + row.value, 0);
+    const state = phase === 'current' ? text(kind) : phase === 'previous' ? text('previous') : web('dataUnavailable');
+    const fallback = phase === 'current' ? '' : '<p class="monitor-official"><a href="' + official +
+      '" target="_blank" rel="noopener noreferrer">' + esc(text('official')) + ' ↗</a></p>';
+    return '<section class="panel-card real-time-chart" data-category-group="' + key + '"><h3>' + esc(title) + '</h3>' +
+      '<div class="monitor-count" data-monitor-status="' + phase + '">' +
+      (showCount ? '<strong data-monitor-count="' + count + '">' + esc(count.toLocaleString(lang())) +
+        '</strong><span>' + esc(unit) + '</span>' : '') +
+      '<span class="monitor-badge">' + esc(state) + '</span></div>' +
+      '<p class="real-time-chart-source">' + esc(source) +
+      (checkedAt ? ' · ' + esc(text('asOf')) + ' ' + stamp(checkedAt) : '') + '</p>' +
+      (hasRows ? chart(key, title, rows) :
+        phase === 'current' ? '<p class="state-box">' + esc(text(key === 'us-types' ? 'usEmpty' : 'empty')) + '</p>' : '') +
+      fallback + '</section>';
   }
 
-  function renderGlobal(panel, gdacs, quakes) {
+  function trendGraphic(panel, key, history, hours) {
+    const { points, segments } = history;
+    const width = Math.max(244, Math.round(panel.clientWidth - 2 * parseFloat(getComputedStyle(panel).paddingLeft)));
+    const locale = lang();
+    const largest = Math.max(...points.map(point => point.count));
+    const rawStep = Math.max(1, largest / 5);
+    const scale = 10 ** Math.floor(Math.log10(rawStep));
+    const step = ([1, 2, 2.5, 5, 10].find(n => n * scale >= rawStep && Number.isInteger(n * scale))) * scale;
+    const top = Math.max(3, Math.ceil(largest / step)) * step;
+    const left = 18 + top.toLocaleString(locale).length * 8;
+    const right = width - 16;
+    const bottom = 151;
+    const x = index => points.length === 1 ? (left + right) / 2 : left + (right - left) * index / (points.length - 1);
+    const y = count => bottom - (bottom - 14) * (count / top);
+    const ticks = Array.from({ length: Math.round(top / step) + 1 }, (_, index) => index * step);
+    const grid = ticks.map(value =>
+      '<line x1="' + left + '" x2="' + right + '" y1="' + y(value) + '" y2="' + y(value) + '"/>' +
+      '<text x="' + (left - 7) + '" y="' + (y(value) + 4) + '" text-anchor="end">' +
+      esc(value.toLocaleString(locale)) + '</text>').join('');
+    const positions = new Map(points.map((point, index) => [point.at, x(index)]));
+    const paths = segments.filter(segment => segment.length > 1).map(segment =>
+      '<polyline class="monitor-trend-line" points="' + segment.map(point => positions.get(point.at) + ',' + y(point.count)).join(' ') + '"/>').join('');
+    const dots = points.map(point =>
+      '<circle data-observation-at="' + point.at + '" cx="' + positions.get(point.at) + '" cy="' + y(point.count) +
+      '" r="3.4"><title>' + new Date(point.at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC · ' +
+      esc(point.count.toLocaleString(locale)) + '</title></circle>').join('');
+    const spacing = Math.max(1, Math.ceil((points.length - 1) / Math.max(1, Math.floor((right - left) / 90))));
+    const dateLabels = points.map((point, index) => {
+      const last = points.length - 1;
+      if (index !== last && (index % spacing || (last - index < spacing && index !== 0))) return '';
+      const date = new Date(point.period).toISOString();
+      const label = hours === 24 ? date.slice(5, 16).replace('T', ' ') : date.slice(5, 10);
+      const anchor = last === 0 ? 'middle' : index === 0 ? 'start' : index === last ? 'end' : 'middle';
+      return '<text x="' + x(index) + '" y="177" text-anchor="' + anchor + '">' + label + '</text>';
+    }).join('');
+    const tableRows = points.map(point =>
+      '<tr data-observation-at="' + point.at + '" data-observation-count="' + point.count + '"><th scope="row">' +
+      stamp(point.at) + '</th><td>' + esc(point.count.toLocaleString(locale)) + '</td></tr>').join('');
+    return '<svg class="monitor-trend-graphic" viewBox="0 0 ' + width + ' 186" role="img" aria-labelledby="monitor-trend-title-' +
+      key + '"><title id="monitor-trend-title-' + key + '">' + esc(text('trend') + ' · ' + text('past' + hours)) +
+      '</title><g class="monitor-trend-axis">' + grid + dateLabels + '</g>' + paths + dots + '</svg>' +
+      '<details class="monitor-values"><summary>' + esc(text('values')) + '</summary>' +
+      '<table class="real-time-chart-table"><thead><tr><th scope="col">' + esc(text('date')) +
+      '</th><th scope="col">' + esc(text('count')) + '</th></tr></thead><tbody>' + tableRows + '</tbody></table></details>';
+  }
+
+  function renderTrend(panel, key, city, cityName) {
+    if (!mountState || !panel) return;
+    mountState.panels.set(key, { panel, city, cityName });
+    const hours = selectedRanges.get(key) || 168;
+    const archiveState = mountState.archives.get(key);
+    const rows = archive.read(archiveState?.data, key, city);
+    const history = Array.isArray(rows) ? archive.sample(rows, hours, Date.now()) : null;
+    const phase = history?.points.length ? 'ready' : history ? 'empty' :
+      !archiveState || archiveState.pending ? 'loading' : 'unavailable';
+    const empty = phase === 'unavailable' ? text('historyUnavailable') : phase === 'empty' ? text('noHistory') : T().loading;
+    const active = panel.contains(document.activeElement) ? document.activeElement : null;
+    const focus = active?.matches('[data-monitor-range]') ? '[data-monitor-range]' : active?.matches('summary') ? 'summary' : '';
+    const open = panel.querySelector('.monitor-values')?.open;
+    panel.innerHTML = '<div class="monitor-trend-head"><div><h3>' + esc(text('trend')) +
+      '</h3><p class="real-time-chart-source">' + esc(text(key + 'Basis').replace('{city}', () => cityName || '')) +
+      '</p></div><label class="real-time-chart-picker" for="monitor-range-' + key + '">' + esc(text('range')) +
+      '<select id="monitor-range-' + key + '" data-monitor-range="' + key + '">' +
+      ranges.map(range => '<option value="' + range + '"' + (range === hours ? ' selected' : '') + '>' +
+        esc(text('past' + range)) + '</option>').join('') + '</select></label></div>' +
+      '<div data-observation-state="' + phase + '">' + (phase === 'ready' ? trendGraphic(panel, key, history, hours) +
+        '<p class="monitor-trend-note">' + esc(text('historyNote').replace('{unit}', text(hours === 24 ? 'hour' : 'day'))) + '</p>' :
+        '<p class="state-box" role="status">' + esc(empty) + '</p>') + '</div>';
+    if (open && phase === 'ready') panel.querySelector('.monitor-values').open = true;
+    if (focus) panel.querySelector(focus)?.focus({ preventScroll: true });
+    if (!archiveState) loadArchive(mountState, key);
+  }
+
+  function loadArchive(state, key) {
+    state.archives.set(key, { pending: true });
+    const request = new AbortController();
+    const abort = () => request.abort();
+    const timer = setTimeout(abort, 8000);
+    state.controller.signal.addEventListener('abort', abort, { once: true });
+    fetch('public-data/alert-observations/' + key + '.json', { cache: 'no-cache', signal: request.signal })
+      .then(response => {
+        if (!response.ok) throw Error('Archive HTTP ' + response.status);
+        return response.json();
+      }).catch(() => null).then(data => {
+        if (state.controller.signal.aborted) return;
+        state.archives.set(key, { data });
+        const { panel, city, cityName } = state.panels.get(key) || {};
+        if (panel?.isConnected) renderTrend(panel, key, city, cityName);
+      }).finally(() => {
+        clearTimeout(timer);
+        state.controller.signal.removeEventListener('abort', abort);
+      });
+  }
+
+  function chooseRange(event) {
+    const key = event.target.dataset.monitorRange;
+    const hours = Number(event.target.value);
+    const target = mountState?.panels.get(key);
+    if (!target || !ranges.includes(hours)) return;
+    selectedRanges.set(key, hours);
+    renderTrend(target.panel, key, target.city, target.cityName);
+  }
+
+  function phase(result, fresh, at) {
+    if (!at) return 'unavailable';
+    return fresh && root.navigator.onLine !== false && result.fetched ? 'current' : 'previous';
+  }
+
+  function renderGdacs(panel, gdacs) {
     const now = Date.now();
-    const entries = gdacs?.data?.features || [];
+    const types = ['WF', 'FL', 'TC', 'DR', 'VO', 'TS'];
+    const entries = gdacs?.data?.features;
+    const checkedAt = status.time(gdacs?.data?.checkedAt);
+    const complete = Array.isArray(entries) && entries.every(feature => {
+      const p = feature?.properties;
+      return p?.eventid != null && p.eventid !== '' && typeof p.eventtype === 'string' &&
+        (p._currentFeed !== true || p._active === false || Number.isFinite(status.time(p._verifiedAt)));
+    });
     const latest = new Map();
-    entries.forEach(feature => {
-      const p = feature.properties;
-      if (!p?.eventid || !status.active(p, now)) return;
+    if (complete) entries.forEach(({ properties: p }) => {
+      if (!types.includes(p.eventtype) || !status.active(p, checkedAt)) return;
       const id = p.eventtype + ':' + p.eventid;
       if (!latest.has(id) || status.reportTime(latest.get(id)) < status.reportTime(p)) latest.set(id, p);
     });
-    const checkedAt = Date.parse(gdacs?.data?.checkedAt);
-    const current = checkedAt > now - 1800000;
     const reports = Array.from(latest.values());
-    const useCurrent = current && reports.every(p => status.fresh(p, now));
-    const typeRows = gdacs?.data ? ['WF', 'FL', 'TC', 'DR', 'VO', 'TS'].map(type => ({
+    const fresh = complete && checkedAt <= now + 300000 && checkedAt > now - 1800000 &&
+      reports.every(p => status.fresh(p, now));
+    const typeRows = complete ? types.map(type => ({
       label: root.NDGlobal.typeLabel(type),
       value: reports.filter(p => p.eventtype === type).length,
       color: ({ DR: 'var(--gdacs-other, #c9a227)', VO: 'var(--red)', TS: 'var(--holo)' })[type] || root.NDGlobal.typeColor(type, true)
     })) : null;
-    const quakeWindow = status.quakeWindow(quakes?.data, now);
+    updateChartCards(panel, card('gdacs', text('gdacs'), text('gdacsCurrent'), 'GDACS',
+      complete ? checkedAt : null, phase(gdacs, fresh, complete && checkedAt),
+      gdacs?.live ? 'live' : 'published', typeRows, 'https://www.gdacs.org/'));
+  }
+
+  function renderEarthquakes(panel, quakes) {
+    const quakeWindow = status.quakeWindow(quakes?.data, Date.now());
+    const events = quakeWindow && Array.from(new Map(quakeWindow.quakes.map(q => [q.id || q, q])).values());
     const bands = [[-Infinity, 3, 'M < 3', 3], [3, 4, '3 ≤ M < 4', 3], [4, 5, '4 ≤ M < 5', 4],
       [5, 6, '5 ≤ M < 6', 5], [6, 7, '6 ≤ M < 7', 6], [7, Infinity, 'M ≥ 7', 7]];
-    const quakeRows = quakeWindow ? bands.map(([low, high, label, colorBand]) => ({
+    const quakeRows = events ? bands.map(([low, high, label, colorBand]) => ({
       label, color: magnitudeColor(colorBand, true),
-      value: quakeWindow.quakes.filter(q => q.magnitude >= low && q.magnitude < high).length
+      value: events.filter(q => q.magnitude >= low && q.magnitude < high).length
     })) : null;
-    updateChartCards(panel, card('gdacs', text('gdacs'), 'GDACS', mode(gdacs, useCurrent), typeRows) +
-      card('earthquakes', text('magnitude'), (quakes?.data?.source || 'USGS') + ' · ' + web('last24h'), mode(quakes, quakeWindow?.fresh), quakeRows));
-    renderTrend(panel.nextElementSibling, 'global', useCurrent && gdacs?.fetched && root.navigator.onLine !== false
-      ? { at: checkedAt, count: typeRows.reduce((sum, row) => sum + row.value, 0) } : null);
+    updateChartCards(panel, card('earthquakes', text('magnitude'), text('quakeEvents'),
+      (quakes?.data?.source || 'USGS') + ' · ' + web('last24h'), quakeWindow?.checkedAt,
+      phase(quakes, quakeWindow?.fresh, quakeWindow?.checkedAt), quakes?.live ? 'live' : 'published',
+      quakeRows, 'https://earthquake.usgs.gov/earthquakes/map/'));
   }
 
   function renderUS(panel, feed) {
-    if ((feed?.published || feed?.retained) && Date.now() - feed.checkedAt >= bulletins.maxSnapshotAge) feed = null;
+    const now = Date.now();
+    const at = feed?.checkedAt;
+    const sourceFresh = at <= now + 300000 && at > now - 1800000 && !feed.retained;
+    const current = phase({ fetched: sourceFresh }, sourceFresh, at);
     const levels = { extreme: 'var(--red)', severe: 'var(--orange)', moderate: 'var(--yellow)', minor: 'var(--blue)', '': 'var(--text-mid)' };
-    const rows = feed ? bulletins.activeRows(feed, Date.now()) : [];
-    const series = feed ? Object.entries(levels).map(([level, color]) => ({
+    const palette = ['var(--blue)', 'var(--orange)', 'var(--holo)', 'var(--yellow)', 'var(--red)', '#ac9cfa'];
+    const rows = feed ? bulletins.activeRows(feed, current === 'current' ? now : at) : [];
+    const byType = new Map();
+    for (const row of rows) byType.set(row.event, (byType.get(row.event) || 0) + 1);
+    const series = feed ? Array.from(byType, ([label, value]) => ({ label, value }))
+      .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label))
+      .map((row, index) => ({ ...row, color: palette[index % palette.length] })) : null;
+    const severity = feed ? Object.entries(levels).map(([level, color]) => ({
       color, label: bulletins.severityLabel(level, lang()), value: rows.filter(row => row.severity === level).length
     })) : null;
-    const state = feed ? text(feed.retained || root.navigator.onLine === false ? 'previous' : feed.published ? 'published' : 'live') : web('dataUnavailable');
-    updateChartCards(panel, card('us-severity', text('severity'), 'NWS', state, series));
-    renderTrend(panel.nextElementSibling, 'us', feed && !feed.retained && root.navigator.onLine !== false
-      ? { at: feed.checkedAt, count: bulletins.activeRows(feed, feed.checkedAt).length } : null);
+    const official = 'https://www.weather.gov/';
+    const kind = feed?.published ? 'published' : 'live';
+    updateChartCards(panel, card('us-types', text('usTypes'), text('usCurrent'), 'NWS', at, current, kind, series, official) +
+      '<section class="panel-card real-time-chart" data-category-group="us-severity"><h3>' + esc(text('severity')) +
+      '</h3><p class="real-time-chart-source">' + esc('NWS · ' + (current === 'current' ? text(kind) :
+        current === 'previous' ? text('previous') : web('dataUnavailable'))) + '</p>' +
+      (rows.length ? chart('us-severity', text('severity'), severity) : '') + '</section>');
   }
 
   function region(key, title, href, linkText, body) {
-    return '<section class="real-time-region real-time-' + key + '" aria-labelledby="realTimeTitle-' + key + '">' +
+    return '<section class="real-time-region real-time-' + key + '" id="monitor-' + key + '" data-region="' +
+      key + '" aria-labelledby="realTimeTitle-' + key + '">' +
       '<header><h2 id="realTimeTitle-' + key + '">' + esc(title) + '</h2>' +
       '<a class="btn btn-outline" href="' + href + '">' + esc(linkText) + ' →</a></header>' + body + '</section>';
   }
@@ -298,19 +443,31 @@
     unmount();
     const loading = '<p class="state-box" role="status">' + esc(T().loading) + '</p>';
     const trendPanel = '<section class="panel-card real-time-chart real-time-trend"></section>';
+    const headings = { global: web('globalTab'), china: text('china'), us: text('us') };
     view.innerHTML = '<div class="container real-time-page"><h1>' + esc(web('realTimeData')) + '</h1>' +
-      region('global', web('globalTab'), '#/global', web('mainGlobalCta'),
-        '<div class="real-time-card-grid" data-real-time-global>' + loading + '</div>' + trendPanel) +
-      region('china', text('china'), '#/china', web('mainChinaCta'), '<div id="realTimeChinaContent"></div>') +
-      '<section class="panel-card real-time-coverage" aria-labelledby="coverageHeading"><h2 id="coverageHeading">' +
-      esc(text('coverage')) + '</h2><div data-coverage-body>' + loading + '</div></section>' +
-      region('us', text('us'), '#/bulletins', web('bulletinsNav'), '<div data-real-time-us>' + loading + '</div>' + trendPanel) + '</div>';
+      '<p class="monitor-intro">' + esc(text('monitorIntro')) + '</p><nav class="monitor-nav" aria-label="' +
+      esc(web('realTimeData')) + '">' + Object.entries(headings).map(([key, title]) =>
+        '<button type="button" class="btn btn-outline" data-monitor-jump="' + key + '">' + esc(title) + '</button>').join('') + '</nav>' +
+      region('global', headings.global, '#/global', web('mainGlobalCta'),
+        '<div class="real-time-card-grid" data-real-time-global><div data-monitor-feed="gdacs">' + loading +
+        '</div><div data-monitor-feed="earthquakes">' + loading + '</div></div>' + trendPanel) +
+      region('china', headings.china, '#/china', web('mainChinaCta'), '<div id="realTimeChinaContent"></div>' +
+        '<details class="panel-card real-time-coverage"><summary>' + esc(text('coverage')) +
+        '</summary><div data-coverage-body>' + loading + '</div></details>') +
+      region('us', headings.us, '#/bulletins', web('bulletinsNav'),
+        '<div class="real-time-card-grid" data-real-time-us>' + loading + '</div>' + trendPanel) + '</div>';
     const globalPanel = view.querySelector('[data-real-time-global]');
     const usPanel = view.querySelector('[data-real-time-us]');
+    const globalSources = [
+      { panel: globalPanel.querySelector('[data-monitor-feed="gdacs"]'), load: feeds.gdacs, render: renderGdacs },
+      { panel: globalPanel.querySelector('[data-monitor-feed="earthquakes"]'), load: feeds.quakes, render: renderEarthquakes }
+    ];
     const stopChartAnimations = watchChartAnimations(view);
     const coverage = mountChinaCoverage(view.querySelector('.real-time-coverage'));
     const controller = new AbortController();
-    let globalResult;
+    mountState = { controller, archives: new Map(), panels: new Map() };
+    renderTrend(globalPanel.nextElementSibling, 'global');
+    renderTrend(usPanel.nextElementSibling, 'us');
     let usResult;
     let pending;
     let expiryTimer;
@@ -320,8 +477,7 @@
       if (!usResult) return;
       const now = Date.now();
       const boundaries = Array.from(usResult.reports.values(), row => [row.effective, row.expires]).flat();
-      boundaries.push(...usResult.replacements.map(row => row.at));
-      if (usResult.published || usResult.retained) boundaries.push(usResult.checkedAt + bulletins.maxSnapshotAge);
+      boundaries.push(...usResult.replacements.map(row => row.at), usResult.checkedAt + 1800000);
       const next = Math.min(...boundaries.filter(time => time > now));
       if (Number.isFinite(next)) expiryTimer = setTimeout(paintUS, next - now);
     }
@@ -329,11 +485,11 @@
       coverage.refresh();
       if (pending || document.hidden || root.navigator.onLine === false) return;
       pending = Promise.allSettled([
-        Promise.all([feeds.gdacs().catch(() => null), feeds.quakes().catch(() => null)]).then(result => {
+        ...globalSources.map(source => source.load().catch(() => null).then(result => {
           if (controller.signal.aborted) return;
-          globalResult = result;
-          renderGlobal(globalPanel, ...result);
-        }),
+          source.result = result;
+          source.render(source.panel, result);
+        })),
         bulletins.loadCurrentBulletins(controller.signal).then(result => {
           if (controller.signal.aborted) return;
           usResult = result;
@@ -347,22 +503,42 @@
     }
     function offline() {
       coverage.refresh();
-      renderGlobal(globalPanel, ...(globalResult || []));
+      for (const source of globalSources) source.render(source.panel, source.result);
       paintUS();
+    }
+    function online() {
+      refresh();
+      for (const [key, state] of mountState.archives) {
+        if (!state.pending && !state.data) loadArchive(mountState, key);
+      }
+    }
+    function jump(event) {
+      const target = event.target.closest('[data-monitor-jump]');
+      if (!target) return;
+      const heading = view.querySelector('#realTimeTitle-' + target.dataset.monitorJump);
+      if (!heading) return;
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      heading.closest('.real-time-region').scrollIntoView({ block: 'start' });
     }
     const interval = setInterval(refresh, feeds.interval);
     view.addEventListener('change', setChartView);
-    root.addEventListener('online', refresh);
+    view.addEventListener('change', chooseRange);
+    view.addEventListener('click', jump);
+    root.addEventListener('online', online);
     root.addEventListener('offline', offline);
     document.addEventListener('visibilitychange', refresh);
     cleanup = () => {
       controller.abort();
       coverage.stop();
       stopChartAnimations();
+      mountState = null;
       view.removeEventListener('change', setChartView);
+      view.removeEventListener('change', chooseRange);
+      view.removeEventListener('click', jump);
       clearInterval(interval);
       clearTimeout(expiryTimer);
-      root.removeEventListener('online', refresh);
+      root.removeEventListener('online', online);
       root.removeEventListener('offline', offline);
       document.removeEventListener('visibilitychange', refresh);
     };
@@ -370,5 +546,6 @@
     else refresh();
   }
 
-  root.NDRealTimeData = { mount, unmount, chart, observeCharts: panel => observeCharts(panel) };
+  root.NDRealTimeData = { mount, unmount, chart, renderChinaTrend: (panel, city, name) => renderTrend(panel, 'china', city, name),
+    observeCharts: panel => observeCharts(panel) };
 })(window);

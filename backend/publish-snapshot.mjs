@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { archiveWarnings } from './alert-history.mjs';
+import { recordAlertObservations } from './alert-observations.mjs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -84,12 +85,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const readLocal = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
   const candidate = readWarningData(root, ref, snapshotFile);
   const current = readLocal(snapshotFile);
-  const publication = hasPublishableChecks(validateSnapshot(candidate), validateSnapshot(current)) ?
-    prepareWarningPublication(current, candidate, readWarningData(root, ref, 'backend/data/state.json'), readLocal(historyFile)) : null;
-  if (publication) {
+  const updated = hasPublishableChecks(validateSnapshot(candidate), validateSnapshot(current));
+  if (updated) {
+    const ledger = readWarningData(root, ref, 'backend/data/state.json');
+    const publication = prepareWarningPublication(current, candidate, ledger, readLocal(historyFile));
+    if (!publication) throw Error('New warning snapshot expired before staging');
+    recordAlertObservations('china', root, [ledger.alertObservations, publication.snapshot]);
     fs.writeFileSync(path.join(root, snapshotFile), JSON.stringify(publication.snapshot));
     fs.writeFileSync(path.join(root, historyFile), JSON.stringify(publication.history));
     console.log('Prepared public snapshot:', assertSnapshotReady(publication.snapshot));
   }
-  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'updated=' + Boolean(publication) + '\n');
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'updated=' + updated + '\n');
 }

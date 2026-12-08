@@ -34,4 +34,8 @@ for item in root.findall('./channel/item'):
         'datemodified':fields.get('pubDate',''), 'iscurrent':True,
         'url':{'report':fields.get('link','')}, '_currentFeed':True
     }})
-print(json.dumps({'type':'FeatureCollection','features':features}))
+result = {'type':'FeatureCollection', 'features':features}
+published_at = root.findtext('./channel/pubDate', '').strip()
+if published_at:
+    result['publishedAt'] = published_at
+print(json.dumps(result))

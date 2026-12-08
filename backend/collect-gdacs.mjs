@@ -113,6 +113,7 @@ export function mergeEvents(existing, fresh, archive, now = Date.now()) {
   for (const f of features) {
     const p = f.properties, key = p.eventtype + ':' + p.eventid;
     const prev = latest.get(key);
+    if (!p._active) continue;
     if (!prev || Number(p.episodeid) > Number(prev.properties.episodeid)) latest.set(key, f);
   }
   for (const f of features) {
@@ -121,29 +122,64 @@ export function mergeEvents(existing, fresh, archive, now = Date.now()) {
   return { live: features.filter(f => f.properties._active), history: features };
 }
 
+export function verifyCurrentFeed(feed, now = Date.now()) {
+  if (feed.publishedAt) {
+    const published = Date.parse(feed.publishedAt);
+    if (!Number.isFinite(published) || now - published > 30 * 60000 || published > now + 5 * 60000) {
+      throw Error('GDACS current RSS channel date could not be verified as recent');
+    }
+  }
+  return feed;
+}
+
 async function fetchCurrent() {
   const response = await fetch('https://www.gdacs.org/xml/rss.xml', {
     headers: { 'User-Agent': 'GeoWarning/1.0 (+https://geowarning.cn)', Accept: 'application/rss+xml, application/xml' }, signal: AbortSignal.timeout(30000)
   });
   if (!response.ok) throw Error('GDACS current feed HTTP ' + response.status);
-  return JSON.parse(execFileSync('python3', [path.join(HERE, 'parse-gdacs-feed.py')], {
+  const feed = JSON.parse(execFileSync('python3', [path.join(HERE, 'parse-gdacs-feed.py')], {
     input: await response.text(), encoding: 'utf8', maxBuffer: 16 * 1024 * 1024
   }));
+  return verifyCurrentFeed(feed);
+}
+
+export function enrichCurrentReports(current, search, savedReports, verifiedAt) {
+  const exact = new Map();
+  const newest = new Map();
+  for (const report of [...savedReports, ...search]) {
+    const p = report?.properties;
+    if (!p?.eventtype || !p.eventid) continue;
+    exact.set(keyOf(p), p);
+    const id = p.eventtype + ':' + p.eventid;
+    const previous = newest.get(id);
+    if (!previous || Number(p.episodeid) >= Number(previous.episodeid)) newest.set(id, p);
+  }
+  return current.features.map(feature => {
+    const p = feature.properties;
+    const detail = p.episodeid ? exact.get(keyOf(p)) : newest.get(p.eventtype + ':' + p.eventid);
+    return { ...feature, properties: {
+      ...detail, ...p, name: detail?.name || p.name, description: detail?.description || p.description,
+      episodeid: p.episodeid || detail?.episodeid || '', _verifiedAt: verifiedAt
+    }};
+  });
 }
 
 async function main() {
-  const [{ data: search, url }, current] = await Promise.all([fetchFresh(), fetchCurrent()]);
-  const fresh = { features: current.features.map(f => {
-    const matches = search.features.filter(s => s.properties.eventtype === f.properties.eventtype && String(s.properties.eventid) === String(f.properties.eventid) && (!f.properties.episodeid || String(s.properties.episodeid) === String(f.properties.episodeid)));
-    const detail = matches.sort((a,b) => Number(b.properties.episodeid) - Number(a.properties.episodeid))[0];
-    return { ...f, properties: { ...(detail?.properties || {}), ...f.properties, name: detail?.properties.name || f.properties.name, description: detail?.properties.description || f.properties.description, episodeid: f.properties.episodeid || detail?.properties.episodeid || '', _verifiedAt: NOW_ISO } };
-  }) };
+  const search = fetchFresh().catch(() => {
+    console.warn('::warning::GDACS SEARCH enrichment unavailable; using the verified current RSS feed');
+    return null;
+  });
+  const [enrichment, current] = await Promise.all([search, fetchCurrent()]);
   const existing = readJson(EVENTS_FILE, { features: [] });
   const archive = readJson(HISTORY_FILE, { features: [] });
-  const merged = mergeEvents(existing, fresh, { features: [...(archive.features || []), ...search.features] }, NOW.getTime());
+  const historical = [...(archive.features || []), ...(enrichment?.data.features || [])];
+  const fresh = { features: enrichCurrentReports(current, enrichment?.data.features || [],
+    [...(archive.features || []), ...(existing.features || [])], NOW_ISO) };
+  const merged = mergeEvents(existing, fresh, { features: historical }, NOW.getTime());
   const output = {
     type: 'FeatureCollection', generatedAt: NOW_ISO, source: 'GDACS',
-    endpoint: url, currentFeed: 'https://www.gdacs.org/xml/rss.xml', checkedAt: NOW_ISO, fromDate: FROM, toDate: TO,
+    endpoint: enrichment?.url, currentFeed: 'https://www.gdacs.org/xml/rss.xml', checkedAt: NOW_ISO,
+    feedPublishedAt: current.publishedAt, fromDate: FROM, toDate: TO,
     count: merged.live.length, bbox: bboxOf(merged.live), features: merged.live
   };
   // Persist history first so removal from Live can never discard a record.
