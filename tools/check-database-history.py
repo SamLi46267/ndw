@@ -287,6 +287,23 @@ with sync_playwright() as pw:
         count(2)
         fixtures['gdacs-disaster-history'] = {'features':[fire,fire,flood,russia_flood]}
 
+        sample_id = 'urn:oid:2.49.0.1.840.0.123.001.1.IPAWS'
+        fixtures['nws-ipaws-history'] = {
+            'version':1, 'windows':[['2024-10-01','2024-11-01',1]],
+            'records':[[sample_id,'2024-10-15T04:00:00Z','Tornado Warning','Extreme',['KS'],'Alert','NWS Wichita KS']]
+        }
+        select('source','ipaws')
+        count(1)
+        page.locator('.hist-coverage > summary').click()
+        expect(page.locator('.hist-coverage')).to_contain_text('2024-10-15')
+        expect(page.locator('.hist-coverage')).to_contain_text('FEMA IPAWS')
+        records.locator(':scope > summary').click()
+        records.locator('[data-row] summary').click()
+        expect(page.locator('.hist-detail pre')).to_contain_text(sample_id)
+        select('source','us')
+        expect(total).to_have_text('Matching records · 1')
+        expect(page.locator('.hist-coverage')).not_to_contain_text('2024-10-15')
+
         page.goto(base+'/#/bulletins')
         viewport = page.locator('#nwsMapViewport')
         map_svg = viewport.locator('svg')

@@ -64,6 +64,8 @@
     quake: ['全球地震', 'Global earthquakes', 'Sismos mundiales', 'Séismes mondiaux', 'Terremoti globali'],
     gdacs: ['全球灾害', 'Global disasters', 'Desastres mundiales', 'Catastrophes mondiales', 'Disastri globali'],
     china: ['中国预警', 'China warnings', 'Alertas de China', 'Alertes en Chine', 'Allerte in Cina'],
+    ipaws: ['美国天气预警（FEMA 历史档案）', 'U.S. weather alerts (FEMA archive)', 'Alertas de EE. UU. (archivo FEMA)', 'Alertes américaines (archives FEMA)', 'Allerte USA (archivio FEMA)'],
+    ipawsNote: ['FEMA IPAWS 收录的 NWS 实际天气消息子集。按原消息发布时间计数。不同档案的覆盖范围不同。', 'Actual NWS weather messages carried by FEMA IPAWS, counted by issue time. This subset has different coverage from the NWS API archive.', 'Mensajes meteorológicos reales del NWS difundidos por FEMA IPAWS, por fecha de emisión. La cobertura difiere de la del archivo de la API NWS.', 'Messages météo réels du NWS diffusés par FEMA IPAWS, comptés par date d’émission. La couverture diffère de celle des archives de l’API NWS.', 'Messaggi meteo effettivi NWS diffusi da FEMA IPAWS, per data di emissione. La copertura differisce da quella dell’archivio API NWS.'],
     us: ['美国预警', 'U.S. alerts', 'Alertas de EE. UU.', 'Alertes aux États-Unis', 'Allerte USA'],
     measure: ['显示', 'Display', 'Mostrar', 'Affichage', 'Visualizza'],
     count: ['数量', 'Count', 'Cantidad', 'Nombre', 'Conteggio'],
@@ -91,9 +93,10 @@
     prev: ['上一页', 'Previous', 'Anterior', 'Précédent', 'Indietro']
   };
   function text(key) { return words[key][Math.max(0, ['zh','en','es','fr','it'].indexOf(lang()))]; }
-  const archives = ['global', 'quake', 'gdacs', 'china', 'us'];
-  const filenames = { quake: 'global-quakes-history', gdacs: 'gdacs-disaster-history', china: 'china-warning-history', us: 'nws-history/index' };
-  const sourceNames = { global: 'USGS / APIZERO · GDACS', quake: 'USGS / APIZERO', gdacs: 'GDACS', china: 'WeatherCN', us: 'NWS' };
+  const archives = ['global', 'quake', 'gdacs', 'china', 'us', 'ipaws'];
+  const filenames = { quake: 'global-quakes-history', gdacs: 'gdacs-disaster-history', china: 'china-warning-history', us: 'nws-history/index', ipaws: 'nws-ipaws-history' };
+  const sourceNames = { global: 'USGS / APIZERO · GDACS', quake: 'USGS / APIZERO', gdacs: 'GDACS', china: 'WeatherCN', us: 'NWS', ipaws: 'NWS via FEMA IPAWS' };
+  const stateArchive = source => source === 'us' || source === 'ipaws';
   const dateKey = time => new Date(time).toISOString().slice(0, 10);
   const json = async path => {
     const response = await fetch(path, {cache: 'no-cache'});
@@ -210,8 +213,10 @@
         return {time:r.firstSeen, type:i18n.disasterName(a.Type || unknown, lang()), severity:severity(a.AlarmLevel), magnitude:unknown, feed:'china', places:[city ? i18n.placeName(city.province, lang()) : text('noPlace')], xy:geo && point([geo.lng, geo.lat]), title:(lang() === 'zh' ? label.Localized : label.English) || label.Localized || a.Type, detail:r};
       });
     }
-    return data.map(([id, sent, event, level, states, kind]) => ({
-      time:Date.parse(sent), type:event || unknown, severity:severity(level), magnitude:unknown, feed:'us', places:states.length ? states : [text('noPlace')], title:[event, level, kind].filter(Boolean).join(' · '), id
+    return data.map(([id, sent, event, level, states, kind, issuer]) => ({
+      time:Date.parse(sent), type:event || unknown, severity:severity(level), magnitude:unknown, feed:key,
+      places:states.length ? states : [text('noPlace')], title:[event, level, kind].filter(Boolean).join(' · '), id,
+      detail:key === 'ipaws' ? {id,sent,event,severity:level,states,messageType:kind,issuer,archive:sourceNames.ipaws} : undefined
     }));
   }
 
@@ -250,7 +255,7 @@
     let source = 'global', mode = 'count', rows = [], windows = [], map, page = 0, revision = 0;
     let batch = '', archivedMonths = [];
     let missingSources = [], dates = [], from = '', to = '', category = '', location = '';
-    const labels = key => source === 'us' && root.NDLiveBulletins.areas[key] || key;
+    const labels = key => stateArchive(source) && root.NDLiveBulletins.areas[key] || key;
     const plots = root.NDHistoryPlots;
     const tooltip = document.createElement('output');
     tooltip.className = 'hist-chart-tooltip';
@@ -481,7 +486,7 @@
       if (!map || !filtered.length) return '';
       const groups = bins(filtered, r => r.places);
       let shapes = '', viewBox;
-      if (source === 'us') {
+      if (stateArchive(source)) {
         viewBox = map.viewBox.join(' ');
         for (const [code, name] of Object.entries(root.NDLiveBulletins.areas)) {
           if (!map.states[name]) continue;
@@ -555,11 +560,13 @@
         '<div class="hist-filter-band">' + controls() + '</div>' +
         (missingSources.length ? '<p role="status">' + text('missingArchives') + ' · ' + missingSources.map(k=>text(k)).join(', ') + '</p>' : '') +
         (invalid ? '<p role="status">' + text('invalid') + '</p>' : '') +
-        (view==='overview' ? '' : '<p class="hist-caption">' + esc(text('archiveCoverage')) + '</p>') +
+        (source === 'ipaws' ? '<p class="hist-caption">' + esc(text('ipawsNote')) + '</p>' :
+          view==='overview' ? '' : '<p class="hist-caption">' + esc(text('archiveCoverage')) + '</p>') +
         analysisPanel(filtered,!invalid) +
-        '<details class="hist-coverage"' + (coverageOpen ? ' open' : '') + '><summary>' + text('coverage') + '</summary><p>' + sourceNames[source] + ' · ' + text(source+'Note') + '</p><p>' + text('archiveRange') + ' (UTC) · ' +
+        '<details class="hist-coverage"' + (coverageOpen ? ' open' : '') + '><summary>' + text('coverage') + '</summary><p>' + sourceNames[source] + ' · ' + text(source+'Note') + (source === 'ipaws' ?
+          ' <a href="https://catalog.data.gov/dataset/ipaws-archived-alerts" target="_blank" rel="noopener noreferrer">FEMA IPAWS ↗</a>' : '') + '</p><p>' + text('archiveRange') + ' (UTC) · ' +
         (dates.length ? dates.join(' — ') : '—') + '</p><ul>' + coverage() + '</ul>' +
-        (source === 'us' && windows.length ? '<details><summary>' + text('windows') + '</summary>' + windows.map(w=>'<p>' + esc(w.join(' — ')) + '</p>').join('') + '</details>' : '') +
+        (stateArchive(source) && windows.length ? '<details><summary>' + text('windows') + '</summary>' + windows.map(w=>'<p>' + esc(w.slice(0,2).join(' — ')) + (source === 'ipaws' ? ' · ' + format(w[2]) : '') + '</p>').join('') + '</details>' : '') +
         '<p>' + text('gap') + '</p></details>' +
         '<div class="hist-result-header"><strong aria-live="polite" tabindex="-1">' + text('records') + ' · ' +
         format(number) + '</strong>' +
@@ -628,7 +635,7 @@
         const sourceKeys = key === 'global' ? ['quake','gdacs'] : [key];
         const worldwide = sourceKeys.some(k=>k==='quake' || k==='gdacs');
         const maps = Promise.all([
-          key === 'us' ? null : json('assets/world-countries.geojson').catch(()=>null),
+          stateArchive(key) ? null : json('assets/world-countries.geojson').catch(()=>null),
           worldwide ? json('assets/database-regions.geojson').catch(()=>null) : null,
           worldwide ? json('assets/database-waters.geojson').catch(()=>null) : null
         ]);
@@ -637,7 +644,10 @@
         const archives = await Promise.allSettled(sourceKeys.map(async kind => {
           const path = batch ? 'global-history/' + kind + '-' + batch : filenames[kind];
           let data = await archiveFile(path);
-          if (kind === 'us') {
+          if (kind === 'ipaws') {
+            covered = data.windows;
+            data = data.records;
+          } else if (kind === 'us') {
             covered = data.windows;
             const shards = await Promise.all(Object.keys(data.months).sort().map(m => archiveFile('nws-history/'+m)));
             data = shards.flatMap(shard => Object.values(shard).flat());
@@ -660,7 +670,7 @@
         if (host.isConnected && version === revision) host.innerHTML = '<p>' + web('dataUnavailable') + '</p>' + select('source',text('source'),options(archives,source,text)) + (batch ? ' <button data-hist="regular">' + text('currentArchive') + '</button>' : '') + ' <button data-hist="retry">↻</button>';
         return;
       }
-      if (key !== 'us') return;
+      if (!stateArchive(key)) return;
       try {
         const geometry = await json('assets/us-states-map.json');
         if (!host.isConnected || version !== revision) return;
