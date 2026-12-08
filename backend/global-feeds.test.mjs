@@ -51,7 +51,7 @@ test('older or failed feeds retain the newest observation with accurate fetch st
 
 test('GDACS accepts a verified empty collection and rejects malformed lookalikes', async () => {
   const zero = {source: 'GDACS', currentFeed: 'https://www.gdacs.org/xml/rss.xml', checkedAt: at(1), features: []};
-  const malformed = { ...zero, features: [{}] };
+  const malformed = { ...zero, features: [{ geometry: { coordinates: {} } }] };
   const feed = load([zero, malformed, null]);
   assert.equal((await feed.gdacs()).data, zero);
   assert.equal(feed.requests.length, 1);

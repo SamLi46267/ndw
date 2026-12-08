@@ -88,7 +88,9 @@
     if (!data.features.length) return data.source === 'GDACS' && data.currentFeed === gdacsUrl;
     return data.features.every(feature => {
       const p = feature?.properties;
-      const [lon, lat] = feature?.geometry?.coordinates || [];
+      const coordinates = feature?.geometry?.coordinates;
+      if (!Array.isArray(coordinates)) return false;
+      const [lon, lat] = coordinates;
       return p?._currentFeed === true && p.eventid != null && String(p.eventid).trim() &&
         gdacsTypes.includes(p.eventtype) && Number.isFinite(Date.parse(p._verifiedAt)) &&
         Number.isFinite(lon) && Math.abs(lon) <= 180 && Number.isFinite(lat) && Math.abs(lat) <= 90;
