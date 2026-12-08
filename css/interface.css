@@ -2272,6 +2272,8 @@ dialog.db-modal-card::backdrop { background: transparent; }
 .hist-controls select { min-width: 0; width: 100%; }
 .hist-controls label:has(select) { max-width: min(22rem,100%); }
 .hist-controls :is(select,input,button), .hist-panel .db-pager button { max-width: 100%; min-height: 44px; padding: .35rem .65rem; background: var(--card-solid); color: var(--text); border: 1px solid var(--border-strong); border-radius: 6px; }
+.hist-result-header, .hist-region-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.hist-result-header { justify-content: space-between; }
 .hist-geo { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 1.2rem; margin: 1.5rem 0; }
 .hist-bars { max-height: 19rem; overflow: auto; }
 .hist-bars button { width: 100%; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .25rem .6rem; padding: .45rem; color: var(--text); text-align: start; border-bottom: 1px solid var(--border); }

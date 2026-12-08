@@ -54,6 +54,7 @@
     monthPrevious: ["上月同期", "Same days last month", "Mismos días del mes pasado", "Mêmes jours du mois dernier", "Stessi giorni del mese scorso"],
     monthlyBasis: ["在所选地点和灾害类型中比较两个月等长的完整 UTC 日期内的存档记录。此比较使用独立日期，存档覆盖可能变化。", "Compares archived records for the selected place and hazard over the same number of completed UTC days in each month. This comparison uses its own dates. Archive coverage can vary.", "Compara registros del lugar y tipo seleccionados con el mismo número de días UTC completos en cada mes. La comparación usa sus propias fechas y la cobertura puede variar.", "Compare les relevés du lieu et de l’aléa sélectionnés sur le même nombre de jours UTC complets par mois. La comparaison utilise ses propres dates et la couverture peut varier.", "Confronta i record della località e del pericolo selezionati per lo stesso numero di giorni UTC completi per mese. Il confronto usa date proprie e la copertura può variare."],
     monthlyUnavailable: ["计算变化需要两段时间均有记录且所选存档均已加载。", "Change requires matching records in both periods and access to all selected archives.", "El cambio requiere registros en ambos periodos y acceso a todos los archivos seleccionados.", "La variation nécessite des relevés dans les deux périodes et l’accès à toutes les archives sélectionnées.", "La variazione richiede record in entrambi i periodi e l’accesso a tutti gli archivi selezionati."],
+    showAllRegions: ["显示所有地区", "Show all regions", "Mostrar todas las regiones", "Afficher toutes les régions", "Mostra tutte le regioni"],
     allPlaces: ["所有地点", "All places", "Todos los lugares", "Tous les lieux", "Tutte le località"],
     coverage: ["来源与覆盖", "Sources and coverage", "Fuentes y cobertura", "Sources et couverture", "Fonti e copertura"],
     batch: ['查询批次', 'Query period', 'Periodo consultado', 'Période interrogée', 'Periodo interrogato'],
@@ -418,7 +419,7 @@
     function locationBars(entries,total) {
       const max = Math.max(1,...entries.map(([,n])=>n));
       return '<section><h3>' + text('place') + '</h3><div class="hist-bars">' + entries.map(([key,n]) =>
-        '<button data-hist="place" value="' + esc(key) + '"><span>' + esc(labels(key)) + '</span><b>' +
+        '<button type="button" data-hist="place" aria-pressed="' + (key===location) + '" value="' + esc(key) + '"><span>' + esc(labels(key)) + '</span><b>' +
         display(n,total) + '</b><i aria-hidden="true" style="width:' + (100*n/(mode === 'percent' ? total : max)) +
         '%;background:' + plots.color(key,'place') + '"></i></button>').join('') + '</div></section>';
     }
@@ -485,7 +486,11 @@
         (dates.length ? dates.join(' — ') : '—') + '</p>' +
         (source === 'us' && windows.length ? '<details><summary>' + text('windows') + '</summary>' + windows.map(w=>'<p>' + esc(w.join(' — ')) + '</p>').join('') + '</details>' : '') +
         '<p>' + text('gap') + '</p></details>' +
-        '<strong aria-live="polite">' + text('records') + ' · ' + format(number) + '</strong>' +
+        '<div class="hist-result-header"><strong aria-live="polite" tabindex="-1">' + text('records') + ' · ' +
+        format(number) + '</strong>' +
+        (location ? '<span class="hist-region-filter">' + esc(labels(location)) +
+          '<button type="button" class="btn btn-outline" data-hist="clear-place">' + esc(text('showAllRegions')) +
+          '</button></span>' : '') + '</div>' +
         (invalid ? '' : !number ? (view==='compare' ? '<p>' + text('noData') + '</p>' : '') :
           '<p>' + text('overlap') + (['global','quake','gdacs'].includes(source) ?
             ' <a href="https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-physical-labels/" target="_blank" rel="noopener noreferrer">Natural Earth ↗</a>' : '') + '</p><div class="hist-geo" tabindex="-1">' + geoMap(filtered) +
@@ -660,12 +665,16 @@
       if (action==='add-place' && sides.length < maxPlaces) sides.push({place:'',type:''});
       if (action==='remove-place' && sides.length > 2) sides.splice(Number(value),1);
       if (action==='reset-dates' || action==='reset') clearDates();
-      if (action==='place') location = value;
+      const clearPlace = action==='clear-place' || (action==='place' && location===value);
+      if (clearPlace) location = '';
+      else if (action==='place') location = value;
       if (action==='hazard') category = category===value ? '' : value;
       if (action==='reset') category = location = '';
-      if (['clear-plot','apply-dates','reset-dates','reset','place','hazard'].includes(action)) selection = null;
+      if (!clearPlace && ['clear-plot','apply-dates','reset-dates','reset','place','hazard'].includes(action)) selection = null;
       render(action==='add-place' ? 'place-'+(sides.length-1) : action==='hazard' ? 'type' : undefined, action!=='prev' && action!=='next');
-      if (action==='prev' || action==='next' || action==='place') host.querySelector('[data-records] > summary')?.focus();
+      if (clearPlace) (host.querySelector('.hist-geo') || host.querySelector('.hist-result-header strong'))?.focus({preventScroll:true});
+      else if (action==='place') host.querySelector('[data-hist="clear-place"]')?.focus({preventScroll:true});
+      else if (action==='prev' || action==='next') host.querySelector('[data-records] > summary')?.focus();
       else {
         const button = '[data-hist="' + action + '"]' + (action==='view' ? '[value="' + value + '"]' : '');
         host.querySelector(button)?.focus({preventScroll:true});

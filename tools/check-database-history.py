@@ -127,6 +127,23 @@ with sync_playwright() as pw:
             count(n)
         action('reset')
 
+        page.locator('.hist-map [data-place="Russia"]').first.click()
+        count(4)
+        clear_region = page.get_by_role('button',name='Show all regions')
+        expect(clear_region).to_be_focused()
+        page.locator('.hist-geo [data-hist=place][value=Russia]').click()
+        count(total_count)
+        expect(page.locator('.hist-geo')).to_be_focused()
+
+        page.locator('.hist-geo [data-hist=place][value=Russia]').click()
+        select('type','Wildfire')
+        count(0)
+        clear_region.click()
+        count(1)
+        expect(page.locator('[data-filter=type]')).to_have_value('Wildfire')
+        expect(page.locator('[data-filter=place]')).to_have_value('')
+        action('reset')
+
         start = page.locator('[data-filter=from]')
         end = page.locator('[data-filter=to]')
         start.fill('2024-01-04')
