@@ -62,8 +62,7 @@
     var rules = {
       '#/real-time-data': [
         ['.local-panel .section-head', 'alerts'],
-        ['.home-analytics > :nth-child(1) .panel-card-title', 'distribution'],
-        ['.trend-panel .section-head', 'trend']
+        ['.real-time-china-stats > :first-child .panel-card-title', 'distribution']
       ],
       '#/china': [['.hero-location', 'location'], ['.home-freshness', 'refresh'], ['.stat-row', 'levels']],
       '#/map': [],
