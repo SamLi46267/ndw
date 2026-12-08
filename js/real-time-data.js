@@ -46,11 +46,11 @@
     past720: ['过去 30 天', 'Past 30 days', 'Últimos 30 días', '30 derniers jours', 'Ultimi 30 giorni'],
     values: ['观测记录', 'Observation values', 'Valores observados', 'Valeurs observées', 'Valori osservati'],
     date: ['核验时间（UTC）', 'Observed (UTC)', 'Observación (UTC)', 'Observation (UTC)', 'Osservazione (UTC)'],
-    gdacsCurrent: ['当前灾害事件', 'Current hazard incidents', 'Incidentes vigentes', 'Incidents en cours', 'Eventi in corso'],
+    gdacsCurrent: ['当前列表事件', 'Currently listed incidents', 'Incidentes en la lista actual', 'Incidents actuellement répertoriés', 'Eventi attualmente elencati'],
     quakeEvents: ['地震事件', 'Earthquake events', 'Eventos sísmicos', 'Événements sismiques', 'Eventi sismici'],
     usCurrent: ['生效预警', 'Active weather alerts', 'Alertas vigentes', 'Alertes météo en vigueur', 'Allerte meteo attive'],
     usTypes: ['按类型统计的天气预警', 'Weather alerts by type', 'Alertas meteorológicas por tipo', 'Alertes météo par type', 'Allerte meteo per tipo'],
-    asOf: ['源数据时间', 'Source time', 'Hora de la fuente', 'Heure de la source', 'Ora della fonte'],
+    asOf: ['快照时间', 'Snapshot time', 'Hora de la instantánea', 'Heure de l’instantané', 'Ora dell’istantanea'],
     official: ['查看官方来源', 'Check official source', 'Consultar la fuente oficial', 'Consulter la source officielle', 'Consulta la fonte ufficiale'],
     monitorIntro: ['按地区查看当前数据与已核验的预警记录。', 'Explore current conditions and verified alert counts by region.', 'Consulta las condiciones actuales y los recuentos verificados por región.', 'Consultez les conditions actuelles et les relevés vérifiés par région.', 'Consulta la situazione attuale e i conteggi verificati per regione.'],
     empty: ['此数据源确认无记录', 'No records in this verified feed', 'Sin registros en esta fuente verificada', 'Aucun relevé dans cette source vérifiée', 'Nessun dato in questa fonte verificata'],
@@ -302,7 +302,7 @@
     return fresh && root.navigator.onLine !== false && result.fetched ? 'current' : 'previous';
   }
 
-  function renderGlobal(panel, gdacs, quakes) {
+  function renderGdacs(panel, gdacs) {
     const now = Date.now();
     const types = ['WF', 'FL', 'TC', 'DR', 'VO', 'TS'];
     const entries = gdacs?.data?.features;
@@ -326,7 +326,13 @@
       value: reports.filter(p => p.eventtype === type).length,
       color: ({ DR: 'var(--gdacs-other, #c9a227)', VO: 'var(--red)', TS: 'var(--holo)' })[type] || root.NDGlobal.typeColor(type, true)
     })) : null;
-    const quakeWindow = status.quakeWindow(quakes?.data, now);
+    updateChartCards(panel, card('gdacs', text('gdacs'), text('gdacsCurrent'), 'GDACS',
+      complete ? checkedAt : null, phase(gdacs, fresh, complete && checkedAt),
+      gdacs?.live ? 'live' : 'published', typeRows, 'https://www.gdacs.org/'));
+  }
+
+  function renderEarthquakes(panel, quakes) {
+    const quakeWindow = status.quakeWindow(quakes?.data, Date.now());
     const events = quakeWindow && Array.from(new Map(quakeWindow.quakes.map(q => [q.id || q, q])).values());
     const bands = [[-Infinity, 3, 'M < 3', 3], [3, 4, '3 ≤ M < 4', 3], [4, 5, '4 ≤ M < 5', 4],
       [5, 6, '5 ≤ M < 6', 5], [6, 7, '6 ≤ M < 7', 6], [7, Infinity, 'M ≥ 7', 7]];
@@ -334,12 +340,10 @@
       label, color: magnitudeColor(colorBand, true),
       value: events.filter(q => q.magnitude >= low && q.magnitude < high).length
     })) : null;
-    updateChartCards(panel,
-      card('gdacs', text('gdacs'), text('gdacsCurrent'), 'GDACS', complete ? checkedAt : null,
-        phase(gdacs, fresh, complete && checkedAt), gdacs?.live ? 'live' : 'published', typeRows, 'https://www.gdacs.org/') +
-      card('earthquakes', text('magnitude'), text('quakeEvents'), (quakes?.data?.source || 'USGS') + ' · ' + web('last24h'),
-        quakeWindow?.checkedAt, phase(quakes, quakeWindow?.fresh, quakeWindow?.checkedAt), quakes?.live ? 'live' : 'published',
-        quakeRows, 'https://earthquake.usgs.gov/earthquakes/map/'));
+    updateChartCards(panel, card('earthquakes', text('magnitude'), text('quakeEvents'),
+      (quakes?.data?.source || 'USGS') + ' · ' + web('last24h'), quakeWindow?.checkedAt,
+      phase(quakes, quakeWindow?.fresh, quakeWindow?.checkedAt), quakes?.live ? 'live' : 'published',
+      quakeRows, 'https://earthquake.usgs.gov/earthquakes/map/'));
   }
 
   function renderUS(panel, feed) {
@@ -445,7 +449,8 @@
       esc(web('realTimeData')) + '">' + Object.entries(headings).map(([key, title]) =>
         '<button type="button" class="btn btn-outline" data-monitor-jump="' + key + '">' + esc(title) + '</button>').join('') + '</nav>' +
       region('global', headings.global, '#/global', web('mainGlobalCta'),
-        '<div class="real-time-card-grid" data-real-time-global>' + loading + '</div>' + trendPanel) +
+        '<div class="real-time-card-grid" data-real-time-global><div data-monitor-feed="gdacs">' + loading +
+        '</div><div data-monitor-feed="earthquakes">' + loading + '</div></div>' + trendPanel) +
       region('china', headings.china, '#/china', web('mainChinaCta'), '<div id="realTimeChinaContent"></div>' +
         '<details class="panel-card real-time-coverage"><summary>' + esc(text('coverage')) +
         '</summary><div data-coverage-body>' + loading + '</div></details>') +
@@ -453,13 +458,16 @@
         '<div class="real-time-card-grid" data-real-time-us>' + loading + '</div>' + trendPanel) + '</div>';
     const globalPanel = view.querySelector('[data-real-time-global]');
     const usPanel = view.querySelector('[data-real-time-us]');
+    const globalSources = [
+      { panel: globalPanel.querySelector('[data-monitor-feed="gdacs"]'), load: feeds.gdacs, render: renderGdacs },
+      { panel: globalPanel.querySelector('[data-monitor-feed="earthquakes"]'), load: feeds.quakes, render: renderEarthquakes }
+    ];
     const stopChartAnimations = watchChartAnimations(view);
     const coverage = mountChinaCoverage(view.querySelector('.real-time-coverage'));
     const controller = new AbortController();
     mountState = { controller, archives: new Map(), panels: new Map() };
     renderTrend(globalPanel.nextElementSibling, 'global');
     renderTrend(usPanel.nextElementSibling, 'us');
-    let globalResult;
     let usResult;
     let pending;
     let expiryTimer;
@@ -477,11 +485,11 @@
       coverage.refresh();
       if (pending || document.hidden || root.navigator.onLine === false) return;
       pending = Promise.allSettled([
-        Promise.all([feeds.gdacs().catch(() => null), feeds.quakes().catch(() => null)]).then(result => {
+        ...globalSources.map(source => source.load().catch(() => null).then(result => {
           if (controller.signal.aborted) return;
-          globalResult = result;
-          renderGlobal(globalPanel, ...result);
-        }),
+          source.result = result;
+          source.render(source.panel, result);
+        })),
         bulletins.loadCurrentBulletins(controller.signal).then(result => {
           if (controller.signal.aborted) return;
           usResult = result;
@@ -495,7 +503,7 @@
     }
     function offline() {
       coverage.refresh();
-      renderGlobal(globalPanel, ...(globalResult || []));
+      for (const source of globalSources) source.render(source.panel, source.result);
       paintUS();
     }
     function online() {
