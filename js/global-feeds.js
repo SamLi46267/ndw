@@ -45,7 +45,15 @@
     const channel = doc.querySelector('rss > channel');
     if (!channel || doc.querySelector('parsererror')) throw Error('Invalid GDACS RSS feed');
 
-    const checkedAt = new Date().toISOString();
+    const now = Date.now();
+    const publication = channel.querySelector(':scope > pubDate');
+    if (publication) {
+      const publishedAt = Date.parse(publication.textContent);
+      if (!Number.isFinite(publishedAt) || publishedAt > now + 300000 || now - publishedAt >= 1800000) {
+        throw Error('Overdue or invalid GDACS RSS publication time');
+      }
+    }
+    const checkedAt = new Date(now).toISOString();
     const published = new Map((snapshot?.features || []).map(feature => [episodeKey(feature.properties), feature.properties]));
     const latest = new Map();
     for (const item of channel.querySelectorAll(':scope > item')) {
@@ -73,7 +81,18 @@
         latest.set(key, { type: 'Feature', geometry: { type: 'Point', coordinates: [longitude, latitude] }, properties });
       }
     }
-    return { source: 'GDACS', checkedAt, features: Array.from(latest.values()) };
+    return { source: 'GDACS', currentFeed: gdacsUrl, checkedAt, features: Array.from(latest.values()) };
+  }
+
+  function validGdacs(data) {
+    if (!data.features.length) return data.source === 'GDACS' && data.currentFeed === gdacsUrl;
+    return data.features.every(feature => {
+      const p = feature?.properties;
+      const [lon, lat] = feature?.geometry?.coordinates || [];
+      return p?._currentFeed === true && p.eventid != null && String(p.eventid).trim() &&
+        gdacsTypes.includes(p.eventtype) && Number.isFinite(Date.parse(p._verifiedAt)) &&
+        Number.isFinite(lon) && Math.abs(lon) <= 180 && Number.isFinite(lat) && Math.abs(lat) <= 90;
+    });
   }
 
   function loader(url, format, path, convert, recordsKey, timestamp, index) {
@@ -86,7 +105,8 @@
         const now = Date.now();
         const valid = value => {
           const time = Date.parse(value?.[timestamp]);
-          return Array.isArray(value?.[recordsKey]) && Number.isFinite(time) && time <= Date.now() + 300000;
+          return Array.isArray(value?.[recordsKey]) && Number.isFinite(time) && time <= Date.now() + 300000 &&
+            (index !== 1 || validGdacs(value));
         };
         const snapshot = valid(published) ? published : null;
         let live;
@@ -129,10 +149,10 @@
 
   function summary(results, previous, lang) {
     const tools = root.NDAlertTools;
-    const fallback = results.some((result,index) => {
+    const fallback = results.some((result, index) => {
       if (!result.fetched || !result.data) return true;
       if (result.live) return false;
-      const timestamp = index===0 ? result.data.fetchedAt : result.data.checkedAt;
+      const timestamp = index === 0 ? result.data.fetchedAt : result.data.checkedAt;
       return Date.now() - Date.parse(timestamp) >= interval;
     });
     const known = previous.some(Boolean);

@@ -9,7 +9,7 @@ const published = minutes => ({ fetchedAt: at(minutes), earthquakes: [] });
 const live = minutes => ({ type:'FeatureCollection', metadata:{generated:Date.parse(at(minutes))}, features:[] });
 function load(responses) {
   const requests = [];
-  const window = { NDCore:{recordDataCheck(){}}, NDAlertRevisions:{} };
+  const window = { NDCore:{recordDataCheck(){}}, NDAlertRevisions:{rememberGdacsLive(){}} };
   const fetch = async url => {
     requests.push(url);
     const response = responses.shift();
@@ -17,7 +17,7 @@ function load(responses) {
     return {ok:true,json:async()=>response};
   };
   vm.runInNewContext(script,{window,fetch,AbortSignal});
-  return {requests,quakes:window.NDGlobalFeeds.quakes};
+  return {requests,...window.NDGlobalFeeds};
 }
 test('a fresh first-party earthquake snapshot avoids the external request and retains source attribution', async()=>{
   const snapshot = published(1);
@@ -47,4 +47,19 @@ test('older or failed feeds retain the newest observation with accurate fetch st
     assert.equal(result.live,false);
     assert.equal(result.fetched,false);
   }
+});
+
+test('GDACS accepts a verified empty collection and rejects malformed lookalikes', async () => {
+  const zero = {source: 'GDACS', currentFeed: 'https://www.gdacs.org/xml/rss.xml', checkedAt: at(1), features: []};
+  const malformed = { ...zero, features: [{}] };
+  const feed = load([zero, malformed, null]);
+  assert.equal((await feed.gdacs()).data, zero);
+  assert.equal(feed.requests.length, 1);
+  const result = await feed.gdacs();
+  assert.equal(result.data, zero);
+  assert.equal(result.fetched, false);
+  assert.equal(feed.requests.length, 3);
+
+  const unverified = load([{ checkedAt: at(1), features: [] }, null]);
+  assert.equal((await unverified.gdacs()).data, null);
 });
