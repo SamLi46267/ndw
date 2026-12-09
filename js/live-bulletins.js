@@ -295,7 +295,7 @@
     return '<section class="bulletin-map-card" aria-labelledby="nwsMapTitle">' +
         '<h2 id="nwsMapTitle">' + t.mapTitle + '</h2>' +
         explanations.disclosure(lang, 'us-map-controls', t.mapTitle, [tools.t('activateHint', lang), t.mapHelp, t.mapPan]) +
-        '<div data-nws-saved-places></div>' + tools.mapControlButton('nwsMapViewport', lang) +
+        '<div data-nws-saved-places></div><div class="bulletin-state-alerts" hidden></div>' + tools.mapControlButton('nwsMapViewport', lang) +
         '<div class="bulletin-map-viewport" id="nwsMapViewport" data-map-control data-map-surface tabindex="0" role="region" aria-labelledby="nwsMapTitle"><div class="bulletin-map"></div></div>' + tools.mapList(lang) +
         '<p class="bulletin-map-selection" role="status" hidden></p>' +
         '<div class="bulletin-map-legend"><strong>' + t.mapHighest + '</strong>' +
@@ -410,6 +410,9 @@
     let savedCodes = new Set();
     const listTitle = section.querySelector('#nwsRecordsTitle');
     const listTotal = section.querySelector('.bulletin-total');
+    const records = listTitle.closest('.bulletin-records');
+    const dashboard = records.parentElement;
+    const stateAlerts = section.querySelector('.bulletin-state-alerts');
     const mapRequest = map ? new AbortController() : null;
     if (mapRequest) {
       fetch(mapPath, { signal: mapRequest.signal })
@@ -456,6 +459,17 @@
       saveSlot.innerHTML = select.value ? root.ndwPlaces?.markButton('us-' + select.value) || '' : '';
     }
     updateSave();
+
+    function positionRecords() {
+      listTitle.textContent = select.value ? areas[select.value] : t.bulletinsTitle;
+      if (!stateAlerts) return;
+      const selectedState = Boolean(select.value);
+      const destination = selectedState ? stateAlerts : dashboard;
+      if (records.parentElement !== destination) destination.append(records);
+      stateAlerts.hidden = !selectedState;
+      dashboard.classList.toggle('has-state-alerts', selectedState);
+    }
+    positionRecords();
 
     function updateMap(valid) {
       if (!map) return;
@@ -509,8 +523,7 @@
         if (wasOpen && cancellations.firstElementChild) cancellations.firstElementChild.open = true;
       }
       const html = visible.map(row => rowHtml(row, t, clock, lang)).join('') ||
-        (tooOld ? '' : '<p class="bulletin-list-empty">' + t.empty + '</p>');
-      listTitle.textContent = select.value ? areas[select.value] : t.bulletinsTitle;
+        '<p class="bulletin-list-empty">' + (tooOld ? t.mapUnknown : t.empty) + '</p>';
       listTotal.textContent = tooOld ? '' : visible.length < scoped.length ? visible.length + ' / ' + scoped.length : String(scoped.length);
       updateMap(tooOld ? null : valid);
       if (html !== lastHtml) {
@@ -559,7 +572,7 @@
       clearTimeout(expiryTimer);
       feed = null;
       lastHtml = null;
-      list.replaceChildren();
+      list.innerHTML = '<p class="bulletin-list-empty">' + t.mapUnknown + '</p>';
       cancellations.replaceChildren();
       cancellations.savedHtml = '';
       listTotal.textContent = '';
@@ -610,6 +623,7 @@
     }
     function changeArea() {
       updateSave();
+      positionRecords();
       if (feed) updateRows();
       else updateMap(null);
       if (!selectedAlert) list.scrollTop = 0;
@@ -622,6 +636,7 @@
       openSelected = false;
       changeArea();
       if (map.contains(path)) tools.centerInScroll(path, viewport);
+      if (select.value) records.scrollIntoView({ block: 'start' });
     }
     function selectMapAlert(event) {
       const row = event.target.closest('[data-nws-area]');
@@ -631,6 +646,7 @@
       openSelected = true;
       changeArea();
       tools.centerInScroll(map.querySelector('[data-state="' + select.value + '"]'), viewport);
+      records.scrollIntoView({ block: 'start' });
     }
     function selectSaved(event) {
       const place = event.target.closest('[data-nws-saved]');

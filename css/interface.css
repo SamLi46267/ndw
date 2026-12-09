@@ -1270,6 +1270,12 @@ a.potential-hazard:hover b { text-decoration: underline; }
   .bulletin-dashboard { grid-template-columns: minmax(0, 1fr); }
   .bulletin-dashboard .bulletin-list { max-height: none; overflow: visible; scrollbar-gutter: auto; }
 }
+.bulletin-dashboard.has-state-alerts { grid-template-columns: minmax(0, 1fr); }
+.bulletin-state-alerts .bulletin-records {
+  margin-block: 12px 4px;
+  scroll-margin-top: calc(var(--nav-h) + 12px);
+}
+.bulletin-state-alerts .bulletin-list { max-height: min(42vh, 370px); overflow-y: auto; }
 .bulletins-page .container .container { padding-inline: 0; }
 
 @media (min-width: 981px) {
