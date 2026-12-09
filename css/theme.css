@@ -1,4 +1,4 @@
-.theme-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--card-solid); color: var(--text); font-size: .85rem; line-height: 1.35; text-align: start; }
+.theme-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--card-solid); color: var(--text); font-size: .85rem; line-height: 1.35; text-align: start; }
 .theme-toggle:hover { background: var(--card-hover); border-color: var(--holo); }
 .theme-toggle-icon { flex: none; font-size: 1.15em; line-height: 1; }
 

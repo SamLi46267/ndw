@@ -140,11 +140,11 @@
         if (kind === 'bar') {
           const w = Math.min(52,step*.72);
           shape = '<rect class="hist-plot-bar" x="' + (px-w/2) + '" y="' + py + '" width="' + w +
-            '" height="' + (bottom-py) + '" rx="3"' + style + '>' + title + '</rect>';
+            '" height="' + (bottom-py) + '" rx="2"' + style + '>' + title + '</rect>';
         } else if (kind === 'heat') {
           const h = Math.min(29,height/ys.length-4);
           shape = '<rect x="' + (px-step*.46) + '" y="' + (py-h/2) + '" width="' + (step*.92) +
-            '" height="' + h + '" opacity="' + (.22+.78*Math.sqrt(n/max)) + '" rx="3"' + style + '>' + title + '</rect>';
+            '" height="' + h + '" opacity="' + (.22+.78*Math.sqrt(n/max)) + '" rx="2"' + style + '>' + title + '</rect>';
         } else {
           const radius = numeric ? 5 : 3+Math.sqrt(n/max)*Math.min(11,step*.38);
           shape = '<circle cx="' + px + '" cy="' + py + '" r="' + radius + '"' + style + '>' + title + '</circle>';
@@ -234,7 +234,7 @@
         if (kind==='bar') {
           const w = Math.min(32,step*.76/models.length);
           marks.push(group + '<rect class="hist-plot-bar" x="' + (x+(j-models.length/2)*w) + '" y="' + y + '" width="' + (w-1) +
-            '" height="' + (bottom-y) + '" fill="' + m.accent + '" rx="2">' + title + '</rect></g>');
+            '" height="' + (bottom-y) + '" fill="' + m.accent + '" rx="1.25">' + title + '</rect></g>');
         } else {
           segments[j].push([x,y]);
           marks.push(group + '<circle cx="' + x + '" cy="' + y + '" r="' + (j===1 ? 3 : 5) + '" fill="' + m.accent + '">' + title + '</circle></g>');
