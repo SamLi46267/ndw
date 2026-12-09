@@ -699,7 +699,7 @@ body.gmap-lock .global-side { display: none; }
 .main-landing-inner { max-width: 1360px; margin: 0 auto; padding-inline: 36px; }
 .main-copy { max-width: 900px; padding-top: 36px; }
 .main-source-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: clamp(24px, 2vw, 28px); }
-.main-source-badges .eyebrow { margin: 0; font-size: .72rem; }
+.main-source-badges .eyebrow { margin: 0; font-size: .72rem; border-radius: 999px; }
 .main-source-badges .eyebrow::before {
   content: '';
   flex: none;
@@ -717,7 +717,7 @@ body.gmap-lock .global-side { display: none; }
   .main-source-badges .eyebrow:nth-child(3n) { --source-pulse-delay: .36s; }
 }
 .main-copy .home-lang { margin-block: 0 clamp(8px, 1vw, 12px); }
-.main-copy :is(.home-lang-btn, .theme-toggle) { font-size: .78rem; }
+.main-copy :is(.home-lang-btn, .theme-toggle) { font-size: .78rem; border-radius: 999px; }
 @font-face {
   font-family: "Orbitron";
   src: url("../assets/orbitron-display.ttf") format("truetype");
@@ -728,7 +728,7 @@ body.gmap-lock .global-side { display: none; }
 .main-copy :is(h1, p) { text-shadow: 0 1px 12px rgba(0, 0, 0, .86); }
 .main-copy p { max-width: 760px; margin: 0; color: var(--text-mid); font-size: 1.04rem; line-height: 1.6; }
 .main-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
-.main-actions .btn { min-height: 54px; padding: 12px 22px; font-size: .96rem; }
+.main-actions .btn { min-height: 54px; padding: 12px 22px; font-size: .96rem; border-radius: 9px; }
 body.main-page .bg-globe {
   display: block;
   position: absolute;
