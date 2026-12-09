@@ -157,7 +157,7 @@
         const breakdown = [...(sources.get(a) || [])];
         const detail = breakdown.length > 1 ? name + ' · ' +
           breakdown.map(([feed,count])=>label('feed',feed) + ' ' + count).join(' · ') : name;
-        marks.push('<g' + action + markAttributes(detail) + ' role="button">' + shape + smallCount + '</g>');
+        marks.push('<g' + markAttributes(detail) + ' role="button">' + shape + smallCount + '</g>');
         data.push('<tr><th scope="row">' + esc(tick) + '</th>' + (numeric ? '' : '<td>' + esc(label(y,b)) + '</td>') +
           '<td><button type="button"' + action + ' aria-label="' + esc(name) + '">' + esc(value) + '</button></td></tr>');
       }
@@ -259,15 +259,22 @@
     const year = now.getUTCFullYear(), month = now.getUTCMonth();
     const days = Math.min(now.getUTCDate()-1,new Date(Date.UTC(year,month,0)).getUTCDate());
     function period(offset) {
-      if (days===0) return {first:'',last:'',count:0};
+      if (days===0) return {first:'',last:'',count:0,bySource:new Map()};
       const first = new Date(Date.UTC(year, month+offset, 1)).toISOString().slice(0,10);
       const last = new Date(Date.UTC(year, month+offset, days)).toISOString().slice(0,10);
       let count = 0;
-      for (const row of rows) if (row.day>=first && row.day<=last) count++;
-      return {first,last,count};
+      const bySource = new Map();
+      for (const row of rows) {
+        if (!(row.day>=first && row.day<=last)) continue;
+        count++;
+        bySource.set(row.feed,(bySource.get(row.feed) || 0)+1);
+      }
+      return {first,last,count,bySource};
     }
     const current = period(0), previous = period(-1);
-    return {current,previous,change: current.count && previous.count ? current.count-previous.count : null};
+    const sameSources = current.bySource.size === previous.bySource.size &&
+      [...current.bySource.keys()].every(feed=>previous.bySource.has(feed));
+    return {current,previous,change: current.count && previous.count && sameSources ? current.count-previous.count : null};
   }
 
   root.NDHistoryPlots = {draw, comparison, monthlyChange, formats, color, keysFor};

@@ -116,6 +116,15 @@ with sync_playwright() as pw:
         else:
             first_point.hover()
         expect(tooltip).to_contain_text('2024-01-01')
+        first_point.scroll_into_view_if_needed()
+        before_scroll = page.evaluate('window.scrollY')
+        if webkit:
+            first_point.tap()
+        else:
+            first_point.click()
+        expect(tooltip).to_contain_text('2024-01-01')
+        count(total_count)
+        assert page.evaluate('window.scrollY') == before_scroll
 
         radio('chart','area')
         expect(plot.locator('.hist-plot-marks polygon')).to_have_count(1)
@@ -247,10 +256,14 @@ with sync_playwright() as pw:
         expect(page.locator('.hist-monthly')).to_be_visible()
         select('place','Russia')
         expect(page.locator('.hist-month-cards strong')).to_have_text(['3','4'])
-        expect(page.locator('.hist-delta')).to_have_text('+1 · +33.3%')
-        expect(page.locator('.hist-month-cards small')).to_have_text([
-            '2024-01-01 – 2024-01-03 UTC','2024-02-01 – 2024-02-03 UTC',
-        ])
+        expect(page.locator('.hist-delta')).to_have_text('—')
+        expect(page.locator('.hist-monthly')).to_contain_text('The sources represented differ')
+        expect(page.locator('.hist-month-cards article').first).to_contain_text('GDACS · 1')
+        expect(page.locator('.hist-month-cards article').last).to_contain_text('USGS / APIZERO · 4')
+        select('source','quake')
+        select('place','Russia')
+        expect(page.locator('.hist-delta')).to_have_text('+2 · +100%')
+        select('source','global')
         select('place','Libya')
         expect(page.locator('.hist-month-cards strong')).to_have_text(['1','—'])
         expect(page.locator('.hist-delta')).to_have_text('—')

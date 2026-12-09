@@ -21,7 +21,7 @@
     heatKey: ["颜色越深代表记录越多", "Stronger color shows more records", "El color más intenso indica más registros", "Une couleur plus intense indique plus de relevés", "Un colore più intenso indica più record"],
     dotKey: ["点越大代表记录越多", "Larger dots show more records", "Los puntos más grandes indican más registros", "Les gros points indiquent plus de relevés", "I punti più grandi indicano più record"],
     plotLimit: ["显示记录最多的类别，可用筛选查看其他类别。", "The plot shows the largest groups. Use the filters to view others.", "El gráfico muestra los grupos principales. Usa los filtros para ver los demás.", "Le graphique montre les principaux groupes. Filtrez pour voir les autres.", "Il grafico mostra i gruppi principali. Filtra per vedere gli altri."],
-    drill: ['点击图形标记或数值筛选匹配记录。','Select a mark or chart value to filter the matching records.','Selecciona una marca o valor para filtrar los registros.','Sélectionnez un repère ou une valeur pour filtrer les enregistrements.','Seleziona un simbolo o un valore per filtrare i record.'],
+    drill: ['点击图形标记查看数值，或在图表数值表中筛选记录。','Select a chart point to see its value. Use the chart values table to filter records.','Selecciona un punto para ver su valor. Usa la tabla para filtrar registros.','Sélectionnez un point pour voir sa valeur. Utilisez le tableau pour filtrer les relevés.','Seleziona un punto per vedere il valore. Usa la tabella per filtrare i record.'],
     plotValues: ["图表数值", "Chart values", "Valores del gráfico", "Valeurs du graphique", "Valori del grafico"],
     globalNote: ["地震按发生时间统计；GDACS 灾害按最早存档的开始时间统计。地震使用震级，GDACS 使用发布等级。", "Earthquakes use origin time and magnitude. GDACS incidents use the earliest archived start and their reported alert level.", "Los sismos usan hora de origen y magnitud. GDACS usa el inicio archivado y su nivel de alerta.", "Les séismes utilisent l’heure d’origine et la magnitude. GDACS utilise le premier début archivé et son niveau d’alerte.", "I terremoti usano l’ora di origine e la magnitudo. GDACS usa il primo inizio archiviato e il livello di allerta."],
     overlap: ["地点可重叠。自然区域边界为近似值。", "Locations can overlap. Physical region boundaries are approximate.", "Las ubicaciones pueden solaparse. Los límites naturales son aproximados.", "Les lieux peuvent se recouper. Les limites naturelles sont approximatives.", "Le località possono sovrapporsi. I confini naturali sono approssimativi."],
@@ -53,6 +53,8 @@
     monthCurrent: ["本月", "This month", "Este mes", "Ce mois-ci", "Questo mese"],
     monthPrevious: ["上月同期", "Same days last month", "Mismos días del mes pasado", "Mêmes jours du mois dernier", "Stessi giorni del mese scorso"],
     monthlyBasis: ["在所选地点和灾害类型中比较两个月等长的完整 UTC 日期内的存档记录。此比较使用独立日期，存档覆盖可能变化。", "Compares archived records for the selected place and hazard over the same number of completed UTC days in each month. This comparison uses its own dates. Archive coverage can vary.", "Compara registros del lugar y tipo seleccionados con el mismo número de días UTC completos en cada mes. La comparación usa sus propias fechas y la cobertura puede variar.", "Compare les relevés du lieu et de l’aléa sélectionnés sur le même nombre de jours UTC complets par mois. La comparaison utilise ses propres dates et la couverture peut varier.", "Confronta i record della località e del pericolo selezionati per lo stesso numero di giorni UTC completi per mese. Il confronto usa date proprie e la copertura può variare."],
+    filteredHazards: ["使用当前筛选条件。","Uses the current filters.","Usa los filtros actuales.","Utilise les filtres actuels.","Usa i filtri attuali."],
+    monthlySources: ["两段时间记录来源不同。","The sources represented differ between these periods.","Las fuentes representadas difieren entre los periodos.","Les sources représentées diffèrent entre les périodes.","Le fonti rappresentate differiscono tra i periodi."],
     monthlyUnavailable: ["计算变化需要两段时间均有记录且所选存档均已加载。", "Change requires matching records in both periods and access to all selected archives.", "El cambio requiere registros en ambos periodos y acceso a todos los archivos seleccionados.", "La variation nécessite des relevés dans les deux périodes et l’accès à toutes les archives sélectionnées.", "La variazione richiede record in entrambi i periodi e l’accesso a tutti gli archivi selezionati."],
     archiveCoverage: ['档案覆盖期间因来源而异，记录数仅反映已存档数据。','Archive coverage varies by source. Counts reflect the records available for each period.','La cobertura varía por fuente. Los recuentos reflejan los registros disponibles.','La couverture varie selon la source. Les totaux reflètent les relevés disponibles.','La copertura varia per fonte. I conteggi riflettono i record disponibili.'],
     showAllRegions: ["显示所有地区", "Show all regions", "Mostrar todas las regiones", "Afficher toutes les régions", "Mostra tutte le regioni"],
@@ -274,11 +276,10 @@
     };
     host.onpointerover = e => { if (e.pointerType === 'mouse') showValue(chartMark(e)); };
     host.onpointerout = e => { if (e.pointerType === 'mouse' && chartMark(e) && !chartMark(e).contains(e.relatedTarget)) hideValue(); };
-    let touchMark;
     host.onpointerdown = e => {
-      touchMark = e.pointerType === 'touch' ? chartMark(e) : null;
-      if (touchMark) showValue(touchMark);
-      else if (!chartMark(e)) hideValue();
+      const mark = chartMark(e);
+      if (mark && e.pointerType === 'touch') showValue(mark);
+      else if (!mark) hideValue();
     };
     host.onpointercancel = hideValue;
     host.oncontextmenu = e => { if (chartMark(e)) e.preventDefault(); };
@@ -290,9 +291,9 @@
       if (e.key === 'Escape') hideValue();
       const mark = chartMark(e);
       if (!mark) return;
-      if ((e.key === 'Enter' || e.key === ' ') && mark.hasAttribute('data-plot-pick')) {
+      if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        mark.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+        showValue(mark);
       }
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         const next = e.key === 'ArrowLeft' ? mark.previousElementSibling : mark.nextElementSibling;
@@ -455,6 +456,8 @@
       const monthCard = (key,period) => '<article><span>' + text(key) + '</span><strong>' +
         (period.count ? format(period.count) : '—') + '</strong><small>' + esc(period.first && period.last ?
           period.first + ' – ' + period.last + ' UTC' : '—') + '</small>' +
+        [...period.bySource].sort(([a],[b])=>a.localeCompare(b)).map(([feed,count])=>
+          '<small>' + esc(sourceNames[feed] + ' · ' + format(count)) + '</small>').join('') +
         (period.count ? '<span class="hist-month-meter" aria-hidden="true"><i style="width:' +
           (100*period.count/peak) + '%"></i></span>' : '') + '</article>';
       const kinds = [...bins(filtered,r=>[r.type])].sort((a,b)=>b[1]-a[1]).slice(0,8);
@@ -464,9 +467,10 @@
         (canCompare ? esc(signs.format(months.change) + ' · ' + relative.format(months.change/months.previous.count)) : '—') +
         '</span></header><div class="hist-month-cards">' + monthCard('monthPrevious',months.previous) +
         monthCard('monthCurrent',months.current) + '</div><p class="hist-caption">' +
-        text('monthlyBasis') + (canCompare ? '' : ' ' + text('monthlyUnavailable')) + '</p></section>' +
+        text('monthlyBasis') + (canCompare ? '' : ' ' + text(!missingSources.length && months.current.count &&
+          months.previous.count ? 'monthlySources' : 'monthlyUnavailable')) + '</p></section>' +
         '<section class="hist-hazard-overview"><header><h3>' + text('type') + '</h3><strong aria-label="' + text('records') + '">' +
-        format(filtered.length) + '</strong></header>' + (kinds.length ? '<div class="hist-bars">' + kinds.map(([type,n])=>
+        format(filtered.length) + '</strong></header><p class="hist-caption">' + text('filteredHazards') + '</p>' + (kinds.length ? '<div class="hist-bars">' + kinds.map(([type,n])=>
           '<button type="button" data-hist="hazard" value="' + esc(type) + '" aria-pressed="' + (type===category) + '"><span>' + esc(type) + '</span><b>' + format(n) +
           '</b><i aria-hidden="true" style="width:' + (100*n/max) + '%;background:' + plots.color(type,'type') +
           '"></i></button>').join('') + '</div>' : '<p>' + text('noData') + '</p>') + '</section></div>';
@@ -728,15 +732,16 @@
       render(key);
     };
     host.onclick = e => {
+      const point = chartMark(e);
+      if (point) { showValue(point); return; }
       const mark = e.target.closest('[data-plot-pick]');
       if (mark) {
-        if (mark===touchMark) { touchMark = null; return; }
         const {x,a,y,b,precision} = JSON.parse(mark.dataset.plotPick);
         selection = {x,a,y,b,precision};
         selectionLabel = [plotLabel(x,a),y === 'value' ? '' : plotLabel(y,b)].filter(Boolean).join(' · ');
         page = 0;
         render();
-        host.querySelector('[data-records] > summary')?.focus();
+        host.querySelector('.hist-plot-scroll')?.focus({preventScroll:true});
         return;
       }
       const el = e.target.closest('[data-hist],[data-place]');
