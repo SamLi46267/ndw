@@ -323,7 +323,7 @@
         const row = calloutPositions[code];
         callouts.push('<g class="bulletin-state-callout" data-state="' + code + '"><title>' + esc(name) + '</title>' +
           '<path d="M' + Number(x) + ',' + Number(y) + ' L968,' + row + '"/>' +
-          '<rect x="968" y="' + (row - 12) + '" width="46" height="24" rx="3"/>' +
+          '<rect x="968" y="' + (row - 12) + '" width="46" height="24" rx="4"/>' +
           '<text x="991" y="' + row + '">' + code + '</text></g>');
       } else if (size > 1700 || insets[code]) {
         const [labelX, labelY] = insets[code] || [Number(x), Number(y)];
@@ -332,7 +332,7 @@
     }
     const [left, top, width, height] = data.viewBox;
     return '<svg viewBox="' + esc([left, top, width + 58, height].join(' ')) + '" class="bulletin-state-map" aria-hidden="true">' +
-      '<g class="bulletin-map-insets"><path d="M-64 445H162L211 516V612H-64Z"/><rect x="215" y="520" width="128" height="92" rx="5"/></g>' +
+      '<g class="bulletin-map-insets"><path d="M-64 445H162L211 516V612H-64Z"/><rect x="215" y="520" width="128" height="92" rx="6.4"/></g>' +
       '<g>' + paths.join('') + '</g><g class="bulletin-state-labels">' + labels.join('') + '</g>' +
       '<g class="bulletin-state-callouts">' + callouts.join('') + '</g></svg>';
   }
