@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, call
 
 spec = importlib.util.spec_from_file_location('archive', Path(__file__).with_name('archive-nws.py'))
 archive = importlib.util.module_from_spec(spec)
@@ -37,6 +37,29 @@ class ArchiveTest(unittest.TestCase):
         self.assertEqual([r[-1] for r in index['2026-01-02']],['Alert','Update','Cancel'])
         self.assertEqual(index['2026-01-02'][0][4],['OK','TX'])
         self.assertEqual(self.manifest,{'months':{'2026-01':3},'windows':[]})
+
+    def test_interrupted_page_retries_before_ingestion(self):
+        with patch.object(archive, 'urlopen') as request, patch.object(archive.time, 'sleep') as sleep:
+            stream = request.return_value.__enter__.return_value
+            stream.read.side_effect = [archive.IncompleteRead(b'partial'), b'{', json.dumps(collection([feature('a')]))]
+            archive.collect(self.groups, 'start', 'end')
+            self.assertEqual(list(self.groups['2026-01-02']), ['a'])
+            self.assertEqual(sleep.call_args_list, [call(2), call(4)])
+            self.assertEqual(request.call_count, 3)
+
+    def test_persistent_truncation_preserves_archive_window(self):
+        snapshot = self.dest / 'current.json'
+        archive.save(snapshot, collection([feature('b')]))
+        archive.save(self.dest / 'index.json', self.manifest)
+        with patch.object(archive, 'ROOT', self.dest), patch.object(archive, 'SNAPSHOT', snapshot.name), \
+             patch.object(archive, 'DEST', self.dest), patch('sys.argv', ['archive']), \
+             patch.object(archive, 'urlopen') as request, patch.object(archive.time, 'sleep'):
+            request.return_value.__enter__.return_value.read.side_effect = archive.IncompleteRead(b'partial')
+            with self.assertRaises(archive.IncompleteRead):
+                archive.main()
+            self.assertEqual(request.call_count, 3)
+            self.assertEqual(archive.read(self.dest / 'index.json', None), self.manifest)
+            self.assertFalse((self.dest / '2026-01-02.json').exists())
 
     def test_failure_or_empty_query(self):
         snapshot = self.dest / 'current.json'

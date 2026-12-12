@@ -1,0 +1,30 @@
+#settingsDataChecks { scroll-margin-top: calc(var(--nav-h) + 12px); }
+.health-summary, .health-item header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  flex-wrap: wrap;
+}
+.health-summary { padding-block: 12px 6px; font-size: .86rem; }
+.health-summary button { font-size: .79rem; min-height: 40px; padding: 6px 12px; }
+.health-note, .health-item p, .health-item time {
+  display: block;
+  color: var(--text-mid);
+  font-size: .8rem;
+  line-height: 1.55;
+  margin-block: 4px;
+}
+.health-item { padding-block: 14px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.health-item header { font-size: .94rem; }
+.health-item [data-health] { font-size: .77rem; color: var(--text-mid); font-weight: 650; }
+.health-item [data-health="current"] { color: var(--holo-bright); }
+.health-item [data-health="stale"] { color: #f2c075; }
+[data-theme="light"] .health-item [data-health="stale"] { color: #884407; }
+.health-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: 9px; }
+.health-week > div { padding: 5px 0; text-align: center; border-radius: 5px; background: var(--card-solid); }
+.health-week span { display: block; font-size: clamp(10px, 2.6vw, 12px); color: var(--text-mid); }
+.health-week strong { font-size: .81rem; }
+@media (max-width: 380px) {
+  .health-week { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

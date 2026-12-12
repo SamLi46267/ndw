@@ -277,5 +277,5 @@
     return {current,previous,change: current.count && previous.count && sameSources ? current.count-previous.count : null};
   }
 
-  root.NDHistoryPlots = {draw, comparison, monthlyChange, formats, color, keysFor};
+  root.NDHistoryPlots = {draw, comparison, monthlyChange, formats, color, keysFor, numericTicks};
 })(window);

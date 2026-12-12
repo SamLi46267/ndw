@@ -5,6 +5,14 @@
   const seenKey = 'ndw-saved-alerts';
   const radiusKm = 150;
   const copy = {
+    reports: ['通报', 'Reports', 'Informes', 'Signalements', 'Segnalazioni'],
+    remaining: ['更多附近报告', 'More nearby reports', 'Más informes cercanos', 'Autres signalements à proximité', 'Altre segnalazioni vicine'],
+    changes: ['上次访问后新增或升级', 'New or escalated since last visit', 'Nuevos o agravados desde la última visita', 'Nouveaux ou aggravés depuis votre dernière visite', 'Nuovi o aggravati dall’ultima visita'],
+    forecast: ['未来 24 小时预报', '24-hour forecast', 'Previsión de 24 horas', 'Prévisions sur 24 h', 'Previsioni a 24 ore'],
+    point: ['参考点', 'Reference point', 'Punto de referencia', 'Point de référence', 'Punto di riferimento'],
+    gusts: ['最强阵风', 'Peak gust', 'Racha máxima', 'Rafale maximale', 'Raffica massima'],
+    precipitation: ['最大小时降水概率', 'Peak hourly precipitation chance', 'Probabilidad horaria máxima de precipitación', 'Probabilité horaire maximale de précipitations', 'Probabilità oraria massima di precipitazioni'],
+    temperature: ['气温范围', 'Temperature range', 'Rango de temperatura', 'Plage de températures', 'Intervallo di temperatura'],
     title: ['关注地点', 'Saved places', 'Lugares guardados', 'Lieux enregistrés', 'Luoghi salvati'],
     empty: ['添加地点，在首页查看当地预警。', 'Add a place to see its alerts here.', 'Añade un lugar para ver sus alertas.', 'Ajoutez un lieu pour voir ses alertes.', 'Aggiungi un luogo per vederne gli avvisi.'],
     china: ['中国城市', 'China city', 'Ciudad de China', 'Ville chinoise', 'Città cinese'],
@@ -81,6 +89,134 @@
   function start(ctx) {
     const { esc, lang, api, reliability, i18n, districts } = ctx;
     const results = new Map();
+    const forecasts = new Map();
+    const previousVisits = new Map();
+    const visitKey = 'ndw-place-visit:';
+
+    // Compare only complete observations seen on the homepage. Background
+    // notification checks must never mark alerts as viewed.
+    function visitChanges(place, report) {
+      if (document.hidden || !report || report.uncertain || !report.checkedAt) return null;
+      const storageKey = visitKey + place.id;
+      if (!previousVisits.has(place.id)) previousVisits.set(place.id, read(storageKey, null));
+      const previous = previousVisits.get(place.id);
+      const stored = read(storageKey, null);
+      if (stored?.checkedAt > report.checkedAt) return null;
+      const levels = new Map();
+      for (const row of report.rows) {
+        const id = row.messageId || row.id;
+        levels.set(id, Math.max(row.rank, levels.get(id) ?? 0));
+      }
+      const snapshot = { checkedAt: report.checkedAt, ranks: Object.fromEntries(levels) };
+      if (stored?.checkedAt !== report.checkedAt || JSON.stringify(stored.ranks) !== JSON.stringify(snapshot.ranks)) {
+        try { localStorage.setItem(storageKey, JSON.stringify(snapshot)); } catch (_) { /* Private browsing */ }
+      }
+      if (!previous?.ranks || previous.checkedAt > report.checkedAt) return null;
+      let changes = 0;
+      for (const [id, rank] of levels) {
+        if (!Object.hasOwn(previous.ranks, id) || rank > previous.ranks[id]) changes++;
+      }
+      return changes;
+    }
+
+    function forgetVisit(id) {
+      previousVisits.delete(id);
+      forecasts.delete(id);
+      try { localStorage.removeItem(visitKey + id); } catch (_) { /* Private browsing */ }
+    }
+
+    function relativeLocation(place, row, l) {
+      const distance = row.distance;
+      if (distance < 0.5) return '< 0.5 km';
+      const radians = Math.PI / 180;
+      const from = place.lat * radians;
+      const to = row.lat * radians;
+      const delta = (row.lon - place.lon) * radians;
+      const angle = Math.atan2(Math.sin(delta) * Math.cos(to),
+        Math.cos(from) * Math.sin(to) - Math.sin(from) * Math.cos(to) * Math.cos(delta));
+      const directions = i18n.t('diagramDirections', l).split(' ');
+      return Math.round(distance) + ' km · ' + directions[(Math.round(angle / radians / 45) + 8) % 8];
+    }
+
+    function forecastPoint(id) {
+      const entry = resolve(id);
+      if (!entry) return null;
+      const [lat, lon] = entry.city ? [entry.city.lat, entry.city.lng] : usPoints[entry.code];
+      return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
+    }
+
+    function pointForecast(place, l) {
+      // Only public city/state reference points may be sent to the model.
+      if (place.id === 'nearby') return '';
+      const forecast = forecasts.get(place.id);
+      const point = forecastPoint(place.id);
+      if (!point) return '';
+      const location = t('point', l) + ' · ' + point.lat.toFixed(2) + '°, ' + point.lon.toFixed(2) + '°';
+      let content = '';
+      if (forecast?.pending) content = esc(NDAlertTools.t('checking', l));
+      else if (forecast?.failed) content = esc(reliability.text('unavailable', l));
+      else if (forecast && Date.now() - forecast.at < 3600000) {
+        const time = ms => new Date(ms).toLocaleTimeString(l, { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
+        const stats = [
+          ['temperature', forecast.low + '–' + forecast.high + ' °C'],
+          ['gusts', forecast.gust + ' km/h · ' + time(forecast.gustAt)],
+          ['precipitation', forecast.chance + '% · ' + time(forecast.chanceAt)]
+        ];
+        content = '<dl>' + stats.map(([name, value]) =>
+          '<div><dt>' + esc(t(name, l)) + '</dt><dd>' + esc(value) + '</dd></div>').join('') + '</dl>' +
+          '<small>' + esc(reliability.checkedAt(forecast.at, l)) + '</small>';
+      }
+      if (forecast?.collapsed) content = '';
+      return '<div class="saved-outlook"><button type="button" data-outlook="' + esc(place.id) +
+        '" aria-expanded="' + Boolean(content) + '">' + esc(t('forecast', l)) + '</button>' +
+        '<small>' + esc(location) + ' · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo ↗</a></small>' +
+        '<div role="status">' + content + '</div></div>';
+    }
+
+    async function loadForecast(id) {
+      if (id === 'nearby') return;
+      const point = forecastPoint(id);
+      const existing = forecasts.get(id);
+      if (!point || existing?.pending) return;
+      if (existing && !existing.failed && Date.now() - existing.at < 3600000) {
+        existing.collapsed = !existing.collapsed;
+        render();
+        return;
+      }
+      const request = { pending: true };
+      forecasts.set(id, request);
+      render();
+      try {
+        const params = new URLSearchParams({
+          latitude: point.lat.toFixed(2), longitude: point.lon.toFixed(2),
+          hourly: 'temperature_2m,wind_gusts_10m,precipitation_probability', forecast_hours: '25', timeformat: 'unixtime'
+        });
+        const response = await fetch('https://api.open-meteo.com/v1/forecast?' + params, {
+          credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000)
+        });
+        if (!response.ok) throw Error('Weather forecast unavailable');
+        const { hourly } = await response.json();
+        const now = Date.now();
+        const times = hourly.time.slice(1).map(seconds => seconds * 1000);
+        const temp = hourly.temperature_2m.slice(1);
+        const gust = hourly.wind_gusts_10m.slice(1);
+        const chance = hourly.precipitation_probability.slice(1);
+        if (![times, temp, gust, chance].every(values => values.length === 24 && values.every(Number.isFinite)) ||
+            times[0] <= now || times[0] > now + 3600000 || times.some((value, i) => value !== times[0] + i * 3600000) ||
+            chance.some(value => value < 0 || value > 100) || gust.some(value => value < 0)) throw Error('Incomplete forecast');
+        root.NDCore.recordDataCheck('Open-Meteo', now);
+        const peakTime = series => times[series.indexOf(Math.max(...series))];
+        Object.assign(request, {
+          at: now, low: Math.round(Math.min(...temp)), high: Math.round(Math.max(...temp)),
+          gust: Math.round(Math.max(...gust)), gustAt: peakTime(gust), chance: Math.max(...chance), chanceAt: peakTime(chance)
+        });
+      } catch (_) {
+        request.failed = true;
+      } finally {
+        request.pending = false;
+        render();
+      }
+    }
     let locationStatus = '';
     let temporary;
     let temporarySeen;
@@ -173,7 +309,10 @@
         (color ? ' data-warning-color="' + color + '"' : '') +
         (accent ? ' style="--warning-accent:' + esc(accent) + '"' : '') + '>' +
         (label ? '<span class="saved-warning-badge">' + esc(label) + '</span>' : '') +
-        '<span>' + esc(row.source === 'usgs' ? row.location : row.title) + '</span></a></li>';
+        '<span>' + esc(row.source === 'usgs' ? row.location : row.title) + '</span>' +
+        (place.id === 'nearby' ? '<small>' + esc(relativeLocation(place, row, l)) + '</small>' : '') +
+        (row.validity === 'unknown' ? '<small>' + esc(reliability.text('unknown', l)) + '</small>' : '') +
+        '</a></li>';
     }
 
     function save(next, placesChanged = true) {
@@ -197,6 +336,7 @@
         save(current.concat({ ...place, threshold: 3 }));
       } else if (place.id === 'nearby') {
         results.delete(place.id);
+        forgetVisit(place.id);
         save(current.map(existing => existing.id === place.id ? { ...existing, ...place } : existing));
         resetSeen(place.id).then(() => check(place.id));
         return;
@@ -236,12 +376,23 @@
       const title = describe(place);
       let summary = '';
       if (!manage) {
-        summary = '<p>' + esc(result?.uncertain ? NDAlertTools.t(result.checkedAt ? 'fallback' : 'unavailable', l) :
+        const changes = visitChanges(place, result);
+        if (result?.checkedAt) {
+          summary = '<div class="saved-report-stats"><strong>' + result.rows.length + '</strong> ' + esc(t('reports', l)) +
+            (changes === null ? '' : '<span>' + esc(t('changes', l)) + ' · <b>' + changes + '</b></span>') +
+            '</div><small>' + esc(reliability.checkedAt(result.checkedAt, l)) + '</small>';
+        }
+        summary += '<p>' + esc(result?.uncertain ? NDAlertTools.t(result.checkedAt ? 'fallback' : 'unavailable', l) :
           !result ? NDAlertTools.t('checking', l) : result.fallback ? NDAlertTools.t('fallback', l) :
             result.rows.length ? '' : t(place.id === 'nearby' ? 'nearbyEmpty' : 'noAlerts', l)) +
           '</p>';
         if (result?.rows.length) summary += '<ul>' + result.rows.slice(0, 3).map(row => renderWarning(row, place, l)).join('') + '</ul>';
-        if (result?.rows.length > 3) summary += '<a href="' + esc(placeUrl(place)) + '">' + esc(t('more', l)) + ' (' + result.rows.length + ')</a>';
+        if (result?.rows.length > 3) {
+          summary += place.id === 'nearby' ?
+            '<details class="saved-more"><summary>' + esc(t('remaining', l)) + ' (' + (result.rows.length - 3) +
+            ')</summary><ul>' + result.rows.slice(3).map(row => renderWarning(row, place, l)).join('') + '</ul></details>' :
+            '<a href="' + esc(placeUrl(place)) + '">' + esc(t('more', l)) + ' (' + result.rows.length + ')</a>';
+        }
       }
       if (place.id === 'nearby' && !manage) summary += closestCoveredCity(place);
       const labels = ['muted', 'all', 'high', 'highest'];
@@ -252,7 +403,7 @@
       return '<article class="saved-place" data-saved-id="' + esc(place.id) + '"><header><div><h3><a href="' + esc(placeUrl(place)) + '">' + esc(title) +
         '</a></h3><small>' + esc(label(place)) + '</small></div><button type="button" class="btn btn-outline" data-remove-place="' +
         esc(place.id) + '" aria-label="' + esc(t('remove', l) + ' · ' + title) + '">' + esc(t('remove', l)) + '</button></header>' +
-        summary + '<label>' + esc(t('threshold', l)) + '<select data-watch-threshold="' + esc(place.id) + '" aria-label="' +
+        summary + (manage ? '' : pointForecast(place, l)) + '<label>' + esc(t('threshold', l)) + '<select data-watch-threshold="' + esc(place.id) + '" aria-label="' +
         esc(t('threshold', l) + ' · ' + title) + '">' + thresholds.map((value, i) => '<option value="' + value +
           '"' + (value === place.threshold ? ' selected' : '') + '>' + esc(i >= 2 ? t(labels[i], l) + ' · ' + severityNames[i - 2] : t(labels[i], l)) + '</option>').join('') + '</select></label></article>';
     }
@@ -277,8 +428,10 @@
           (locationStatus === 'locating' ? ' disabled' : '') + '>' + esc(t('locate', l)) + '</button></div>' +
           '<p role="status" class="saved-place-status">' + esc(locationStatus ? t(locationStatus, l) : '') + '</p>';
         if (node.ndPlacesHtml === html) return;
+        const expanded = node.querySelector('.saved-more')?.open;
         node.ndPlacesHtml = html;
         node.innerHTML = html;
+        if (expanded) node.querySelector('.saved-more')?.setAttribute('open', '');
         if (href) {
           const scope = savedId ? node.querySelector('[data-saved-id="' + CSS.escape(savedId) + '"]') : node;
           const link = scope?.querySelector('a[href="' + CSS.escape(href) + '"]');
@@ -316,8 +469,10 @@
       return api.fetchAlertsOnly({ province: city.province, city: city.name, adcode: city.adcode }).then(alerts => {
         if (!alerts) return null;
         const active = alerts.filter(alert => ['active', 'unknown'].includes(reliability.warningValidity(alert)));
-        return { checkedAt: alerts.fetchedAt || api.getCityFreshness({ city: city.name, adcode: city.adcode }).checkedAt,
-          uncertain: api.getSnapshotInfo().fromCache, rows: active.map(alert => ({
+        const checkedAt = alerts.fetchedAt || api.getCityFreshness({ city: city.name, adcode: city.adcode }).checkedAt;
+        return { checkedAt, uncertain: api.getSnapshotInfo().fromCache || reliability.freshness(checkedAt) !== 'available',
+          rows: active.map(alert => ({
+            validity: reliability.warningValidity(alert),
             id: alert.id, rank: ranks.china[alert.level] || 0, level: alert.level, notify: reliability.warningValidity(alert) === 'active',
             title: i18n.alertTitle(alert.title, alert.type, alert.level, lang()), href: '#/detail?id=' + encodeURIComponent(alert.id)
           })) };
@@ -329,7 +484,7 @@
       const now = Date.now();
       const tooOld = result.published && now - result.checkedAt >= 30 * 60000;
       return { checkedAt: result.checkedAt, uncertain: tooOld || result.retained, fallback: result.published || result.retained, rows: root.NDLiveBulletins.activeRows(result, now).filter(row => row.states.includes(code)).map(row => ({
-        id: row.incidentId || row.id, rank: ranks.us[row.severity] || 0, level: row.severity, notify: true, title: row.event,
+        id: row.incidentId || row.id, messageId: row.id, rank: ranks.us[row.severity] || 0, level: row.severity, notify: true, title: row.event,
         href: '#/bulletins/all?state=' + code + '&alert=' + encodeURIComponent(row.id)
       })) };
     }
@@ -344,7 +499,7 @@
       const near = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) &&
         distanceKm(place.lat, place.lon, lat, lon) <= radiusKm;
       const quakes = freshQuakes ? GdacsStatus.recentQuakes(seismic.data, now).filter(quake => near(quake.latitude, quake.longitude)).map(quake => ({
-        id: 'quake:' + quake.id, rank: quake.magnitude >= 7 ? 4 : quake.magnitude >= 5.5 ? 3 : 1, notify: true, source: 'usgs', magnitude: quake.magnitude,
+        lat: quake.latitude, lon: quake.longitude, id: 'quake:' + quake.id, rank: quake.magnitude >= 7 ? 4 : quake.magnitude >= 5.5 ? 3 : 1, notify: true, source: 'usgs', magnitude: quake.magnitude,
         title: 'M' + quake.magnitude + ' · ' + (quake.place || 'USGS'), location: quake.place || 'USGS',
         href: '#/disasters?mode=live&event=' + encodeURIComponent(quake.id)
       })) : [];
@@ -354,7 +509,7 @@
         if (!p || !GdacsStatus.active(p, now) || !GdacsStatus.fresh(p, now) || !near(lat, lon)) return [];
         const level = String(p.alertlevel).toLowerCase();
         return [{
-          id: p.eventtype + ':' + p.eventid, rank: ranks.gdacs[level] || 0, level, notify: true, source: 'gdacs',
+          lat, lon, id: p.eventtype + ':' + p.eventid, rank: ranks.gdacs[level] || 0, level, notify: true, source: 'gdacs',
           title: p.name || p.description || 'GDACS',
           href: '#/disasters?mode=live&event=' + encodeURIComponent([p.eventtype, p.eventid, p.episodeid].join(':'))
         }];
@@ -425,7 +580,12 @@
           record.type === 'us' ? usReport(record.code, await us) : await chinaReport(record.city).catch(() => null);
         if (revision !== settingsRevision) return;
         const last = results.get(place.id);
-        if (report) report.rows.sort((a, b) => b.rank - a.rank || a.title.localeCompare(b.title));
+        if (report) {
+          if (place.id === 'nearby') {
+            for (const row of report.rows) row.distance = distanceKm(place.lat, place.lon, row.lat, row.lon);
+          }
+          report.rows.sort((a, b) => b.rank - a.rank || (a.distance ?? 0) - (b.distance ?? 0) || a.title.localeCompare(b.title));
+        }
         results.set(place.id, report || { ...last, rows: last?.rows || [], uncertain: true });
         const baselineOnly = baselineId === '*' || baselineId === place.id;
         if (notifyThisCheck || baselineOnly) await notify(place, report, revision, baselineOnly);
@@ -444,6 +604,8 @@
     }
 
     document.addEventListener('click', async event => {
+      const forecast = event.target.closest('[data-outlook]');
+      if (forecast) return loadForecast(forecast.dataset.outlook);
       const target = event.target.closest('[data-save-place], [data-remove-place], [data-locate-place]');
       if (!target) return;
       if (target.hasAttribute('data-locate-place')) { locate(); return; }
@@ -453,6 +615,7 @@
       if (id) {
         locationStatus = '';
         results.delete(id);
+        forgetVisit(id);
         save(places().filter(place => place.id !== id));
         await resetSeen(id);
         render();

@@ -26,7 +26,7 @@
       if (!p || !feature.id || !Number.isFinite(p.mag) || !Number.isFinite(p.time) ||
           !Number.isFinite(longitude) || Math.abs(longitude) > 180 ||
           !Number.isFinite(latitude) || Math.abs(latitude) > 90) return null;
-      return { id: feature.id, magnitude: p.mag, place: p.place, timestamp: p.time,
+      return { id: feature.id, magnitude: p.mag, updated: p.updated, place: p.place, timestamp: p.time,
         longitude, latitude, depth_km, alert: p.alert, tsunami: p.tsunami == null ? null : Boolean(p.tsunami),
         intensity_mmi: p.mmi, significance: p.sig, event_type: p.type, url: p.url };
     }).filter(Boolean);

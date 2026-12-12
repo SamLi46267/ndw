@@ -639,6 +639,7 @@
         if (!temp && !wind && !description) return;
         homeState.rawWeather = { temp: temp, weather: description, wind: wind, observedAt: weatherAt, isDay: c.is_day !== 0 };
         homeState.weatherSource = 'Open-Meteo';
+        window.NDCore.recordDataCheck('Open-Meteo', Date.now());
         deriveHome(lang());
         var path = (location.hash || '#/home').split('?')[0];
         if (path === '#/home' || path === '#/china') { renderHomeRoute(); }
@@ -2303,7 +2304,7 @@
     var html =
       '<section class="page-top"><div class="container"><h1>' + esc(t.tabGuide) + '</h1>' +
       '<p>' + esc(t.guideNote) + '</p>' +
-      '<p class="offline-guide-status" id="offlineGuideStatus">' + esc(offlineGuideText()) + '</p>' +
+      '<div id="offlineGuideStatus"></div>' +
       '<div class="read-progress"><span>' + esc(t.readProgress) + ' ' + read.length + '/' + categories.length + '</span>' +
         '<span class="read-progress-bar"><i style="width:' + Math.round(read.length / categories.length * 100) + '%"></i></span>' +
       '</div></div></section>' +
@@ -2354,6 +2355,7 @@
       '</div></section>';
 
     viewEl.innerHTML = html;
+    window.NDOffline.render(l);
     document.title = t.tabGuide;
     explainView();
   }
@@ -2594,36 +2596,7 @@
   function renderDataChecks() {
     var panel = document.getElementById('settingsDataChecks');
     var region = wx.getStorageSync(REGION_KEY) || { city: config.defaultCity.name, adcode: config.defaultCity.adcode };
-    var check = api.getLastKnownCityWarnings(region);
-    var l = lang();
-    var sources = [
-      ['USGS', 'global-earthquakes', 'fetchedAt'],
-      ['GDACS', 'gdacs-events', 'checkedAt'],
-      ['NWS', 'nws-active-alerts', 'checkedAt']
-    ];
-    function row(label, time, key) {
-      return '<div class="set-row"><span class="set-row-label">' + esc(label) +
-        '</span><span class="set-value" data-check-source="' + key + '">' + esc(time) + '</span></div>';
-    }
-    panel.innerHTML = row(i18n.placeName(region.city, l) + ' · WeatherCN', reliability.beijingTime(check?.checkedAt, l), 'china') +
-      sources.map(function (source) {
-        return row(source[0], window.NDCore.formatLocalDate(window.NDCore.dataChecks[source[0]], l), source[0]);
-      }).join('');
-    function update(key, value) {
-      if (panel.isConnected) panel.querySelector('[data-check-source="' + key + '"]').textContent = value;
-    }
-    if (!check) api.loadSnapshot().then(function () {
-      update('china', reliability.beijingTime(api.getLastKnownCityWarnings(region)?.checkedAt, l));
-    }).catch(function () {});
-    sources.forEach(function (source) {
-      if (window.NDCore.dataChecks[source[0]]) return;
-      fetch('public-data/' + source[1] + '.json', { cache: 'no-cache' }).then(function (res) {
-        return res.ok ? res.json() : null;
-      }).then(function (data) {
-        window.NDCore.recordDataCheck(source[0], data?.[source[2]] || (source[0] === 'GDACS' ? data?.generatedAt : null));
-        update(source[0], window.NDCore.formatLocalDate(window.NDCore.dataChecks[source[0]], l));
-      }).catch(function () {});
-    });
+    window.NDSourceHealth.mount(panel, lang(), region);
   }
 
   function renderSettings() {
@@ -3206,14 +3179,9 @@
     if (event.target.open) openExplanations.add(topic);
     else openExplanations.delete(topic);
   }, true);
-  function offlineGuideText() {
-    return safetyText(!('serviceWorker' in navigator) ? 'offlineUnsupported' : window.NDWOfflineReady ? 'offlineReady' : 'offlinePreparing');
-  }
   function updateConnectionNotice() {
     var notice = document.getElementById('connectionNotice');
     if (notice) { notice.hidden = navigator.onLine !== false; notice.textContent = safetyText('offline'); }
-    var guideStatus = document.getElementById('offlineGuideStatus');
-    if (guideStatus) guideStatus.textContent = offlineGuideText();
   }
   window.addEventListener('ndw-offline-ready', updateConnectionNotice);
   window.addEventListener('offline', function () {

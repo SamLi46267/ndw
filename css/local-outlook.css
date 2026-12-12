@@ -1,0 +1,33 @@
+.saved-report-stats {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  gap: 3px 7px;
+  color: var(--text-mid);
+  font-size: .84rem;
+  font-variant-numeric: tabular-nums;
+}
+.saved-report-stats strong { font-size: 1.55rem; line-height: 1.2; color: var(--text); }
+.saved-report-stats span { flex-basis: 100%; }
+.saved-report-stats b, .saved-outlook a { color: var(--holo-bright); }
+.saved-outlook { margin-block: 12px; padding: 8px 0 12px; border-block: 1px solid var(--border); }
+.saved-outlook small { display: block; }
+.saved-outlook button {
+  min-height: 44px;
+  padding: 0;
+  width: 100%;
+  text-align: start;
+  color: var(--text);
+  font-size: .88rem;
+  font-weight: 650;
+}
+.saved-outlook button::after { content: '+'; float: inline-end; color: var(--holo-bright); }
+.saved-outlook button[aria-expanded="true"]::after { content: '−'; }
+.saved-outlook [role="status"]:not(:empty) { margin-top: 10px; font-size: .85rem; }
+.saved-outlook dl { margin: 0; }
+.saved-outlook dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; margin-bottom: 8px; }
+.saved-outlook dt { color: var(--text-mid); }
+.saved-outlook dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.saved-more summary { padding-block: 10px; cursor: pointer; color: var(--holo-bright); font-size: .86rem; }
+.saved-more ul { max-height: 19rem; overflow-y: auto; }

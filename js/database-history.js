@@ -154,6 +154,7 @@
         insideRing(x,y,rings[0]) && !rings.slice(1).some(ring=>insideRing(x,y,ring));
     }
     return {
+      countries: new Set(countries.values()),
       reported: (name,iso2) => country(iso2,countries.get(name.toLowerCase()) || name),
       places: (xy,reported = []) => {
         if (!xy) return reported.length ? [...new Set(reported)] : [text('noPlace')];
@@ -259,6 +260,10 @@
     let missingSources = [], dates = [], from = '', to = '', category = '', location = '';
     const labels = key => stateArchive(source) && root.NDLiveBulletins.areas[key] || key;
     const plots = root.NDHistoryPlots;
+    const insights = root.NDArchiveInsights;
+    let countries, trendMonth = '';
+    const shared = new URLSearchParams(root.location.hash.split('?')[1]);
+    const sharedLanguage = shared.get('locale');
     const tooltip = document.createElement('output');
     tooltip.className = 'hist-chart-tooltip';
     tooltip.hidden = true;
@@ -326,6 +331,52 @@
       }
       return key;
     }
+    function shareView() {
+      const params = {source, batch, from, to, view, locale:lang(), categoryFilter:category, location, trendMonth,
+        plotX, plotY, plotType, mode, compareMode, compareType};
+      sides.forEach(({place,type},i)=>{
+        params['place'+i] = place;
+        params['type'+i] = type;
+      });
+      if (selection) params.pick = JSON.stringify(selection);
+      insights.copyLink(host.querySelector('.hist-export output'),params);
+    }
+
+    function restoreView() {
+      if (shared.get('category')!=='analytics' || !shared.has('source')) return;
+      const read = key=>shared.get(key) || '';
+      const choice = (key,allowed,fallback)=>allowed.includes(read(key)) ? read(key) : fallback;
+      const date = key=>/^\d{4}-\d{2}-\d{2}$/.test(read(key)) ? read(key) : '';
+      source = choice('source',archives,source);
+      if (['gdacs','quake'].includes(source) && /^\d{4}-\d{2}$/.test(read('batch'))) batch = read('batch');
+      from = draft.from = date('from');
+      to = draft.to = date('to');
+      trendMonth = read('trendMonth');
+      view = choice('view',['overview','trends','plot','compare'],view);
+      plotX = choice('plotX',['time',...dimensions()],plotX);
+      plotY = choice('plotY',['value',...dimensions()],plotY);
+      plotType = choice('plotType',plots.formats(plotX,plotY),plotType);
+      compareType = choice('compareType',['bar','area','line'],compareType);
+      compareMode = choice('compareMode',['count','percent'],compareMode);
+      mode = choice('mode',['count','percent'],mode);
+      if (sharedLanguage && sharedLanguage!==lang()) return;
+      category = read('categoryFilter');
+      location = read('location');
+      for (let i=0;i<maxPlaces && shared.has('place'+i);i++) {
+        sides[i] = {place:read('place'+i),type:read('type'+i)};
+      }
+      if (shared.has('pick')) {
+        try {
+          const pick = JSON.parse(read('pick'));
+          if (['time',...dimensions()].includes(pick.x) && ['value',...dimensions()].includes(pick.y) &&
+              typeof pick.a==='string' && typeof pick.b==='string' && [7,10].includes(pick.precision)) {
+            selection = pick;
+            selectionLabel = [plotLabel(pick.x,pick.a),pick.y==='value'?'':plotLabel(pick.y,pick.b)].filter(Boolean).join(' · ');
+          }
+        } catch { /* Ignore malformed drill-down data in a shared link. */ }
+      }
+    }
+    restoreView();
     const cachedDays = new Map();
     function options(items, selected, label = k => k) {
       return items.map(k => '<option value="' + esc(k) + '"' + (k === selected ? ' selected' : '') + '>' + esc(label(k)) + '</option>').join('');
@@ -435,13 +486,13 @@
     }
     function navigation() {
       return '<nav class="hist-tabs" aria-label="' + text('analyticsNav') + '">' + [
-        ['overview','overview','overview'],['plot','charts','chart'],['compare','compare','compare'],
+        ['overview','overview','overview'],['trends','trends','trends'],['plot','charts','chart'],['compare','compare','compare'],
         ['places','place','place'],['records','records','records']
       ].map(([key,label,icon])=>{
         const section = key==='places' || key==='records';
         return '<button type="button" data-hist="' + (section ? 'jump' : 'view') + '" value="' + key +
           '"' + (section ? '' : ' aria-pressed="' + (view===key) + '"') + '>' +
-          '<span aria-hidden="true" class="hist-nav-icon hist-icon-' + icon + '"></span>' + text(label) + '</button>';
+          '<span aria-hidden="true" class="hist-nav-icon hist-icon-' + icon + '"></span>' + (label==='trends' ? insights.t(label) : text(label)) + '</button>';
       }).join('') + '</nav>';
     }
     function overview(filtered) {
@@ -477,6 +528,7 @@
     }
     function analysisPanel(filtered,valid) {
       return '<section class="hist-builder hist-view-' + view + '">' + (view==='overview' ? overview(filtered) :
+        view==='trends' ? insights.trends(filtered,{month:trendMonth,labels,sourceNames,text,countries}) :
         view==='plot' ? plotEditor(filtered,valid) : compareEditor(valid)) + '</section>';
     }
     function locationBars(entries,total) {
@@ -566,7 +618,11 @@
         (invalid ? '<p role="status">' + text('invalid') + '</p>' : '') +
         (source === 'ipaws' ? '<p class="hist-caption">' + esc(text('ipawsNote')) + '</p>' :
           view==='overview' ? '' : '<p class="hist-caption">' + esc(text('archiveCoverage')) + '</p>') +
+        (sharedLanguage && sharedLanguage!==lang() ? '<p role="status">'+insights.t('language')+' · '+esc(sharedLanguage)+'</p>' : '') +
         analysisPanel(filtered,!invalid) +
+        '<div class="hist-controls hist-export"><button type="button" data-hist="share">'+insights.t('share')+'</button>'+
+        (number && view!=='compare' ? '<button type="button" data-hist="export">'+insights.t('export')+'</button>' : '')+
+        '<button type="button" data-hist="image" hidden>'+insights.t('image')+'</button><output></output></div>'+
         '<details class="hist-coverage"' + (coverageOpen ? ' open' : '') + '><summary>' + text('coverage') + '</summary><p>' + sourceNames[source] + ' · ' + text(source+'Note') + (source === 'ipaws' ?
           ' <a href="https://catalog.data.gov/dataset/ipaws-archived-alerts" target="_blank" rel="noopener noreferrer">FEMA IPAWS ↗</a>' : '') + '</p><p>' + text('archiveRange') + ' (UTC) · ' +
         (dates.length ? dates.join(' — ') : '—') + '</p><ul>' + coverage() + '</ul>' +
@@ -590,6 +646,7 @@
           (page+1) + ' / ' + Math.ceil(number/20) + '<button data-hist="next"' + (offset+20 >= number ? ' disabled' : '') + '>' + text('more') + '</button></div></details>') + '</div>';
       hideValue();
       host.append(tooltip);
+      host.querySelector('[data-hist="image"]').hidden = !host.querySelector('.hist-plot');
       host.querySelectorAll('.hist-plot').forEach(plot=>plot.querySelector('[data-chart-value]')?.setAttribute('tabindex','0'));
       if (animate) host.querySelectorAll('.hist-bars, .hist-map, .hist-plot').forEach(watchChart);
       if (focusKey) {
@@ -662,6 +719,7 @@
         missingSources = sourceKeys.filter((_,i)=>archives[i].status==='rejected');
         if (missingSources.length === sourceKeys.length) throw Error('Archive unavailable');
         const [world] = await maps;
+        countries = worldwide && world ? (await geography).countries : null;
         archivedMonths = months;
         map = world ? landPaths(world) : null;
         rows = archives.flatMap(record=>record.status==='fulfilled' ? record.value : []).sort((a,b)=> (b.time || 0)-(a.time || 0));
@@ -710,6 +768,11 @@
         load();
         return;
       }
+      if (key==='trend-month') {
+        trendMonth = val;
+        render(key);
+        return;
+      }
       if (key==='x') plotX = val;
       if (key==='y') plotY = val;
       if (key==='chart') plotType = val;
@@ -747,6 +810,24 @@
       const el = e.target.closest('[data-hist],[data-place]');
       if (!el) return;
       const action = el.dataset.hist || 'place', value = el.dataset.place || el.value;
+      if (action==='share') { shareView(); return; }
+      if (action==='export') { insights.csv(rows.filter(matches),labels,sourceNames); return; }
+      if (action==='image') {
+        const svg = host.querySelector('.hist-plot');
+        if (svg) insights.image(svg,['GeoWarning',sourceNames[source],svg.getAttribute('aria-label')].join(' · '));
+        return;
+      }
+      if (action==='day') {
+        from = to = draft.from = draft.to = value;
+        page = 0;
+        render();
+        const records = host.querySelector('[data-records]');
+        if (records) {
+          records.open = true;
+          records.querySelector('summary').focus();
+        }
+        return;
+      }
       if (action==='jump') {
         const target = host.querySelector(value==='places' ? '.hist-geo' : '[data-records] > summary');
         if (target) { target.focus({preventScroll:true}); target.scrollIntoView({block:'start'}); }

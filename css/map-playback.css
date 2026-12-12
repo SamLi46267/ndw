@@ -1,0 +1,24 @@
+.map-playback { margin-block: 12px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card-2); }
+.playback-header, .playback-controls, .map-projection { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.playback-header { justify-content: space-between; font-size: .82rem; font-variant-numeric: tabular-nums; }
+.playback-header span, .map-projection span { color: var(--text-mid); font-size: .78rem; }
+.playback-bars { display: flex; height: 66px; gap: 3px; margin-block: 10px; overflow-x: auto; }
+.playback-bars button { display: flex; align-items: center; flex-direction: column-reverse; flex: 1 0 12px; padding: 4px 0; background: var(--card-solid); border: 1px solid transparent; }
+.playback-bars button:is(:hover, [aria-pressed=true]) { border-color: var(--holo); background: var(--holo-soft); }
+.playback-bars span { display: block; width: min(80%, 44px); background: #e4a044; }
+.playback-bars span + span { background: #3099be; }
+.playback-controls :is(button,select), .map-projection button { min-height: 38px; padding: 6px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); color: var(--text); background: var(--card-solid); font: inherit; font-size: .83rem; }
+.playback-controls button:disabled { opacity: .55; }
+.playback-controls [data-play], .map-projection [aria-pressed=true] { background: var(--holo-soft); border-color: var(--holo); color: var(--holo-bright); }
+.map-projection { margin-block: 10px; }
+.map-projection [data-v=fullscreen] { margin-inline-start: auto; }
+.global-page .gmap-summary { z-index: 8; }
+@media (max-width: 620px) {
+  .map-projection span { order: 3; width: 100%; }
+  .playback-controls { gap: 5px; }
+  .playback-controls :is(button,select) { padding-inline: 8px; }
+}
+.map-detail-link { margin-block: 6px; min-height: 34px; color: var(--holo-bright); font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.global-side .gdetail { scroll-margin-top: calc(var(--nav-h) + 12px); }
+.global-map-wrap:has(.hazard-globe) .gdacs-legend span::before { transform: rotate(45deg); border-radius: 0; }
+.global-map-wrap:not(.gfull) .gzoom [data-v="fullscreen"] { display: none; }

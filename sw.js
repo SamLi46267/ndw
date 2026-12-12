@@ -1,6 +1,9 @@
 /* Cache safety knowledge and application assets, never live warning snapshots. */
 const CACHE = 'ndw-shell-verified-monitoring';
 const ASSETS = [
+  './public-data/rescue-contacts.json',
+  './css/hazard-globe.css', './css/hazard-monitor.css', './css/local-outlook.css', './css/source-health.css', './css/offline-guide.css', './css/archive-insights.css', './css/map-playback.css',
+  './js/hazard-globe.js', './js/hazard-monitor.js', './js/source-health.js', './js/archive-insights.js', './js/map-playback.js',
   './', './index.html', './favicon.svg', './manifest.webmanifest', './css/styles.css', './css/interface.css', './css/theme.css', './assets/orbitron-display.ttf',
   './js/shim.js', './js/config.js', './js/analytics.js', './js/data.js', './js/guide-en.js', './js/guide-locales.js',
   './js/cities.js', './js/districts.js', './js/china-geo.js', './js/pinyin-pro.js', './js/ui-locales.js',
@@ -9,6 +12,21 @@ const ASSETS = [
   './js/charts.js', './js/three.min.js', './js/games.js', './js/app-core.js', './js/alert-tools.js', './js/alert-revisions.js', './js/saved-places.js', './js/ui.js', './js/icons.js', './js/views/products.js', './js/search.js', './js/gdacs-status.js', './js/global-feeds.js', './js/global.js', './js/unit-help.js', './js/directory-search.js', './js/disaster-list.js', './js/rescue.js', './js/source-guide.js', './js/live-bulletins.js', './js/monitor-observations.js', './js/real-time-data.js', './js/history-plots.js', './js/database-history.js', './js/app.js', './js/offline.js', './assets/world-satellite.jpg', './assets/china-nasa.jpg', './assets/world-countries.geojson', './assets/database-regions.geojson', './assets/database-waters.geojson', './assets/world-cities.json', './assets/us-states-map.json', './assets/real-time-global.webp', './assets/real-time-china.webp', './assets/real-time-us.webp'
 ];
 const allowedPaths = new Set(ASSETS.map(asset => new URL(asset, self.location.href).pathname));
+self.addEventListener('message', event => {
+  const port = event.ports[0];
+  if (!port || event.data?.type !== 'ndw-offline-status') return;
+  event.waitUntil((async () => {
+    try {
+      const cache = await caches.open(CACHE);
+      const keys = new Set((await cache.keys()).map(request => new URL(request.url).pathname));
+      const missing = ASSETS.filter(asset => !keys.has(new URL(asset, self.location.href).pathname));
+      if (missing.length && event.data.repair === true) {
+        await cache.addAll(missing.map(asset => new Request(asset, { cache: 'reload' })));
+      }
+      port.postMessage({ ready: !missing.length || event.data.repair === true });
+    } catch (_) { port.postMessage({ ready: false }); }
+  })());
+});
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   const url = new URL('./', self.registration.scope);

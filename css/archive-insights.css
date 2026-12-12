@@ -1,0 +1,71 @@
+.hist-icon-trends::before { content: "↗"; }
+.hist-view-trends .archive-card, .archive-grid > section {
+  min-width: 0;
+  padding: clamp(.7rem, 1.6vw, 1.15rem);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--hist-surface);
+}
+.archive-grid, .hist-view-trends .archive-card { margin-top: .8rem; }
+.archive-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: .8rem;
+}
+.hist-view-trends :is(h3, p) { margin: 0 0 .75rem; }
+.hist-view-trends h3 { font-size: 1rem; }
+.hist-view-trends .hist-values-scroll { max-height: 23rem; }
+.archive-key { font-size: .82rem; color: var(--text-mid); }
+.archive-key::before { content: ""; display: inline-block; width: 1.3rem; margin: 0 .4rem .22rem 0; border-top: 3px solid #f2b65c; }
+.archive-calendar {
+  display: grid;
+  grid-template-columns: repeat(7,minmax(0,1fr));
+  gap: 3px;
+  text-align: center;
+  font-size: clamp(.65rem, 1.3vw, .8rem);
+}
+.archive-calendar :is(button, div) {
+  min-height: 45px;
+  padding: 3px 0;
+  background: var(--bg-alt);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  color: var(--text-mid);
+}
+.archive-calendar button {
+  background: color-mix(in srgb, #269f95 var(--heat), var(--bg-alt));
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+}
+.archive-calendar button:hover { border-color: var(--holo); }
+.archive-season { display: grid; gap: .33rem; font-size: .85rem; }
+.archive-season > div { display: grid; grid-template-columns: 4em minmax(0,1fr) 4em; align-items: center; }
+.archive-season strong { text-align: end; }
+.archive-season i { height: 7px; border-radius: 3px; background: var(--holo); }
+.archive-meter { display: block; background: linear-gradient(90deg,var(--holo-soft) var(--share),transparent var(--share)); }
+.archive-grid ol { margin: 0; padding-inline-start: 1.5rem; color: var(--text-mid); }
+.archive-grid li button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .4rem;
+  width: 100%;
+  padding-block: .5rem;
+  border-bottom: 1px solid var(--border);
+  font: inherit;
+  color: var(--text);
+  text-align: start;
+}
+.archive-grid li button:hover { color: var(--hist-accent); }
+.archive-grid li button strong { color: var(--hist-accent); }
+.hist-export { margin-top: .9rem; }
+.hist-export output { min-width: 0; max-width: 100%; }
+.hist-export output input { max-width: 100%; }
+@media(max-width: 520px) {
+  .hist-panel .hist-view-trends { border: 0; padding: 0; }
+  .archive-calendar { gap: 2px; }
+  .archive-calendar strong { font-size: .64rem; }
+}

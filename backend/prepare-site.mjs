@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { buildSourceHealth, writeRecentGdacs } from './source-health.mjs';
 import { buildSearchIndex } from './search-index.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -31,6 +32,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const primary = search.documents.filter(doc => !/history/i.test(doc.category));
   fs.writeFileSync(path.join(root, 'public-data/search-index-history.json'), JSON.stringify({ documents: history }));
   fs.writeFileSync(path.join(root, 'public-data/search-index.json'), JSON.stringify({ version: 1, documents: primary, shards: ['public-data/search-index-history.json'] }));
+  const folder = path.join(root, 'public-data');
+  fs.writeFileSync(path.join(folder, 'source-health.json'), JSON.stringify(buildSourceHealth(folder)));
+  writeRecentGdacs(folder);
   console.log('Search documents:', search.documents.length);
   console.log('Site ready:', JSON.stringify(health));
 }

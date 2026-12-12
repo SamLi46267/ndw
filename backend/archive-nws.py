@@ -2,6 +2,7 @@
 import argparse
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
+from http.client import IncompleteRead
 import json
 from pathlib import Path
 import re
@@ -29,8 +30,16 @@ def save(path, data):
 
 def fetch_page(url):
     request = Request(url, headers={'Accept': 'application/geo+json', 'User-Agent': 'GeoWarning (https://geowarning.cn/)'})
-    with urlopen(request, timeout=45) as response:
-        return json.load(response)
+    # A broken chunked response can arrive after a successful HTTP status.
+    # Retry only the affected page, before ingesting any of its messages.
+    for attempt in range(3):
+        try:
+            with urlopen(request, timeout=45) as response:
+                return json.load(response)
+        except (IncompleteRead, ConnectionError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError):
+            if attempt == 2:
+                raise
+            time.sleep(2 ** (attempt + 1))
 
 
 def ingest(groups, page):
