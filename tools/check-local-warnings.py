@@ -330,7 +330,7 @@ def verify_real_time_data(browser, *, desktop=False):
     if page.locator("#analyticsPrompt").is_visible():
         page.locator('#analyticsPrompt [data-value="decline"]').click()
     expect(page.locator('#navbar .navbar .nav-link[href="#/real-time-data"]')).to_have_attribute("aria-current", "page")
-    expect(page.locator(".real-time-region > header > h2")).to_have_text(["Global Hazards", "United States"])
+    expect(page.locator(".real-time-region > header > h2")).to_have_text(["Global Alerts", "United States"])
     global_panel = page.locator("[data-real-time-global]")
     expect(global_panel.locator(".real-time-bars")).to_have_count(2)
     gdacs = global_panel.locator('[data-chart-key="gdacs"]')

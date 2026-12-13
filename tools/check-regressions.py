@@ -765,6 +765,40 @@ def test_mini_games_upgrade(p, browser, browser_args):
     print("PASS Mini-games controls, wind banner, 5s countdown, 2D fallback, and 3D raycast verified")
 
 
+def test_global_alerts_nav_and_live_list(browser):
+    context = browser.new_context(service_workers="block", viewport={"width": 1280, "height": 800})
+    errors = []
+    page = context.new_page()
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    page.add_init_script("localStorage.setItem('app_lang', JSON.stringify('en'));")
+    page.goto(BASE + "/#/home")
+    decline_analytics_if_open(page)
+
+    alerts_group = page.locator('#navbar .nav-links .nav-group[aria-label="Alerts"]')
+    expect(alerts_group).to_be_visible()
+    expect(alerts_group.locator('a[href="#/global"]')).to_have_text("Global Alerts")
+    assert page.locator('#navbar .nav-links a', has_text="Global Hazards").count() == 0
+
+    alerts_group.locator('a[href="#/global"]').click()
+    expect(page.locator(".global-head h1")).to_have_text("Global Alerts Monitor")
+    live_btn = page.locator('[data-g="live-list"]')
+    expect(live_btn).to_be_visible()
+    expect(live_btn).to_have_text("Live disaster list")
+
+    live_btn.click()
+    dlg = page.locator("dialog.global-disaster-dialog")
+    expect(dlg).to_be_visible()
+    expect(dlg.locator("#globalLiveDialogTitle")).to_have_text("Live disaster list")
+    expect(dlg.locator("[data-disaster-count]")).not_to_contain_text("Loading", timeout=15000)
+    assert page.evaluate("() => location.hash.startsWith('#/global')")
+
+    dlg.locator(".global-disaster-close").click()
+    expect(dlg).to_be_hidden()
+    assert not errors, errors
+    context.close()
+    print("PASS Global Alerts placed under Alerts and Live disaster list dialog opens on page")
+
+
 def main():
     browser_args = ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"]
     with sync_playwright() as p:
@@ -775,6 +809,7 @@ def main():
             test_us_archive_validation_and_retry(browser)
             test_search_no_results_keyboard_accessibility(browser)
             test_historical_analytics_speedup_and_full_csv(browser)
+            test_global_alerts_nav_and_live_list(browser)
         finally:
             browser.close()
     test_globe_load_modes(browser_args)

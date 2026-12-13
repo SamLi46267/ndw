@@ -1,6 +1,6 @@
 /* Complete paginated lists of the published current and historical datasets. */
 (function(){
- var view,mode,rows=[],page=1,search='',type='all',language='en',generation=0, requestedEvent='';
+ var view,mode,rows=[],page=1,search='',type='all',language='en',generation=0, requestedEvent='', embeddedMode=false;
  var perPage=30, refreshTimer, filters={};
  var hazardTypes=['EQ','WF','FL','TC','DR','VO','TS'];
  function t(zh,en){return window.NDLocale.phrase(zh,en,language);}
@@ -48,18 +48,27 @@
   if(requestedEvent){var target=Array.from(view.querySelectorAll('[data-event-id]')).find(function(el){return el.dataset.eventId===requestedEvent;});if(target)target.open=true;requestedEvent='';}
   if(window.NDUnits)NDUnits.enhance(view.querySelector('[data-disaster-rows]'));
  }
- function render(el,query){
+ function render(el,query,options){
   clearTimeout(refreshTimer);
+  query=query||{};
+  options=options||{};
+  embeddedMode=Boolean(options.embedded);
   filters=query;
   view=el;mode=query.mode==='history'?'history':'live';language=window.__modules.i18n.getLang();page=1;search=query.event||query.q||'';requestedEvent=query.event||'';type=hazardTypes.includes(query.type)?query.type:'all';rows=[];var token=++generation;
-  var clearLink=Object.keys(query).some(function(key){return key!=='mode';})
-   ? '<a class="btn btn-outline" href="#/disasters?mode='+mode+'">'+t('查看全部记录','View all records')+'</a>' : '';
+  var hasFilter=Object.keys(query).some(function(key){return key!=='mode';});
+  var clearLink=hasFilter
+   ? (embeddedMode
+     ? '<button type="button" class="btn btn-outline" data-disaster-clear>'+t('查看全部记录','View all records')+'</button>'
+     : '<a class="btn btn-outline" href="#/disasters?mode='+mode+'">'+t('查看全部记录','View all records')+'</a>')
+   : '';
   var pageTitle=mode==='live'?t('实时灾害','Live disasters'):t('灾害历史','Disaster history');
-  window.NDCore.setTitle(pageTitle);
+  if(!embeddedMode)window.NDCore.setTitle(pageTitle);
   var updateControls=mode==='live'
    ? '<div class="global-refresh"><button class="btn btn-outline" type="button" data-disaster-refresh>'+esc(window.NDCore.web('globalUpdate'))+'</button><span role="status" data-disaster-refresh-status></span></div>'
    : '';
-  view.innerHTML='<section class="disaster-list-page"><div class="container"><a class="back-link" href="#/global?mode='+mode+'">← '+t('世界地图','World map')+'</a><header><div class="eyebrow">'+t('全球灾害记录','GLOBAL DISASTER RECORDS')+'</div><h1>'+esc(pageTitle)+'</h1>'+window.__modules.explanations.disclosure(language, 'global-list-'+mode, pageTitle, [mode==='live'?t('GDACS 上次列出的当前事件与最近地震。采集延迟不代表灾害已结束。','GDACS last-listed current events and recent earthquakes. Collection delays do not establish that an event ended.'):t('全部已保存的 GDACS 与地震记录，包含过去的事件及报告。','All retained GDACS and earthquake records, including past events and reports.')])+'<nav class="disaster-mode"><a href="#/disasters?mode=live" '+(mode==='live'?'aria-current="page"':'')+'>'+t('实时灾害','Live disasters')+'</a><a href="#/disasters?mode=history" '+(mode==='history'?'aria-current="page"':'')+'>'+t('历史记录','History')+'</a></nav>'+updateControls+'</header><div class="rescue-search-bar"><label>'+t('搜索地点或事件','Search place or event')+'<input data-disaster-search type="search" value="'+esc(search)+'"></label><label>'+t('灾害类型','Disaster type')+'<select data-disaster-type><option value="all">'+t('全部类型','All types')+'</option>'+hazardTypes.map(function(k){return '<option value="'+k+'"'+(k===type?' selected':'')+'>'+esc(typeName(k))+'</option>';}).join('')+'</select></label>'+clearLink+'</div><p class="global-meta" data-disaster-sources></p><p data-disaster-error role="status"></p><p data-disaster-count role="status">'+t('正在加载…','Loading…')+'</p><div data-disaster-rows></div><div class="disaster-pager"><button class="btn btn-outline" data-disaster-prev disabled>← '+t('上一页','Previous')+'</button><button class="btn btn-outline" data-disaster-next disabled>'+t('下一页','Next')+' →</button></div></div></section>';
+  var backLink=embeddedMode?'':'<a class="back-link" href="#/global?mode='+mode+'">← '+t('世界地图','World map')+'</a>';
+  var modeNav=embeddedMode?'':'<nav class="disaster-mode"><a href="#/disasters?mode=live" '+(mode==='live'?'aria-current="page"':'')+'>'+t('实时灾害','Live disasters')+'</a><a href="#/disasters?mode=history" '+(mode==='history'?'aria-current="page"':'')+'>'+t('历史记录','History')+'</a></nav>';
+  view.innerHTML='<section class="disaster-list-page'+(embeddedMode?' is-embedded':'')+'"><div class="container">'+backLink+'<header><div class="eyebrow">'+t('全球灾害记录','GLOBAL DISASTER RECORDS')+'</div>'+(embeddedMode?'':'<h1>'+esc(pageTitle)+'</h1>')+window.__modules.explanations.disclosure(language, 'global-list-'+mode, pageTitle, [mode==='live'?t('GDACS 上次列出的当前事件与最近地震。采集延迟不代表灾害已结束。','GDACS last-listed current events and recent earthquakes. Collection delays do not establish that an event ended.'):t('全部已保存的 GDACS 与地震记录，包含过去的事件及报告。','All retained GDACS and earthquake records, including past events and reports.')])+modeNav+updateControls+'</header><div class="rescue-search-bar"><label>'+t('搜索地点或事件','Search place or event')+'<input data-disaster-search type="search" value="'+esc(search)+'"></label><label>'+t('灾害类型','Disaster type')+'<select data-disaster-type><option value="all">'+t('全部类型','All types')+'</option>'+hazardTypes.map(function(k){return '<option value="'+k+'"'+(k===type?' selected':'')+'>'+esc(typeName(k))+'</option>';}).join('')+'</select></label>'+clearLink+'</div><p class="global-meta" data-disaster-sources></p><p data-disaster-error role="status"></p><p data-disaster-count role="status">'+t('正在加载…','Loading…')+'</p><div data-disaster-rows></div><div class="disaster-pager"><button class="btn btn-outline" data-disaster-prev disabled>← '+t('上一页','Previous')+'</button><button class="btn btn-outline" data-disaster-next disabled>'+t('下一页','Next')+' →</button></div></div></section>';
   view.querySelector('[data-disaster-rows]').addEventListener('toggle',function(event){
    var details=event.target;
    if(!details.open||!details.matches('[data-event-id]'))return;
@@ -73,7 +82,7 @@
   var refreshButton=view.querySelector('[data-disaster-refresh]');
   var refreshStatus=view.querySelector('[data-disaster-refresh-status]');
   function isCurrent(){
-   return token===generation&&location.hash.split('?')[0]==='#/disasters';
+   return token===generation&&(embeddedMode?Boolean(view&&view.isConnected):location.hash.split('?')[0]==='#/disasters');
   }
   async function refresh(manual){
    if(!isCurrent()||refreshing)return;
@@ -140,8 +149,19 @@
   if(refreshButton)refreshButton.addEventListener('click',function(){refresh(true);});
   refresh();
  }
- document.addEventListener('input',function(e){if(e.target.matches('[data-disaster-search]')){search=e.target.value;page=1;results();}});
- document.addEventListener('change',function(e){if(e.target.matches('[data-disaster-type]')){type=e.target.value;filters={};page=1;results();}});
- document.addEventListener('click',function(e){if(e.target.closest('[data-disaster-prev]')){page--;results();}if(e.target.closest('[data-disaster-next]')){page++;results();}});
- window.NDDisasterList={render:render};
+ function unmount(){
+  clearTimeout(refreshTimer);
+  generation++;
+  view=null;
+  embeddedMode=false;
+ }
+ document.addEventListener('input',function(e){if(view&&view.isConnected&&e.target.matches('[data-disaster-search]')){search=e.target.value;page=1;results();}});
+ document.addEventListener('change',function(e){if(view&&view.isConnected&&e.target.matches('[data-disaster-type]')){type=e.target.value;filters={};page=1;results();}});
+ document.addEventListener('click',function(e){
+  if(!view||!view.isConnected)return;
+  if(e.target.closest('[data-disaster-clear]')){filters={mode:mode};search='';type='all';page=1;var sEl=view.querySelector('[data-disaster-search]');if(sEl)sEl.value='';var tEl=view.querySelector('[data-disaster-type]');if(tEl)tEl.value='all';results();return;}
+  if(e.target.closest('[data-disaster-prev]')){page--;results();}
+  if(e.target.closest('[data-disaster-next]')){page++;results();}
+ });
+ window.NDDisasterList={render:render,unmount:unmount};
 })();

@@ -164,10 +164,10 @@
   function navItems(l) {
     return [
       { group: 'monitorNav', path: '/home', label: web('mainTab'), icon: SVG.iHome },
-      { group: 'monitorNav', path: '/china', label: web('mainChinaCta'), icon: SVG.iPin },
-      { group: 'monitorNav', path: '/global', label: web('globalTab'), icon: SVG.iGlobe },
-      { group: 'monitorNav', path: '/bulletins', label: web('bulletinsNav'), icon: SVG.iBell },
       { group: 'monitorNav', path: '/real-time-data', label: web('realTimeData'), icon: SVG.iChart },
+      { group: 'alertsNav', path: '/global', label: web('globalTab'), icon: SVG.iGlobe },
+      { group: 'alertsNav', path: '/china', label: web('mainChinaCta'), icon: SVG.iPin },
+      { group: 'alertsNav', path: '/bulletins', label: web('bulletinsNav'), icon: SVG.iBell },
       { group: 'referenceNav', path: '/database', label: web('database'), icon: SVG.iChart },
       { group: 'referenceNav', path: '/rescue', label: web('rescueNav'), icon: SVG.iPin },
       { group: 'prepareNav', path: '/guide', label: i18n.t('tabGuide', l), icon: SVG.iGuide },
@@ -182,13 +182,12 @@
 
   function renderNav(activePath) {
     var l = lang();
-    var [home, china, global, ...remaining] = navItems(l);
-    var items = [home, global, china, ...remaining];
+    var items = navItems(l);
     function navLink(it) {
       return '<a class="nav-link ' + (it.path === activePath ? 'active' : '') + '" href="' + it.hash + '"' + (it.path === activePath ? ' aria-current="page"' : '') + '>' +
         it.icon + '<span>' + esc(it.label) + '</span></a>';
     }
-    var links = ['monitorNav', 'referenceNav', 'prepareNav'].map(function (group) {
+    var links = ['monitorNav', 'alertsNav', 'referenceNav', 'prepareNav'].map(function (group) {
       var label = esc(web(group));
       var members = items.filter(function (item) { return item.group === group; });
       return '<div class="nav-group" role="group" aria-label="' + label + '">' +
