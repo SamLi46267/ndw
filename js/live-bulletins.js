@@ -307,7 +307,7 @@
         '<section class="bulletin-territory-section" aria-labelledby="nwsTerritoryTitle"><h3 id="nwsTerritoryTitle">' + territories +
           '</h3><div class="bulletin-territory-maps"></div></section>' +
         '<section class="bulletin-other-countries"><h3>' + otherCountries + '</h3><a class="btn btn-outline" href="#/global">' +
-          esc(root.NDCore?.WEB.globalTab[lang] || 'Global Hazards') + ' →</a></section></section>';
+          esc(root.NDCore?.WEB.globalTab[lang] || 'Global Alerts') + ' →</a></section></section>';
   }
 
   function mapHtml(data) {
