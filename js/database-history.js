@@ -104,6 +104,21 @@
   const sourceNames = { global: 'USGS / APIZERO · GDACS', quake: 'USGS / APIZERO', gdacs: 'GDACS', china: 'WeatherCN', us: 'NWS', ipaws: 'NWS via FEMA IPAWS' };
   const stateArchive = source => source === 'us' || source === 'ipaws';
   const dateKey = time => new Date(time).toISOString().slice(0, 10);
+  const geojsonCache = new Map();
+  const catalogCache = new Map();
+  const landPathsCache = new WeakMap();
+  const worldMetaCache = new WeakMap();
+  const yieldMain = () => new Promise(resolve => setTimeout(resolve, 0));
+  function takePreload(path, signal) {
+    const preloads = root.__ndwPreload;
+    if (!preloads || !Object.prototype.hasOwnProperty.call(preloads, path)) return null;
+    const promise = preloads[path];
+    delete preloads[path];
+    return promise.then(data => {
+      if (signal?.aborted) throw Error('Aborted');
+      return data;
+    });
+  }
   async function json(path, signal) {
     const request = new AbortController();
     const cancel = () => request.abort();
@@ -119,17 +134,36 @@
       signal?.removeEventListener('abort',cancel);
     }
   }
+  async function cachedAsset(path, signal) {
+    if (geojsonCache.has(path)) return geojsonCache.get(path);
+    const pre = await takePreload(path, signal);
+    if (pre) {
+      geojsonCache.set(path, pre);
+      return pre;
+    }
+    const data = await json(path, signal);
+    geojsonCache.set(path, data);
+    return data;
+  }
+  async function cachedCatalog(kind, signal, fresh) {
+    const path = 'public-data/history-catalog/' + kind + '.json';
+    if (fresh) {
+      catalogCache.delete(kind);
+      if (root.__ndwPreload) delete root.__ndwPreload[path];
+    } else if (catalogCache.has(kind)) {
+      return catalogCache.get(kind);
+    }
+    const pre = fresh ? null : await takePreload(path, signal);
+    const catalog = pre || await json(path, signal);
+    if (catalog?.version !== 1 || !Array.isArray(catalog.rows)) throw Error('Invalid archive catalog');
+    catalogCache.set(kind, catalog);
+    return catalog;
+  }
   const archiveFile = (name,signal,version) => json('public-data/' + name + '.json' + (version ? '?v='+version : ''),signal);
   const format = n => n.toLocaleString(lang());
   function point(coords) {
     return Array.isArray(coords) && coords.length >= 2 && coords.slice(0, 2).every(Number.isFinite) &&
       Math.abs(coords[0]) <= 180 && Math.abs(coords[1]) <= 90 ? coords.slice(0, 2) : null;
-  }
-  function cell(coords) {
-    const [lon, lat] = coords;
-    const west = Math.min(170, Math.floor(lon / 10) * 10);
-    const south = Math.min(80, Math.floor(lat / 10) * 10);
-    return [west, south];
   }
   const {locationIndex, polygons, placeKey} = root.NDHistoryGeography;
   const levels = ['red','orange','yellow','blue','green','extreme','severe','moderate','minor'];
@@ -181,11 +215,31 @@
     const type = text('earthquake');
     const bands = new Map([null,2,3,4,5,6,7].map(value=>[value,magnitudeBand(value)]));
     const cells = Array.from({length:36*18},(_,i)=>[Math.floor(i/18)*10-175,(i%18)*10-85]);
+    const n = data.rows.length;
+    const out = new Array(n);
     let time = 0;
-    return data.rows.map(([delta,cell,band,place,slot])=>{
+    for (let i = 0; i < n; i++) {
+      const [delta,cell,band,place,slot] = data.rows[i];
       time += delta;
-      return {time,type,feed:'quake',severity:'unknown',magnitude:bands.get(band),places:places[place],
+      out[n - 1 - i] = {time,type,feed:'quake',severity:'unknown',magnitude:bands.get(band),places:places[place],
         xy:cell===null ? null : cells[cell],originSlot:slot};
+    }
+    return out;
+  }
+
+  function compactGdacs(data) {
+    const locale = Math.max(0,['zh','en','es','fr','it'].indexOf(lang()));
+    const places = data.places.map(group=>[...new Set(group.map(label =>
+      typeof label === 'string' ? text(label) : label[locale]))]);
+    const noPlace = [text('noPlace')];
+    const unknown = text('unknown');
+    const types = new Map();
+    const files = data.files;
+    return data.rows.map(([code,id,level,title,start,coords,,reportMonth,reportIndices,,placeId])=>{
+      if (!types.has(code)) types.set(code,root.NDGlobal.typeLabel(code));
+      return {time:start===null ? null : Date.parse(start),type:types.get(code),severity:severity(level),
+        magnitude:unknown,feed:'gdacs',places:places[placeId] || noPlace,xy:point(coords),title,reportMonth,
+        reportKey:code+':'+id,reportFiles:reportIndices.map(i=>files[i])};
     });
   }
 
@@ -293,6 +347,7 @@
     const insights = root.NDArchiveInsights;
     let countries, trendMonth = '';
     let archiveTypes = [], archivePlaces = [];
+    let initialTypes = new Map(), initialPlaces = new Map(), initialCoverage = new Map(), initialGeoShapes = '';
     let placeAliases;
     let pickerOptions;
     const searchable = typeof root.HTMLDialogElement?.prototype.showModal === 'function';
@@ -656,8 +711,8 @@
           '<span aria-hidden="true" class="hist-nav-icon hist-icon-' + icon + '"></span>' + (label==='trends' ? insights.t(label) : text(label)) + '</button>';
       }).join('') + '</nav>';
     }
-    function overview(filtered) {
-      const monthlyRows = rows.filter(r=>(!category || r.type===category) && (!location || r.places.includes(location)));
+    function overview(filtered, valid) {
+      const monthlyRows = !category && !location ? rows : rows.filter(r=>(!category || r.type===category) && (!location || r.places.includes(location)));
       const months = plots.monthlyChange(monthlyRows);
       const scope = [location ? labels(location) : text('allPlaces'),category,text(source)].filter(Boolean).join(' · ');
       const signs = new Intl.NumberFormat(lang(),{signDisplay:'exceptZero'});
@@ -672,8 +727,13 @@
           '<small>' + esc(sourceNames[feed] + ' · ' + format(count)) + '</small>').join('') +
         (period.count ? '<span class="hist-month-meter" aria-hidden="true"><i style="width:' +
           (100*period.count/peak) + '%"></i></span>' : '') + '</article>';
-      const kinds = [...bins(filtered,r=>[r.type])].sort((a,b)=>b[1]-a[1]).slice(0,8);
+      const unfiltered = !from && !to && !category && !selection && !location;
+      const kinds = [...(unfiltered && initialTypes.size ? initialTypes : bins(filtered,r=>[r.type]))].sort((a,b)=>b[1]-a[1]).slice(0,8);
       const max = kinds[0]?.[1] || 1;
+      const chart = valid ? '<section class="hist-overview-chart"><header><div><h3>' +
+        esc(text('count') + ' / ' + text('time')) + '</h3><p>' + esc(scope) + '</p></div></header>' +
+        plots.draw({rows:filtered,x:'time',y:'value',kind:'line',label:plotLabel,measure:text('count'),display:n=>format(n),word:text}) +
+        '</section>' : '';
       return '<div class="hist-overview"><section class="hist-monthly"><header><div><h3>' + text('monthly') +
         '</h3><p>' + esc(scope) + '</p></div><span class="hist-delta hist-delta-' + direction + '" aria-label="' + text('monthly') + '">' +
         (canCompare ? esc(signs.format(months.change) + ' · ' + relative.format(months.change/months.previous.count)) : '—') +
@@ -685,10 +745,10 @@
         format(filtered.length) + '</strong></header><p class="hist-caption">' + text('filteredHazards') + '</p>' + (kinds.length ? '<div class="hist-bars">' + kinds.map(([type,n])=>
           '<button type="button" data-hist="hazard" value="' + esc(type) + '" aria-pressed="' + (type===category) + '"><span>' + esc(type) + '</span><b>' + format(n) +
           '</b><i aria-hidden="true" style="width:' + (100*n/max) + '%;background:' + plots.color(type,'type') +
-          '"></i></button>').join('') + '</div>' : '<p>' + text('noData') + '</p>') + '</section></div>';
+          '"></i></button>').join('') + '</div>' : '<p>' + text('noData') + '</p>') + '</section>' + chart + '</div>';
     }
     function analysisPanel(filtered,valid) {
-      return '<section class="hist-builder hist-view-' + view + '">' + (view==='overview' ? overview(filtered) :
+      return '<section class="hist-builder hist-view-' + view + '">' + (view==='overview' ? overview(filtered,valid) :
         view==='trends' ? insights.trends(filtered,{month:trendMonth,labels,sourceNames,text,countries}) :
         view==='plot' ? plotEditor(filtered,valid) : compareEditor(valid)) + '</section>';
     }
@@ -701,9 +761,9 @@
     }
     function geoMap(filtered) {
       if (!map || !filtered.length) return '';
-      const groups = bins(filtered, r => r.places);
       let shapes = '', viewBox;
       if (stateArchive(source)) {
+        const groups = bins(filtered, r => r.places);
         viewBox = map.viewBox.join(' ');
         for (const [code, name] of Object.entries(root.NDLiveBulletins.areas)) {
           if (!map.states[name]) continue;
@@ -712,26 +772,56 @@
             (.35 + .65 * Math.sqrt(n/filtered.length)) + '"' : '') + '><title>' + esc(name + (n ? ' · ' + display(n,filtered.length) : '')) + '</title></path>';
         }
       } else {
+        const grid = ['global','quake','gdacs'].includes(source);
         viewBox = source === 'china' ? '70 -56 67 42' : '-180 -85 360 155';
-        shapes = map;
-        const markers = new Map();
-        for (const r of filtered) {
-          if (!r.xy) continue;
-          let [x,y] = r.xy;
-          if (['global','quake','gdacs'].includes(source)) {
-            const [w,s] = cell(r.xy);
-            x = w + 5; y = s + 5;
+        let circleHtml = '';
+        if (filtered === rows && !location && mode === 'count' && initialGeoShapes) {
+          circleHtml = initialGeoShapes;
+        } else if (grid) {
+          const buckets = new Map();
+          for (let i = 0; i < filtered.length; i++) {
+            const r = filtered[i], xy = r.xy;
+            if (!xy) continue;
+            const x = Math.min(170, Math.floor(xy[0] / 10) * 10) + 5;
+            const y = Math.min(80, Math.floor(xy[1] / 10) * 10) + 5;
+            const cellId = ((x + 175) / 10) * 18 + ((y + 85) / 10);
+            const place = location && r.places.includes(location) ? location : r.places[0];
+            let byPlace = buckets.get(cellId);
+            if (!byPlace) buckets.set(cellId, byPlace = new Map());
+            byPlace.set(place, (byPlace.get(place) || 0) + 1);
           }
-          const place = r.places.includes(location) ? location : r.places[0];
-          const k = [x,y,place].join('|');
-          if (!markers.has(k)) markers.set(k,{x,y,place,n:0});
-          markers.get(k).n++;
+          const parts = [];
+          for (const [cellId, byPlace] of buckets) {
+            const cx = Math.floor(cellId / 18) * 10 - 175;
+            const cy = (cellId % 18) * 10 - 85;
+            for (const [place, n] of byPlace) {
+              const radius = .8 + Math.sqrt(n / filtered.length) * 6;
+              parts.push('<circle data-place="' + esc(place) + '" cx="' + cx + '" cy="' + -cy + '" r="' + radius + '" style="fill:' + plots.color(place,'place') + '"><title>' +
+                esc(place + ' · ' + display(n,filtered.length)) + '</title></circle>');
+            }
+          }
+          circleHtml = parts.join('');
+          if (filtered === rows && !location && mode === 'count') initialGeoShapes = circleHtml;
+        } else {
+          const markers = new Map();
+          for (let i = 0; i < filtered.length; i++) {
+            const r = filtered[i], xy = r.xy;
+            if (!xy) continue;
+            const x = xy[0], y = xy[1];
+            const place = location && r.places.includes(location) ? location : r.places[0];
+            const k = x + ',' + y + '|' + place;
+            if (!markers.has(k)) markers.set(k,{x,y,place,n:0});
+            markers.get(k).n++;
+          }
+          const parts = [];
+          for (const m of markers.values()) {
+            const radius = (source === 'china' ? .35 : .8) + Math.sqrt(m.n / filtered.length) * (source === 'china' ? 3 : 6);
+            parts.push('<circle data-place="' + esc(m.place) + '" cx="' + m.x + '" cy="' + -m.y + '" r="' + radius + '" style="fill:' + plots.color(m.place,'place') + '"><title>' +
+              esc(m.place + ' · ' + display(m.n,filtered.length)) + '</title></circle>');
+          }
+          circleHtml = parts.join('');
         }
-        for (const m of markers.values()) {
-          const radius = (source === 'china' ? .35 : .8) + Math.sqrt(m.n / filtered.length) * (source === 'china' ? 3 : 6);
-          shapes += '<circle data-place="' + esc(m.place) + '" cx="' + m.x + '" cy="' + -m.y + '" r="' + radius + '" style="fill:' + plots.color(m.place,'place') + '"><title>' +
-            esc(m.place + ' · ' + display(m.n,filtered.length)) + '</title></circle>';
-        }
+        shapes = map + circleHtml;
       }
       return '<svg class="hist-map" viewBox="' + viewBox + '" role="img" aria-label="' + esc(text('place')) + '">' + shapes + '</svg>';
     }
@@ -752,21 +842,25 @@
       const recordsOpen = host.querySelector('[data-records]')?.open;
       const coverageOpen = host.querySelector('.hist-coverage')?.open;
       const start = from || dates[0], end = to || dates[1];
-      const scope = rows.filter(matchesScope);
+      const hasScopeFilter = !!(from || to || category || selection);
+      const scope = hasScopeFilter ? rows.filter(matchesScope) : rows;
       const filtered = location ? scope.filter(r=>r.places.includes(location)) : scope;
       const number = filtered.length;
-      const locationCounts = bins(scope,r=>r.places);
+      const locationCounts = !hasScopeFilter && initialPlaces.size ? initialPlaces : bins(scope,r=>r.places);
       const listedPlaces = location ? [[location,locationCounts.get(location) || 0]] : [...locationCounts]
         .sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0]));
       function coverage() {
-        const feeds = new Map();
-        for (const {day,feed} of rows) {
-          if (!day) continue;
-          const range = feeds.get(feed);
-          if (!range) feeds.set(feed,[day,day]);
-          else {
-            if (day < range[0]) range[0] = day;
-            if (day > range[1]) range[1] = day;
+        let feeds = initialCoverage;
+        if (!feeds.size && rows.length) {
+          feeds = new Map();
+          for (const {day,feed} of rows) {
+            if (!day) continue;
+            const range = feeds.get(feed);
+            if (!range) feeds.set(feed,[day,day]);
+            else {
+              if (day < range[0]) range[0] = day;
+              if (day > range[1]) range[1] = day;
+            }
           }
         }
         return [...feeds].map(([feed,range])=>'<li>' + esc(sourceNames[feed] + ' · ' +
@@ -877,7 +971,7 @@
         });
       }
     }
-    async function load() {
+    async function load(fresh = false) {
       observer?.disconnect();
       loading?.abort();
       loading = new AbortController();
@@ -886,6 +980,10 @@
       const version = ++revision;
       const key = source;
       rows = []; map = null; windows = []; dates = []; page = 0;
+      initialTypes = new Map();
+      initialPlaces = new Map();
+      initialCoverage = new Map();
+      initialGeoShapes = '';
       host.innerHTML = '<div class="hist-panel"><header class="hist-heading"><h2>' + text('title') +
         '</h2></header><div class="hist-controls">' +
         select('source',text('source'),options(archives,key,text)) +
@@ -893,13 +991,13 @@
       try {
         const sourceKeys = key === 'global' ? ['quake','gdacs'] : [key];
         const worldwide = sourceKeys.some(k=>k==='quake' || k==='gdacs');
-        const world = stateArchive(key) ? Promise.resolve(null) : json('assets/world-countries.geojson',signal).catch(()=>null);
+        const world = stateArchive(key) ? Promise.resolve(null) : cachedAsset('assets/world-countries.geojson',signal).catch(()=>null);
         let geo, manifest;
         function geography() {
           return geo ||= Promise.all([
             world,
-            worldwide ? json('assets/database-regions.geojson',signal).catch(()=>null) : null,
-            worldwide ? json('assets/database-waters.geojson',signal).catch(()=>null) : null
+            worldwide ? cachedAsset('assets/database-regions.geojson',signal).catch(()=>null) : null,
+            worldwide ? cachedAsset('assets/database-waters.geojson',signal).catch(()=>null) : null
           ]).then(args=>locationIndex(...args,lang(),text));
         }
         const periods = data => (data || []).filter(m=>/^\d{4}-\d{2}$/.test(m)).sort().reverse();
@@ -908,11 +1006,9 @@
           let data, months, uncertain;
           if (worldwide && !batch) {
             try {
-              const catalog = await archiveFile('history-catalog/'+kind,signal);
-              if (catalog.version!==1 || !Array.isArray(catalog.rows)) throw Error('Invalid archive catalog');
+              const catalog = await cachedCatalog(kind,signal,fresh);
               months = periods(catalog.months);
-              const records = kind==='quake' ? compactQuakes(catalog) : normalize(kind,catalog,await geography());
-              return {records,months,detailVersions:catalog.detailVersions};
+              return {catalog,kind,months,detailVersions:catalog.detailVersions,compact:true};
             } catch {
               if (signal.aborted) throw Error('Aborted');
             }
@@ -945,8 +1041,14 @@
         missingSources = sourceKeys.filter((_,i)=>results[i].status==='rejected' || results[i].value.uncertain);
         if (results.every(result=>result.status==='rejected')) throw Error('Archive unavailable');
         const geometry = await world;
-        if (signal.aborted) return;
-        const worldIndex = worldwide && geometry ? locationIndex(geometry,null,null,lang(),text) : null;
+        if (!host.isConnected || version !== revision || signal.aborted) return;
+        let worldIndex = null;
+        if (worldwide && geometry) {
+          let byLang = worldMetaCache.get(geometry);
+          if (!byLang) worldMetaCache.set(geometry, byLang = new Map());
+          worldIndex = byLang.get(lang());
+          if (!worldIndex) byLang.set(lang(), worldIndex = locationIndex(geometry,null,null,lang(),text));
+        }
         placeAliases = worldIndex?.aliases;
         countries = worldIndex?.countries;
         archivedMonths = ['gdacs','quake'].includes(key) ? results[0].value.months : [];
@@ -954,24 +1056,91 @@
           const first = results[i].value?.months?.at(-1);
           return first ? [sourceNames[kind]+' · '+first] : [];
         }) : [];
+        await yieldMain();
+        if (!host.isConnected || version !== revision || signal.aborted) return;
         map = geometry ? landPaths(geometry) : null;
         detailVersions = results.find(result=>result.value?.detailVersions)?.value.detailVersions;
-        rows = results.flatMap(result=>result.value?.records || []).sort((a,b)=> (b.time || 0)-(a.time || 0));
-        archiveTypes = [...bins(rows,r=>[r.type]).keys()];
-        archivePlaces = [...bins(rows,r=>r.places).keys()];
+        const decoded = [];
+        for (const result of results) {
+          if (result.status !== 'fulfilled') continue;
+          const v = result.value;
+          if (!v.compact) {
+            decoded.push(v.records);
+          } else if (v.kind === 'quake') {
+            decoded.push(compactQuakes(v.catalog));
+          } else {
+            const hasPlaces = Array.isArray(v.catalog.places) &&
+              (!v.catalog.rows.length || Number.isInteger(v.catalog.rows[0]?.[10]));
+            decoded.push(hasPlaces ? compactGdacs(v.catalog) : normalize(v.kind,v.catalog,await geography()));
+          }
+          if (!host.isConnected || version !== revision || signal.aborted) return;
+          if (decoded.at(-1)?.length > 20000) {
+            await yieldMain();
+            if (!host.isConnected || version !== revision || signal.aborted) return;
+          }
+        }
+        for (const sub of decoded) {
+          let desc = true;
+          for (let i = 1; i < sub.length; i++) {
+            if ((sub[i].time || 0) > (sub[i - 1].time || 0)) { desc = false; break; }
+          }
+          if (!desc) sub.sort((a,b)=> (b.time || 0)-(a.time || 0));
+        }
+        if (decoded.length === 0) {
+          rows = [];
+        } else if (decoded.length === 1) {
+          rows = decoded[0];
+        } else if (decoded.length === 2) {
+          const [a, b] = decoded, m = a.length, k = b.length;
+          rows = new Array(m + k);
+          let i = 0, j = 0, p = 0;
+          while (i < m && j < k) rows[p++] = (a[i].time || 0) >= (b[j].time || 0) ? a[i++] : b[j++];
+          while (i < m) rows[p++] = a[i++];
+          while (j < k) rows[p++] = b[j++];
+        } else {
+          rows = decoded.flat().sort((a,b)=> (b.time || 0)-(a.time || 0));
+        }
+        if (rows.length > 20000) {
+          await yieldMain();
+          if (!host.isConnected || version !== revision || signal.aborted) return;
+        }
         const dayNames = new Map();
         let first = '', last = '';
-        for (const row of rows) {
+        for (let i = 0; i < rows.length; i++) {
+          if (i && i % 40000 === 0) {
+            await yieldMain();
+            if (!host.isConnected || version !== revision || signal.aborted) return;
+          }
+          const row = rows[i];
+          initialTypes.set(row.type, (initialTypes.get(row.type) || 0) + 1);
+          const rowPlaces = row.places;
+          for (let j = 0; j < rowPlaces.length; j++) {
+            const p = rowPlaces[j];
+            initialPlaces.set(p, (initialPlaces.get(p) || 0) + 1);
+          }
           row.day = '';
           if (!Number.isFinite(row.time)) continue;
           const day = Math.floor(row.time/86400000);
-          if (!dayNames.has(day)) dayNames.set(day,dateKey(row.time));
-          row.day = dayNames.get(day);
-          last ||= row.day;
-          first = row.day;
+          let dayStr = dayNames.get(day);
+          if (!dayStr) dayNames.set(day, dayStr = dateKey(row.time));
+          row.day = dayStr;
+          if (!last || dayStr > last) last = dayStr;
+          if (!first || dayStr < first) first = dayStr;
+          const cov = initialCoverage.get(row.feed);
+          if (!cov) initialCoverage.set(row.feed, [dayStr, dayStr]);
+          else {
+            if (dayStr < cov[0]) cov[0] = dayStr;
+            if (dayStr > cov[1]) cov[1] = dayStr;
+          }
         }
+        archiveTypes = [...initialTypes.keys()];
+        archivePlaces = [...initialPlaces.keys()];
         dates = first ? [first,last] : [];
         windows = covered || [];
+        if (rows.length > 20000) {
+          await yieldMain();
+          if (!host.isConnected || version !== revision || signal.aborted) return;
+        }
         render();
       } catch {
         if (host.isConnected && version === revision) host.innerHTML = '<p>' + web('dataUnavailable') + '</p>' + select('source',text('source'),options(archives,source,text)) + (batch ? ' <button data-hist="regular">' + text('currentArchive') + '</button>' : '') + ' <button data-hist="retry">↻</button>';
@@ -979,7 +1148,7 @@
       }
       if (!stateArchive(key)) return;
       try {
-        const geometry = await json('assets/us-states-map.json',signal);
+        const geometry = await cachedAsset('assets/us-states-map.json',signal);
         if (!host.isConnected || version !== revision) return;
         map = geometry;
         // Only insert the map; a delayed asset must preserve filters, focus, and open records.
@@ -1080,7 +1249,7 @@
         return;
       }
       if (action === 'regular') { batch = ''; load(); return; }
-      if (action === 'retry') { load(); return; }
+      if (action === 'retry') { load(true); return; }
       if (action === 'prev') page--;
       else if (action === 'next') page++;
       else page = 0;
@@ -1111,10 +1280,13 @@
     load();
   }
   function landPaths(data) {
-    return data.features.map(f => {
+    if (landPathsCache.has(data)) return landPathsCache.get(data);
+    const paths = data.features.map(f => {
       const d = polygons(f).flatMap(p => p.map(r => r.map(([x,y],i)=>(i?'L':'M')+Number(x)+','+(-Number(y))).join('')+'Z')).join('');
       return '<path d="' + d + '"/>';
     }).join('');
+    landPathsCache.set(data, paths);
+    return paths;
   }
   root.NDDatabaseHistory = {mount, unmount, title:() => text('title')};
 })(window);

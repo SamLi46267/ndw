@@ -65,11 +65,32 @@ export function writeAnalysisCatalogs(folder, source, {reports = true} = {}) {
   const dir = path.join(folder, 'history-catalog');
   fs.mkdirSync(dir, {recursive:true});
   const manifest = read('global-history/index');
+  const assetsDir = fs.existsSync(path.join(folder, '../assets/world-countries.geojson'))
+    ? path.join(folder, '../assets')
+    : fileURLToPath(new URL('../assets', import.meta.url));
+  let geoIndex;
+  function getGeo() {
+    if (!geoIndex) {
+      const loadMap = name => JSON.parse(fs.readFileSync(path.join(assetsDir, name + '.geojson'), 'utf8'));
+      geoIndex = geography.locationIndex(loadMap('world-countries'), loadMap('database-regions'),
+        loadMap('database-waters'), 'en', key => key, true);
+    }
+    return geoIndex;
+  }
+  function intern(key, value, dict, items) {
+    if (!dict.has(key)) {
+      dict.set(key, items.length);
+      items.push(value);
+    }
+    return dict.get(key);
+  }
+  const validCoords = coords => Array.isArray(coords) && coords.length >= 2 &&
+    Number.isFinite(coords[0]) && Number.isFinite(coords[1]) &&
+    Math.abs(coords[0]) <= 180 && Math.abs(coords[1]) <= 90 ? [coords[0], coords[1]] : null;
   for (const kind of source ? [source] : ['quake','gdacs']) {
     if (!['quake','gdacs'].includes(kind)) throw Error('Invalid catalog source');
     const months = [...new Set(manifest[kind])].sort();
     const quake = kind === 'quake';
-    const field = quake ? 'rows' : 'features';
     const latest = quake ? 'global-quakes-history' : 'gdacs-disaster-history';
     const files = months.map(month => {
       if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw Error('Invalid month');
@@ -79,24 +100,15 @@ export function writeAnalysisCatalogs(folder, source, {reports = true} = {}) {
     const from = months.length ? Date.parse(months[0]+'-01') : -Infinity;
     const outfile = path.join(dir, kind+'.json');
     if (quake) {
-      const loadMap = name => JSON.parse(fs.readFileSync(path.join(folder, '../assets', name+'.geojson'), 'utf8'));
-      const geo = geography.locationIndex(loadMap('world-countries'),loadMap('database-regions'),
-        loadMap('database-waters'),'en',key=>key,true);
+      const geo = getGeo();
       const sourceRows = files.map(file=>read(file).rows);
       const events = mergeQuakeRows(sourceRows.slice(0,-1).flat(),sourceRows.at(-1));
       const places = [], placeIds = new Map();
-      function intern(key, value, dict, items) {
-        if (!dict.has(key)) {
-          dict.set(key,items.length);
-          items.push(value);
-        }
-        return dict.get(key);
-      }
       const rows = [], details = new Map(), detailVersions = {};
       let previousTime = 0;
       for (const [time,x,y,depth,mag,title,eventType,id] of events.reverse()) {
         if (!Number.isFinite(time) || !status.isEarthquakeType(eventType)) continue;
-        const labels = geo.places(Number.isFinite(x) && Number.isFinite(y) && Math.abs(x)<=180 && Math.abs(y)<=90 ? [x,y] : null);
+        const labels = geo.places(validCoords([x,y]));
         const placeId = intern(labels.join('|'),labels.map(l=>l.startsWith('[') ? JSON.parse(l) : l),placeIds,places);
         const month = new Date(time).toISOString().slice(0,7);
         if (!details.has(month)) details.set(month,[]);
@@ -116,6 +128,8 @@ export function writeAnalysisCatalogs(folder, source, {reports = true} = {}) {
       writeCatalog(outfile,{version:1,months,places,detailVersions},rows);
       continue;
     }
+    const geo = getGeo();
+    const gdacsPlaces = [], gdacsPlaceIds = new Map();
     const eventFiles = new Map();
     const features = files.flatMap((file,i) => read(file).features.map(feature=>{
       const p = feature.properties;
@@ -131,10 +145,16 @@ export function writeAnalysisCatalogs(folder, source, {reports = true} = {}) {
     const events = combineReports(features,from,(bucket,episodes)=>{
       if (reports) fs.writeFileSync(path.join(detailsDir,'reports-'+bucket+'.json'),JSON.stringify(episodes));
     });
-    writeCatalog(outfile,{version:1,months,files},events.map(({geometry,properties:p})=>[
-      p.eventtype,p.eventid,p.alertlevel,p.name,p.fromdate,geometry?.coordinates,p.affectedcountries,
-      p.detailMonth,[...eventFiles.get(p.eventtype+':'+p.eventid)],p.datemodified
-    ]));
+    writeCatalog(outfile,{version:1,months,files,places:gdacsPlaces},events.map(({geometry,properties:p})=>{
+      const coords = validCoords(geometry?.coordinates);
+      const reported = (Array.isArray(p.affectedcountries) ? p.affectedcountries : []).map(c => geo.reported(c?.countryname, c?.iso2));
+      const labels = geo.places(coords, reported);
+      const placeId = intern(labels.join('|'), labels.map(l => l.startsWith('[') ? JSON.parse(l) : l), gdacsPlaceIds, gdacsPlaces);
+      return [
+        p.eventtype,p.eventid,p.alertlevel,p.name,p.fromdate,geometry?.coordinates,p.affectedcountries,
+        p.detailMonth,[...eventFiles.get(p.eventtype+':'+p.eventid)],p.datemodified,placeId
+      ];
+    }));
   }
 }
 

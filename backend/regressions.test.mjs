@@ -218,6 +218,11 @@ test('GDACS analysis catalogs preserve latest datemodified distinct from earlies
     assert.equal(fireRow[9], '2026-01-08T12:30:00.000Z');
     assert.equal(floodRow[4], '2026-01-04T00:00:00.000Z');
     assert.equal(floodRow[9], null);
+    assert.ok(Array.isArray(catalog.places));
+    const firePlaces = catalog.places[fireRow[10]];
+    const floodPlaces = catalog.places[floodRow[10]];
+    assert.ok(firePlaces.some(label => Array.isArray(label) && label[0] === '西班牙' && label[1] === 'Spain'));
+    assert.ok(floodPlaces.some(label => Array.isArray(label) && label[0] === '意大利' && label[1] === 'Italy'));
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

@@ -404,7 +404,7 @@ def test_search_no_results_keyboard_accessibility(browser):
 
 def test_historical_analytics_speedup_and_full_csv(browser):
     context = browser.new_context(service_workers="block", accept_downloads=True, viewport={"width": 1280, "height": 800})
-    errors, catalog_requests = [], []
+    errors, catalog_requests, geo_extra_requests = [], [], []
     quake_ts = int(datetime(2024, 1, 5, 6, 30, tzinfo=timezone.utc).timestamp() * 1000)
 
     def intercept(route):
@@ -413,6 +413,8 @@ def test_historical_analytics_speedup_and_full_csv(browser):
             return route.abort()
         if "/public-data/history-catalog/" in parsed.path:
             catalog_requests.append(parsed.path)
+        if parsed.path in ("/assets/database-regions.geojson", "/assets/database-waters.geojson"):
+            geo_extra_requests.append(parsed.path)
         if parsed.path == "/public-data/history-catalog/quake.json":
             return route.fulfill(json={
                 "version": 1,
@@ -427,7 +429,7 @@ def test_historical_analytics_speedup_and_full_csv(browser):
                 "rows": [[quake_ts, 139.456, 35.123, 12.5, 5.4, "Synthetic Full Detail Quake", "earthquake", "eq-csv-1"]],
             })
         if parsed.path == "/public-data/history-catalog/gdacs.json":
-            return route.fulfill(json={"version": 1, "months": [], "files": [], "rows": []})
+            return route.fulfill(json={"version": 1, "months": [], "files": [], "places": [], "rows": []})
         if parsed.path == "/public-data/nws-history/index.json":
             return route.fulfill(json={"months": {}, "windows": []})
         if parsed.path == "/public-data/nws-ipaws-history.json":
@@ -443,14 +445,27 @@ def test_historical_analytics_speedup_and_full_csv(browser):
     page.goto(BASE + "/#/home")
     decline_analytics_if_open(page)
     expect(page.locator(".main-local")).to_be_visible()
-    expect(page.locator("#mainHistory .hist-panel")).to_have_count(0)
-    load_btn = page.locator('[data-action="load-main-history"]')
-    expect(load_btn).to_be_visible()
-    assert not catalog_requests, f"Cold load unexpectedly requested catalogs: {catalog_requests}"
-
-    load_btn.dispatch_event("click")
+    expect(page.locator('[data-action="load-main-history"]')).to_have_count(0)
     expect(page.locator("#mainHistory .hist-panel")).to_be_visible()
     expect(page.locator(".hist-panel strong[aria-live]").first).to_have_text("Matching records · 1")
+    assert catalog_requests, "Cold load did not preload history catalogs"
+    assert not geo_extra_requests, f"Cold load unexpectedly requested extra geojson: {geo_extra_requests}"
+
+    def assert_overview_chart_layout():
+        chart = page.locator('.hist-overview-chart .hist-plot[aria-label="Count / Time · UTC"]')
+        expect(chart).to_be_visible()
+        monthly_box = page.locator(".hist-overview .hist-monthly").bounding_box()
+        chart_box = page.locator(".hist-overview .hist-overview-chart").bounding_box()
+        records_box = page.locator(".hist-result-header").bounding_box()
+        assert monthly_box and chart_box and records_box, "Missing overview layout boxes"
+        assert monthly_box["y"] + monthly_box["height"] <= chart_box["y"] + 1, (monthly_box, chart_box)
+        assert chart_box["y"] + chart_box["height"] <= records_box["y"] + 1, (chart_box, records_box)
+        assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth"), "Horizontal overflow detected"
+
+    assert_overview_chart_layout()
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert_overview_chart_layout()
+    page.set_viewport_size({"width": 1280, "height": 800})
 
     with page.expect_download() as download_info:
         page.locator('button[data-hist="export"]').click()
@@ -460,7 +475,7 @@ def test_historical_analytics_speedup_and_full_csv(browser):
     assert "Synthetic Full Detail Quake" in csv_text
     assert not errors, errors
     context.close()
-    print("PASS Historical Analytics lazy load and full-detail CSV export preserved")
+    print("PASS Historical Analytics immediate preload, overview chart placement, and full-detail CSV export preserved")
 
 
 def main():

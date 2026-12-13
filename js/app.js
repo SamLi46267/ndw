@@ -1053,54 +1053,19 @@
     return i18n.dataSourceName(homeState.rawSource || '华风爱科天气API', lang());
   }
 
-  // The historical catalogs are large. Fetch only after user scroll, button click, or direct link.
-  var historyObserver;
-  var historyScrollHandler;
-  function clearMainHistoryWatchers() {
-    historyObserver?.disconnect();
-    historyObserver = null;
-    if (historyScrollHandler) {
-      window.removeEventListener('scroll', historyScrollHandler);
-      historyScrollHandler = null;
-    }
-  }
+  function clearMainHistoryWatchers() {}
   function setupMainHistory() {
-    clearMainHistoryWatchers();
     var panel = document.getElementById('mainHistory');
-    if (!panel) return;
-    function start() {
-      if (!panel.isConnected || panel.dataset.started) return;
-      panel.dataset.started = 'true';
-      clearMainHistoryWatchers();
-      window.NDDatabaseHistory.mount(panel);
-    }
+    if (!panel || !panel.isConnected || panel.dataset.started) return;
+    panel.dataset.started = 'true';
+    window.NDDatabaseHistory.mount(panel);
     if (parseQuery(location.hash.split('?')[1]).category === 'analytics') {
-      start();
       focusDetails('#mainHistory');
-    } else {
-      function maybeStartOnScroll() {
-        if (window.scrollY <= 40 || !panel.isConnected) return false;
-        var rect = panel.getBoundingClientRect();
-        if (rect.top <= window.innerHeight + 40) {
-          start();
-          return true;
-        }
-        return false;
-      }
-      if (window.IntersectionObserver) {
-        historyObserver = new IntersectionObserver(function (entries) {
-          if (window.scrollY > 40 && entries.some(function (entry) { return entry.isIntersecting; })) start();
-        }, { rootMargin: '0px', threshold: 0.05 });
-        historyObserver.observe(panel);
-      }
-      historyScrollHandler = function () { maybeStartOnScroll(); };
-      window.addEventListener('scroll', historyScrollHandler, { passive: true });
     }
   }
 
   function renderMainPage() {
     var l = lang();
-    var s = homeState;
     var html = '<div class="main-landing">' +
       '<div class="main-landing-inner">' +
         '<section class="main-copy">' +
@@ -1125,10 +1090,7 @@
           '<a href="#/china?section=alerts" data-more-local hidden>' + esc(safetyText('localNotices')) + ' →</a>' +
         '</section>' +
         savedPlaces.panel() +
-        '<section id="mainHistory" class="db-body" aria-label="' + esc(window.NDDatabaseHistory.title()) + '">' +
-          '<div class="main-history-placeholder"><h2>' + esc(window.NDDatabaseHistory.title()) + '</h2>' +
-          '<button type="button" class="btn btn-outline" data-action="load-main-history">' + esc(web('loadAnalytics')) + '</button></div>' +
-        '</section>' +
+        '<section id="mainHistory" class="db-body" aria-label="' + esc(window.NDDatabaseHistory.title()) + '"></section>' +
       '</div>' +
     '</div>';
     viewEl.innerHTML = html;
