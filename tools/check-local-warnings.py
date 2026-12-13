@@ -29,7 +29,7 @@ SYNTHETIC_NOTICE = {
 }
 
 
-def open_home(browser, respond, *, desktop=False, hold_snapshot=False):
+def open_home(browser, respond, *, desktop=False, hold_snapshot=False, path="/#/home"):
     context = browser.new_context(
         viewport={"width": 1440, "height": 900} if desktop else {"width": 390, "height": 844},
         timezone_id="America/Los_Angeles", service_workers="block",
@@ -66,11 +66,11 @@ def open_home(browser, respond, *, desktop=False, hold_snapshot=False):
         session.send("Browser.setPermission", {
             "origin": BASE, "permission": {"name": "geolocation"}, "setting": "denied"
         })
-    page.goto(BASE + "/")
+    page.goto(BASE + path)
     prompt = page.locator("#analyticsPrompt")
     if prompt.is_visible():
         prompt.locator('[data-value="decline"]').click()
-    return context, page, page.locator(".main-local"), errors
+    return context, page, page.locator(".home-dashboard"), errors
 
 
 def snapshot(checked_at, notices):
@@ -79,7 +79,7 @@ def snapshot(checked_at, notices):
 
 def verify_fallback(panel, label="查看当地官方预警"):
     expect(panel.locator(".local-status strong")).to_have_text(label)
-    expect(panel.get_by_role("link", name=re.compile("中国气象局实时预警"))).to_have_attribute("href", CMA_URL)
+    expect(panel.locator(".hero").get_by_role("link", name=re.compile("中国气象局实时预警"))).to_have_attribute("href", CMA_URL)
 
 
 def select_language(page, code):
@@ -87,40 +87,24 @@ def select_language(page, code):
 
 
 def select_place(page, city, district):
-    page.locator(".main-local [data-action=open-picker]").click()
+    page.locator(".hero [data-action=open-picker]").click()
     page.locator('[data-action=select-province][data-name="广东省"]').click()
     page.locator(f'[data-action=select-city][data-name="{city}"]').click()
     page.locator(f'[data-action=select-district][data-name="{district}"]').click()
 
 
 def main(browser):
-    context, page, panel, errors = open_home(
+    def open_china(browser, respond, **kwargs):
+        return open_home(browser, respond, path="/#/china?section=alerts", **kwargs)
+
+    context, page, panel, errors = open_china(
         browser, lambda route: route.fulfill(json=snapshot(NOW_MS - 20 * 60000, [SYNTHETIC_NOTICE]))
     )
-    expect(panel.locator("h2")).to_have_text("广州市")
+    expect(panel.locator(".real-time-china-location strong")).to_have_text("广州市")
     expect(panel.locator(".local-status strong")).to_have_text("有生效预警")
     expect(panel.locator('.local-warning-card[data-urgency="orange"]')).to_have_count(1)
-    source = page.locator("[data-main-source]")
-    expect(source).to_have_text("华风爱科天气API（中国气象局授权）")
-    for code, label in {
-        "en": "WeatherCN API (CMA-authorized)",
-        "es": "API WeatherCN (autorizada por la AMC)",
-        "fr": "API WeatherCN (autorisée par l’AMC)",
-        "it": "API WeatherCN (autorizzata dall’AMC)",
-        "zh": "华风爱科天气API（中国气象局授权）",
-    }.items():
-        select_language(page, code)
-        assert source.text_content() == label
-    expect(page.locator(".main-overview")).to_have_count(0)
-    expect(page.locator(".saved-places[data-saved-panel]")).to_be_visible()
-    assert panel.locator(".local-status").bounding_box()["y"] < 844
-    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
-    assert page.evaluate("document.querySelector('#bgGlobe').getContext('2d') === null")
-    assert page.evaluate("navigator.permissions.query({name:'geolocation'}).then(p => p.state)") == "denied"
-    page.locator("[data-locate-place]").click()
-    expect(page.locator(".saved-place-status")).to_contain_text("无法获取位置")
     select_place(page, "广州市", "天河区")
-    expect(panel.locator("h2")).to_have_text("广州市 · 天河区")
+    expect(panel.locator(".real-time-china-location strong")).to_have_text("广州市 · 天河区")
     expect(panel.locator(".local-status strong")).to_have_text("有生效预警")
     card = panel.locator(".local-warning-card")
     for text in ["橙色", "暴雨", "广州市天河区", "合成测试气象台", "14:30", "合成测试行动"]:
@@ -140,7 +124,7 @@ def main(browser):
     expect(page).to_have_url(re.compile(r"#/china\?section=alerts$"))
     assert not errors, errors
     context.close()
-    print("PASS active Guangzhou rain, denied geolocation, manual district, China view without map")
+    print("PASS active Guangzhou rain, manual district, China view without map")
 
     cached_mode = {"fail": False}
     def fresh_then_fail(route):
@@ -149,13 +133,13 @@ def main(browser):
         else:
             route.fulfill(json=snapshot(NOW_MS - 60000, []))
 
-    context, page, panel, errors = open_home(browser, fresh_then_fail, hold_snapshot=True)
+    context, page, panel, errors = open_china(browser, fresh_then_fail, hold_snapshot=True)
     verify_fallback(panel)
     expect(panel.locator(".local-status span")).to_be_visible()
     page.evaluate("window.releaseWarningSnapshot()")
     expect(panel.locator(".local-status strong")).to_have_text("暂无生效预警")
     select_place(page, "深圳市", "__ALL__")
-    expect(panel.locator("h2")).to_have_text("深圳市")
+    expect(panel.locator(".real-time-china-location strong")).to_have_text("深圳市")
     verify_fallback(panel)
     expect(panel.locator(".local-check-times")).to_have_count(0)
     select_place(page, "广州市", "__ALL__")
@@ -167,7 +151,7 @@ def main(browser):
     expect(page.locator(".hero")).not_to_contain_text("11:59")
     expect(page.locator(".hero .stat-num")).to_have_text(["—", "—", "—", "—"])
     expect(page.locator("#mapCoverage")).to_contain_text("0 / 77")
-    page.goto(BASE + "/#/home")
+    page.goto(BASE + "/#/china?section=alerts")
     verify_fallback(panel, "最近一次查询结果")
     assert not errors, errors
     context.close()
@@ -190,10 +174,10 @@ def main(browser):
             else:
                 route.fulfill(json=payload)
 
-        context, page, panel, errors = open_home(browser, respond)
+        context, page, panel, errors = open_china(browser, respond)
         expect(panel.locator(".local-status span")).to_have_count(0)
         verify_fallback(panel, label)
-        expect(panel.get_by_role("link", name=re.compile("广州市气象台预警信号"))).to_have_attribute("href", "https://www.tqyb.com.cn/weatherAlarm/")
+        expect(panel.locator(".hero").get_by_role("link", name=re.compile("广州市气象台预警信号"))).to_have_attribute("href", "https://www.tqyb.com.cn/weatherAlarm/")
         expect(panel.locator(".local-check-times")).to_have_count(0)
         if checked_at != "—":
             expect(panel).not_to_contain_text(checked_at + " 北京时间")
@@ -211,7 +195,7 @@ def main(browser):
         print("PASS " + name)
 
     feed = {"payload": snapshot(NOW_MS - 20 * 60000, [reported_notice])}
-    context, page, panel, errors = open_home(browser, lambda route: route.fulfill(json=feed["payload"]))
+    context, page, panel, errors = open_china(browser, lambda route: route.fulfill(json=feed["payload"]))
     expect(panel.locator(".local-status strong")).to_have_text("有生效预警")
     feed["payload"] = {"version": 1, "entries": {}}
     for _ in range(2):
@@ -230,7 +214,7 @@ def main(browser):
     partial_notice = {**SYNTHETIC_NOTICE, "Area": [], "SenderName": "", "Text": "【合成测试】上游没有提供更多资料。",
                       "IssueTime": "2026-07-10T11:20:00+08:00",
                       "Link": "https://m.weathercn.com/zh/cn/example/102255/weather-warnings/102255"}
-    context, page, panel, errors = open_home(
+    context, page, panel, errors = open_china(
         browser, lambda route: route.fulfill(json=snapshot(NOW_MS - 60000, [partial_notice]))
     )
     card = panel.locator(".local-warning-card")
@@ -244,7 +228,7 @@ def main(browser):
     context.close()
     print("PASS missing area, authority, effective times, and guidance remain unspecified")
 
-    context, page, panel, errors = open_home(
+    context, page, panel, errors = open_china(
         browser, lambda route: route.fulfill(json=snapshot(NOW_MS - 60000, [])), desktop=True
     )
     expect(panel.locator(".local-status strong")).to_have_text("暂无生效预警")
@@ -255,6 +239,59 @@ def main(browser):
     assert not errors, errors
     context.close()
     print("PASS desktop navigation and English status")
+
+def verify_worldwide_places(browser, *, desktop=False):
+    context, page, _, errors = open_home(
+        browser, lambda route: route.fulfill(json=snapshot(NOW_MS - 60000, [SYNTHETIC_NOTICE])),
+        desktop=desktop, path="/#/home",
+    )
+    page.route("**/public-data/global-earthquakes.json", lambda route: route.fulfill(json={
+        "fetchedAt": NOW.isoformat(),
+        "earthquakes": [{"id": "synthetic-tokyo", "magnitude": 5.5, "timestamp": NOW_MS - 60000,
+                         "latitude": 35.71, "longitude": 139.75, "place": "Synthetic Tokyo earthquake"}],
+    }))
+    source = page.locator("[data-main-source]")
+    for code, label in {
+        "en": "WeatherCN API (CMA-authorized)",
+        "es": "API WeatherCN (autorizada por la AMC)",
+        "fr": "API WeatherCN (autorisée par l’AMC)",
+        "it": "API WeatherCN (autorizzata dall’AMC)",
+        "zh": "华风爱科天气API（中国气象局授权）",
+    }.items():
+        select_language(page, code)
+        expect(source).to_have_text(label)
+    select_language(page, "en")
+    panel = page.locator(".main-landing [data-saved-panel]")
+    expect(panel).to_have_count(1)
+    expect(page.locator(".main-local, .main-overview")).to_have_count(0)
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    if not desktop:
+        assert page.evaluate("document.querySelector('#bgGlobe').getContext('2d') === null")
+        panel.get_by_role("button", name="Add a place").click()
+        page.get_by_role("button", name="Use my location").click()
+        expect(panel.locator(".saved-place-status")).to_contain_text("Location unavailable")
+    dialog = page.get_by_role("dialog", name="Add a place")
+    for query, option, ident, source_label in (
+        ("Japan", "Tokyo, Japan", "point:35.6900,139.7500", "USGS / GDACS"),
+        ("California", "California", "us-CA", "US state or territory"),
+        ("Guangzhou", "Guangzhou", "cn-440100", "China city"),
+        ("-16.49, -68.12", "-16.49, -68.12", "point:-16.4900,-68.1200", "USGS / GDACS"),
+    ):
+        panel.get_by_role("button", name="Add a place").click()
+        dialog.get_by_role("searchbox").fill(query)
+        dialog.get_by_role("button", name=re.compile("^" + re.escape(option) + r"\b")).first.click()
+        expect(dialog).not_to_be_visible()
+        expect(panel.locator(f'[data-saved-id="{ident}"]')).to_contain_text(source_label)
+    tokyo = panel.locator('[data-saved-id="point:35.6900,139.7500"]')
+    expect(tokyo.locator(".saved-warning")).to_contain_text("Synthetic Tokyo earthquake")
+    expect(panel.locator('[data-saved-id="point:-16.4900,-68.1200"] .saved-warning')).to_have_count(0)
+    page.reload()
+    expect(panel.locator("[data-saved-id]")).to_have_count(4)
+    expect(panel.locator('[data-saved-id="point:35.6900,139.7500"] h3')).to_have_text("Tokyo, Japan")
+    assert not errors, errors
+    context.close()
+    print(f"PASS worldwide location picker, regional coverage, coordinate fallback, and persistence ({desktop=})", flush=True)
+
 
 def verify_real_time_data(browser, *, desktop=False):
     context, page, _, errors = open_home(
@@ -600,6 +637,8 @@ if __name__ == "__main__":
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=os.environ.get("CHROME_BIN", "/usr/bin/chromium"))
         try:
+            verify_worldwide_places(browser)
+            verify_worldwide_places(browser, desktop=True)
             main(browser)
             verify_real_time_data(browser)
             verify_china_coverage(browser)

@@ -547,7 +547,6 @@
 
   window.addEventListener('ndw-saved-places-changed', function () {
     refreshMaps();
-    if (viewEl.querySelector('.main-local')) hydrateMainLocal();
   });
 
   /* ---------- 全国态势扫描（打开网站即给所有城市上色） ---------- */
@@ -1132,33 +1131,6 @@
     if (globe) { globe.resize(); }
   }
 
-  function hydrateMainLocal() {
-    var panel = viewEl.querySelector('.main-local');
-    var s = homeState;
-    var l = lang();
-    var state = localWarningState();
-    panel.querySelector('h2').textContent = [i18n.placeName(s.city, l), s.district && i18n.districtName(s.district, l)].filter(Boolean).join(' · ');
-    panel.querySelector('[data-local-district]').textContent = s.district ? i18n.districtName(s.district, l) : T(l).allDistricts;
-    var save = panel.querySelector('[data-local-save]');
-    var mark = s.adcode ? savedPlaces.markButton('cn-' + s.adcode) : '';
-    if (save.ndMark !== mark) { save.innerHTML = mark; save.ndMark = mark; }
-    var summary = panel.querySelector('[data-local-summary]');
-    var html = localStatusSummary(state);
-    if (summary.ndSummary !== html) { summary.innerHTML = html; summary.ndSummary = html; }
-    var cards = panel.querySelector('[data-local-warnings]');
-    function rank(alert) {
-      var index = reliability.alertLevels.indexOf(alert.level);
-      return index === -1 ? reliability.alertLevels.length : index;
-    }
-    var notices = state.active.slice().sort(function (a, b) {
-      return rank(a) - rank(b);
-    });
-    var cardHtml = notices.slice(0, 2).map(function (alert) { return localWarningCard(alert, false); }).join('') +
-      state.past.slice(0, Math.max(0, 2 - notices.length)).map(function (alert) { return localWarningCard(alert, true); }).join('');
-    if (cards.ndCards !== cardHtml) { cards.innerHTML = cardHtml; cards.ndCards = cardHtml; }
-    panel.querySelector('[data-more-local]').hidden = notices.length + state.past.length <= 2;
-  }
-
   function mainSourceLabel() {
     return i18n.dataSourceName(homeState.rawSource || '华风爱科天气API', lang());
   }
@@ -1192,14 +1164,6 @@
             '<a class="btn btn-outline" href="#/home?category=analytics">' + esc(window.NDDatabaseHistory.title()) + ' ↓</a>' +
           '</div>' +
         '</section>' +
-        '<section class="main-local saved-places" aria-labelledby="mainLocalHeading"><h2 id="mainLocalHeading"></h2>' +
-          '<div data-local-summary></div><div class="saved-places-actions">' +
-          '<button type="button" class="btn btn-outline" data-action="open-picker">' + esc(T(l).ctaChooseCity) + '</button>' +
-          '<button type="button" class="btn btn-outline" data-action="open-district" data-local-district></button>' +
-          '<span data-local-save></span></div>' +
-          '<div class="alert-grid local-warning-grid" data-local-warnings></div>' +
-          '<a href="#/china?section=alerts" data-more-local hidden>' + esc(safetyText('localNotices')) + ' →</a>' +
-        '</section>' +
         savedPlaces.panel() +
         '<section id="mainHistory" class="db-body" aria-label="' + esc(window.NDDatabaseHistory.title()) + '"></section>' +
       '</div>' +
@@ -1207,7 +1171,6 @@
     viewEl.innerHTML = html;
     window.NDCore.setTitle(web('mainTab'));
     document.body.classList.add('main-page');
-    hydrateMainLocal();
     renderMainGlobe();
     savedPlaces.render();
     setupMainHistory();
@@ -1221,7 +1184,6 @@
       var source = viewEl.querySelector('[data-main-source]');
       if (!source) { renderMainPage(); return; }
       source.textContent = mainSourceLabel();
-      hydrateMainLocal();
       renderMainGlobe();
     }
   }

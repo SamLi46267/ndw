@@ -61,7 +61,7 @@ def open_test(browser, *, configured=False, consent=False, fail=False, service_w
 
 def run(browser):
     context, page, requests, errors = open_test(browser, service_workers="allow")
-    expect(page.locator(".main-local")).to_be_visible()
+    expect(page.locator(".main-landing [data-saved-panel]")).to_be_visible()
     page.wait_for_function("() => window.NDWOfflineReady && navigator.serviceWorker.controller")
     context.set_offline(True)
     page.goto(BASE + "/#/guide")
@@ -75,7 +75,7 @@ def run(browser):
     for choice in ("accept", "decline"):
         context, page, requests, errors = open_test(browser, configured=True)
         banner = page.locator("#analyticsPrompt")
-        expect(page.locator(".main-local")).to_be_visible()
+        expect(page.locator(".main-landing [data-saved-panel]")).to_be_visible()
         expect(banner).to_be_visible()
         assert not requests
         assert banner.evaluate("(el) => el.hasAttribute('open') && !el.matches(':modal') && getComputedStyle(el).borderRadius === '0px'")
@@ -112,7 +112,7 @@ def run(browser):
     print("PASS consent persists in a fresh tab, controls are square, and the globe scrolls with the page")
 
     context, page, requests, errors = open_test(browser, configured=True)
-    expect(page.locator(".main-local")).to_be_visible()
+    expect(page.locator(".main-landing [data-saved-panel]")).to_be_visible()
     assert not requests
     page.keyboard.press("Escape")
     page.goto(BASE + "/#/settings")

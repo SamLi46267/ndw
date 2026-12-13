@@ -444,7 +444,7 @@ def test_historical_analytics_speedup_and_full_csv(browser):
     page.add_init_script("localStorage.setItem('app_lang', JSON.stringify('en'));")
     page.goto(BASE + "/#/home")
     decline_analytics_if_open(page)
-    expect(page.locator(".main-local")).to_be_visible()
+    expect(page.locator(".main-landing [data-saved-panel]")).to_be_visible()
     expect(page.locator('[data-action="load-main-history"]')).to_have_count(0)
     expect(page.locator("#mainHistory .hist-panel")).to_be_visible()
     expect(page.locator(".hist-panel strong[aria-live]").first).to_have_text("Matching records · 1")

@@ -15,6 +15,11 @@
     temperature: ['气温范围', 'Temperature range', 'Rango de temperatura', 'Plage de températures', 'Intervallo di temperatura'],
     title: ['关注地点', 'Saved places', 'Lugares guardados', 'Lieux enregistrés', 'Luoghi salvati'],
     empty: ['添加地点，在首页查看当地预警。', 'Add a place to see its alerts here.', 'Añade un lugar para ver sus alertas.', 'Ajoutez un lieu pour voir ses alertes.', 'Aggiungi un luogo per vederne gli avvisi.'],
+    addPlace: ['添加地点', 'Add a place', 'Añadir un lugar', 'Ajouter un lieu', 'Aggiungi un luogo'],
+    searchPlace: ['搜索城市、国家或美国州', 'Search for a city, country, or U.S. state', 'Busca una ciudad, un país o un estado de EE. UU.', 'Rechercher une ville, un pays ou un État américain', 'Cerca una città, un paese o uno stato USA'],
+    searchHint: ['也可输入纬度和经度，例如 35.69, 139.75。', 'You can also enter latitude and longitude, for example 35.69, 139.75.', 'También puedes introducir latitud y longitud, por ejemplo 35.69, 139.75.', 'Vous pouvez aussi saisir une latitude et une longitude, par exemple 35.69, 139.75.', 'Puoi anche inserire latitudine e longitudine, ad esempio 35.69, 139.75.'],
+    searchEmpty: ['没有匹配地点。试试其他名称或输入坐标。', 'No matching places. Try another name or enter coordinates.', 'No hay coincidencias. Prueba otro nombre o introduce coordenadas.', 'Aucun lieu trouvé. Essayez un autre nom ou saisissez des coordonnées.', 'Nessuna corrispondenza. Prova un altro nome o inserisci le coordinate.'],
+    catalogError: ['全球城市列表暂不可用。仍可输入坐标。', 'The global city list is unavailable. You can still enter coordinates.', 'No se puede cargar la lista mundial. Aún puedes introducir coordenadas.', 'La liste mondiale est indisponible. Vous pouvez saisir des coordonnées.', 'L’elenco mondiale non è disponibile. Puoi comunque inserire le coordinate.'],
     china: ['中国城市', 'China city', 'Ciudad de China', 'Ville chinoise', 'Città cinese'],
     us: ['美国州或属地', 'US state or territory', 'Estado o territorio de EE. UU.', 'État ou territoire américain', 'Stato o territorio USA'],
     save: ['保存地点', 'Save place', 'Guardar lugar', 'Enregistrer le lieu', 'Salva luogo'],
@@ -25,7 +30,7 @@
     locating: ['正在获取位置…', 'Finding your location…', 'Buscando tu ubicación…', 'Recherche de votre position…', 'Ricerca della posizione…'],
     nearby: ['附近的全球灾害报告', 'Nearby global reports', 'Informes globales cercanos', 'Signalements mondiaux à proximité', 'Segnalazioni globali vicine'],
     nearbyCity: ['附近的已覆盖城市', 'Closest covered city', 'Ciudad cubierta más cercana', 'Ville couverte la plus proche', 'Città coperta più vicina'],
-    radius: ['报告位置距你 150 公里内', 'Reported locations within 150 km', 'Ubicaciones notificadas a menos de 150 km', 'Positions signalées dans un rayon de 150 km', 'Posizioni segnalate entro 150 km'],
+    radius: ['地点周边 150 公里内的报告', 'Reported locations within 150 km', 'Ubicaciones notificadas a menos de 150 km', 'Positions signalées dans un rayon de 150 km', 'Posizioni segnalate entro 150 km'],
     nearbyEmpty: ['范围内暂无报告', 'No reports in range', 'Sin informes en el área', 'Aucun signalement à proximité', 'Nessuna segnalazione nell’area'],
     noAlerts: ['上次检查无有效预警', 'No active alerts at last check', 'Sin alertas activas en la última comprobación', 'Aucune alerte active à la dernière vérification', 'Nessun avviso attivo all’ultimo controllo'],
     more: ['查看全部', 'View all', 'Ver todo', 'Tout afficher', 'Vedi tutti'],
@@ -228,12 +233,26 @@
       try { return JSON.parse(localStorage.getItem(storageKey)) ?? fallback; } catch (_) { return fallback; }
     }
 
+    function hasCoordinates(place) {
+      return Number.isFinite(place.lat) && Math.abs(place.lat) <= 90 &&
+        Number.isFinite(place.lon) && Math.abs(place.lon) <= 180;
+    }
+
+    function pointId(lat, lon) {
+      return 'point:' + lat.toFixed(4) + ',' + lon.toFixed(4);
+    }
+
+    function isGlobal(place) {
+      return place.id === 'nearby' || place.id.startsWith('point:');
+    }
+
     function places() {
       const stored = temporary || read(key, []);
       return Array.isArray(stored) ? stored.filter(place =>
         place && typeof place.id === 'string' && thresholds.includes(place.threshold) &&
-        (place.id === 'nearby' ? Number.isFinite(place.lat) && Math.abs(place.lat) <= 90 &&
-          Number.isFinite(place.lon) && Math.abs(place.lon) <= 180 : Boolean(resolve(place.id)))) : [];
+        (isGlobal(place) ? hasCoordinates(place) && (place.id === 'nearby' ||
+          (place.id === pointId(place.lat, place.lon) && typeof place.name === 'string' && place.name.length <= 180)) :
+          Boolean(resolve(place.id)))) : [];
     }
 
     function resolve(id) {
@@ -249,17 +268,17 @@
     }
 
     function describe(place) {
-      if (place.id === 'nearby') return t('nearby', lang());
+      if (isGlobal(place)) return place.name || t('nearby', lang());
       const resolved = resolve(place.id);
       return resolved.type === 'china' ? i18n.placeName(resolved.city.name, lang()) : root.NDLiveBulletins.areas[resolved.code];
     }
 
     function label(place) {
-      return t(place.id === 'nearby' ? 'radius' : resolve(place.id).type === 'china' ? 'china' : 'us', lang());
+      return isGlobal(place) ? 'USGS / GDACS · ' + t('radius', lang()) : t(resolve(place.id).type, lang());
     }
 
     function placeUrl(place) {
-      if (place.id === 'nearby') return '#/global?mode=live';
+      if (isGlobal(place)) return '#/global?mode=live';
       const resolved = resolve(place.id);
       return resolved.type === 'china' ? '#/china?city=' + resolved.city.adcode + '&section=alerts' :
         '#/bulletins/all?state=' + resolved.code;
@@ -267,7 +286,7 @@
 
     function mapPlaces(scope) {
       return places().flatMap(place => {
-        const resolved = place.id === 'nearby' ? place : resolve(place.id);
+        const resolved = isGlobal(place) ? place : resolve(place.id);
         if (scope !== 'global' && scope !== resolved.type) return [];
         const { city, code } = resolved;
         const [lat, lon] = city ? [city.lat, city.lng] : code ? usPoints[code] : [place.lat, place.lon];
@@ -315,7 +334,7 @@
         (accent ? ' style="--warning-accent:' + esc(accent) + '"' : '') + '>' +
         (label ? '<span class="saved-warning-badge">' + esc(label) + '</span>' : '') +
         '<span>' + esc(row.source === 'usgs' ? row.location : row.title) + '</span>' +
-        (place.id === 'nearby' ? '<small>' + esc(relativeLocation(place, row, l)) + '</small>' : '') +
+        (isGlobal(place) ? '<small>' + esc(relativeLocation(place, row, l)) + '</small>' : '') +
         (row.validity === 'unknown' ? '<small>' + esc(reliability.text('unknown', l)) + '</small>' : '') +
         '</a></li>';
     }
@@ -389,11 +408,11 @@
         }
         summary += '<p>' + esc(result?.uncertain ? NDAlertTools.t(result.checkedAt ? 'fallback' : 'unavailable', l) :
           !result ? NDAlertTools.t('checking', l) : result.fallback ? NDAlertTools.t('fallback', l) :
-            result.rows.length ? '' : t(place.id === 'nearby' ? 'nearbyEmpty' : 'noAlerts', l)) +
+            result.rows.length ? '' : t(isGlobal(place) ? 'nearbyEmpty' : 'noAlerts', l)) +
           '</p>';
         if (result?.rows.length) summary += '<ul>' + result.rows.slice(0, 3).map(row => renderWarning(row, place, l, result)).join('') + '</ul>';
         if (result?.rows.length > 3) {
-          summary += place.id === 'nearby' ?
+          summary += isGlobal(place) ?
             '<details class="saved-more"><summary>' + esc(t('remaining', l)) + ' (' + (result.rows.length - 3) +
             ')</summary><ul>' + result.rows.slice(3).map(row => renderWarning(row, place, l, result)).join('') + '</ul></details>' :
             '<a href="' + esc(placeUrl(place)) + '">' + esc(t('more', l)) + ' (' + result.rows.length + ')</a>';
@@ -427,10 +446,8 @@
           (manage ? '' : '<a href="#/settings?notifications=1">' + esc(t('settings', l)) + '</a>') + '</header>' +
           (current.length ? '<div class="saved-places-grid">' + current.map(place => renderCard(place, manage)).join('') + '</div>' :
             '<p>' + esc(t('empty', l)) + '</p>') +
-          '<div class="saved-places-actions"><a class="btn btn-outline" href="#/china?choose=1">' + esc(t('china', l)) +
-          '</a><a class="btn btn-outline" href="#/bulletins">' + esc(t('us', l)) +
-          '</a><button type="button" class="btn btn-outline" data-locate-place' +
-          (locationStatus === 'locating' ? ' disabled' : '') + '>' + esc(t('locate', l)) + '</button></div>' +
+          '<div class="saved-places-actions"><button type="button" class="btn btn-outline" data-add-place aria-haspopup="dialog">' +
+          esc(t('addPlace', l)) + '</button></div>' +
           '<p role="status" class="saved-place-status">' + esc(locationStatus ? t(locationStatus, l) : '') + '</p>';
         if (node.ndPlacesHtml === html) return;
         const expanded = node.querySelector('.saved-more')?.open;
@@ -453,6 +470,88 @@
         const saved = current.some(place => place.id === button.dataset.savePlace);
         button.setAttribute('aria-pressed', String(saved));
         button.textContent = t(saved ? 'saved' : 'save', l);
+      });
+    }
+
+    let worldCities;
+    function openPlacePicker(panel) {
+      if (document.getElementById('saved-place-picker')) return;
+      const l = lang();
+      panel.insertAdjacentHTML('afterend', '<dialog id="saved-place-picker" class="saved-place-picker" aria-labelledby="saved-place-picker-title">' +
+        '<header><h2 id="saved-place-picker-title">' + esc(t('addPlace', l)) + '</h2><form method="dialog">' +
+        '<button class="btn btn-outline">' + esc(i18n.t('close', l)) + '</button></form></header>' +
+        '<label for="saved-place-query">' + esc(t('searchPlace', l)) + '</label>' +
+        '<input type="search" id="saved-place-query" aria-describedby="saved-place-hint" maxlength="150" autofocus>' +
+        '<p id="saved-place-hint">' + esc(t('searchHint', l)) + '</p>' +
+        '<button type="button" class="btn btn-outline" data-locate-place' + (locationStatus === 'locating' ? ' disabled' : '') +
+        '>' + esc(t('locate', l)) + '</button>' +
+        '<p role="status" data-search-status></p><ul data-place-results></ul></dialog>');
+      const dialog = document.getElementById('saved-place-picker');
+      const input = dialog.querySelector('input');
+      const list = dialog.querySelector('ul');
+      const status = dialog.querySelector('[data-search-status]');
+      const fold = value => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+      const options = districts.allCityGeo().map(city => ({
+        id: 'cn-' + city.adcode, name: i18n.placeName(city.name, l),
+        keywords: city.name + ' ' + i18n.placeName(city.name, 'en') + ' ' + city.province + ' China 中国',
+        scope: 'WeatherCN · ' + t('china', l)
+      })).concat(Object.entries(root.NDLiveBulletins.areas).map(([code, name]) => ({
+        id: 'us-' + code, name, keywords: code + ' United States USA 美国', scope: 'NWS · ' + t('us', l)
+      })));
+      let matches = [];
+      let catalogLoaded = false;
+      let catalogFailed = false;
+      function renderMatches() {
+        const query = input.value.trim();
+        const coordinate = /^([+-]?\d+(?:\.\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?)$/.exec(query);
+        const [lat, lon] = coordinate ? coordinate.slice(1).map(Number) : [];
+        const tokens = fold(query).split(/\s+/);
+        matches = coordinate && hasCoordinates({ lat, lon }) ?
+          [{ id: pointId(lat, lon), name: lat + ', ' + lon, lat, lon }] :
+          query ? options.filter(({name, keywords}) =>
+            tokens.every(token => fold(name + ' ' + keywords).includes(token))).slice(0, 20) : [];
+        const saved = new Set(places().map(place => place.id));
+        list.innerHTML = matches.map((place, index) => '<li><button type="button" class="btn btn-outline" data-place-index="' + index +
+          '"' + (saved.has(place.id) ? ' disabled' : '') + '><strong>' + esc(place.name) + '</strong><small>' +
+          esc((place.scope || label(place)) + (saved.has(place.id) ? ' · ' + t('saved', l) : '')) + '</small></button></li>').join('');
+        status.textContent = catalogFailed ? t('catalogError', l) :
+          catalogLoaded && query && !matches.length ? t('searchEmpty', l) : '';
+      }
+      input.addEventListener('input', renderMatches);
+      dialog.addEventListener('close', () => {
+        dialog.remove();
+        panel.querySelector('[data-add-place]')?.focus({ preventScroll: true });
+      }, { once: true });
+      dialog.addEventListener('click', event => {
+        if (event.target.closest('[data-locate-place]')) {
+          dialog.close();
+          locate();
+        }
+        const choice = event.target.closest('[data-place-index]');
+        if (choice && !choice.disabled) {
+          const {id, name, lat, lon} = matches[Number(choice.dataset.placeIndex)];
+          dialog.close();
+          add(id.startsWith('point:') ? { id, name, lat, lon } : { id });
+        }
+      });
+      dialog.showModal();
+      worldCities ||= fetch('assets/world-cities.json').then(response => {
+        if (!response.ok) throw new Error('City catalog unavailable');
+        return response.json();
+      }).catch(() => {
+        worldCities = null;
+        return null;
+      });
+      worldCities.then(cities => {
+        if (!dialog.open) return;
+        catalogLoaded = true;
+        catalogFailed = !Array.isArray(cities);
+        for (const city of catalogFailed ? [] : cities) {
+          if (!city || !hasCoordinates(city) || typeof city.name !== 'string' || typeof city.country !== 'string') continue;
+          const { name, country, lat, lon } = city;
+          options.push({ id: pointId(lat, lon), name: name + ', ' + country, keywords: '', lat, lon });
+        }
+        renderMatches();
       });
     }
 
@@ -577,16 +676,16 @@
       loadedRevision = revision;
       const us = current.some(place => place.id.startsWith('us-')) ?
         root.NDLiveBulletins.loadCurrentBulletins(new AbortController().signal).catch(() => null) : null;
-      const global = current.some(place => place.id === 'nearby') ?
+      const global = current.some(isGlobal) ?
         Promise.all([root.NDGlobalFeeds.quakes(), root.NDGlobalFeeds.gdacs()]) : null;
       pending = Promise.allSettled(current.map(async place => {
         const record = resolve(place.id);
-        const report = place.id === 'nearby' ? nearbyReport(place, await global) :
+        const report = isGlobal(place) ? nearbyReport(place, await global) :
           record.type === 'us' ? usReport(record.code, await us) : await chinaReport(record.city).catch(() => null);
         if (revision !== settingsRevision) return;
         const last = results.get(place.id);
         if (report) {
-          if (place.id === 'nearby') {
+          if (isGlobal(place)) {
             for (const row of report.rows) row.distance = distanceKm(place.lat, place.lon, row.lat, row.lon);
           }
           report.rows.sort((a, b) => b.rank - a.rank || (a.distance ?? 0) - (b.distance ?? 0) || a.title.localeCompare(b.title));
@@ -611,9 +710,10 @@
     document.addEventListener('click', async event => {
       const forecast = event.target.closest('[data-outlook]');
       if (forecast) return loadForecast(forecast.dataset.outlook);
-      const target = event.target.closest('[data-save-place], [data-remove-place], [data-locate-place]');
+      const picker = event.target.closest('[data-add-place]');
+      if (picker) return openPlacePicker(picker.closest('[data-saved-panel]'));
+      const target = event.target.closest('[data-save-place], [data-remove-place]');
       if (!target) return;
-      if (target.hasAttribute('data-locate-place')) { locate(); return; }
       const toggle = target.dataset.savePlace;
       if (toggle && !places().some(place => place.id === toggle)) { add({ id: toggle }); return; }
       const id = target.dataset.removePlace || toggle;

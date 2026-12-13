@@ -1562,7 +1562,31 @@ dialog.db-modal-card::backdrop { background: transparent; }
   .main-actions { margin-top: 14px; }
   .main-actions .btn { min-height: 48px; padding: 10px 14px; font-size: .9rem; }
   .local-warning-grid { grid-template-columns: minmax(0, 1fr); }
-  .main-local .saved-places-actions .btn { min-height: 44px; }
+}
+.saved-place-picker {
+  width: min(520px, calc(100% - 24px));
+  max-height: calc(100dvh - 32px);
+  padding: clamp(12px, 4vw, 24px);
+  overflow: auto;
+  color: var(--text);
+  background: var(--card-solid);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.saved-place-picker::backdrop { background: rgb(0 0 0 / .55); }
+.saved-place-picker header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+.saved-place-picker h2 { margin: 0; font-size: 1.2rem; }
+.saved-place-picker input {
+  display: block; width: 100%; min-height: 44px; margin-block: 6px; padding: 8px;
+  font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+}
+.saved-place-picker p, .saved-place-picker small { color: var(--text-mid); }
+.saved-place-picker p { margin: 8px 0 12px; }
+.saved-place-picker p:empty { display: none; }
+.saved-place-picker ul { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.saved-place-picker li .btn {
+  width: 100%; min-height: 44px; flex-direction: column; align-items: flex-start;
+  gap: 2px; text-align: start; white-space: normal;
 }
 .saved-places-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 10px; margin-top: 12px; }
 .saved-place { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 8px; overflow-wrap: anywhere; }
