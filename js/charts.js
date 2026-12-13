@@ -143,5 +143,67 @@
     });
   }
 
-  window.__modules['charts'] = { donut: donut, bars: bars, line: line };
+  function bindValues(host, selector) {
+    const tooltip = document.createElement('output');
+    tooltip.className = 'hist-chart-tooltip';
+    tooltip.hidden = true;
+    host.append(tooltip);
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    const markFor = event => event.target.closest(selector);
+    const hide = () => { tooltip.hidden = true; };
+    const show = (mark, pointer) => {
+      if (!mark) return;
+      const bounds = mark.getBoundingClientRect();
+      tooltip.textContent = mark.dataset.chartValue;
+      tooltip.hidden = false;
+      const x = pointer?.clientX ?? (bounds.left + bounds.width / 2);
+      const top = pointer?.clientY ?? bounds.top;
+      const bottom = pointer?.clientY ?? bounds.bottom;
+      tooltip.style.left = Math.max(8, Math.min(x - tooltip.offsetWidth / 2,
+        window.innerWidth - tooltip.offsetWidth - 8)) + 'px';
+      tooltip.style.top = Math.max(8, top > tooltip.offsetHeight + 14 ?
+        top - tooltip.offsetHeight - 8 : Math.min(bottom + 8, window.innerHeight - tooltip.offsetHeight - 8)) + 'px';
+    };
+    const pointerFor = (mark, event) => mark?.hasAttribute('data-chart-pointer') ? event : undefined;
+    host.addEventListener('pointerover', event => {
+      const mark = markFor(event);
+      if (event.pointerType === 'mouse') show(mark, pointerFor(mark, event));
+    }, options);
+    host.addEventListener('pointerout', event => {
+      const mark = markFor(event);
+      if (event.pointerType === 'mouse' && mark && !mark.contains(event.relatedTarget)) hide();
+    }, options);
+    host.addEventListener('pointerdown', event => {
+      const mark = markFor(event);
+      if (mark && event.pointerType !== 'mouse') show(mark, pointerFor(mark, event));
+      else if (!mark) hide();
+    }, options);
+    host.addEventListener('pointercancel', hide, options);
+    host.addEventListener('contextmenu', event => { if (markFor(event)) event.preventDefault(); }, options);
+    host.addEventListener('focusin', event => show(markFor(event)), options);
+    host.addEventListener('focusout', event => { if (markFor(event)) hide(); }, options);
+    host.addEventListener('keydown', event => {
+      if (event.key === 'Escape') hide();
+      const mark = markFor(event);
+      if (!mark) return;
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        show(mark);
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        const next = event.key === 'ArrowLeft' ? mark.previousElementSibling : mark.nextElementSibling;
+        if (next?.matches(selector)) {
+          event.preventDefault();
+          mark.setAttribute('tabindex', '-1');
+          next.setAttribute('tabindex', '0');
+          next.focus();
+        }
+      }
+    }, options);
+    window.addEventListener('scroll', hide, { capture: true, ...options });
+    return { tooltip, show, hide, stop: () => { controller.abort(); tooltip.remove(); } };
+  }
+
+  window.__modules['charts'] = { donut: donut, bars: bars, line: line, bindValues: bindValues };
 })();

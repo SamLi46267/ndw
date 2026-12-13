@@ -64,6 +64,7 @@
   let mountState;
   let cleanup;
   let observeCharts = () => {};
+  let hideChartValue = () => {};
 
   function watchChartAnimations(view) {
     if (!root.IntersectionObserver) return () => {};
@@ -99,10 +100,18 @@
     };
   }
 
+  function chartValue(label, count, total) {
+    const share = total ? ' (' + (count / total).toLocaleString(lang(), {
+      style: 'percent', maximumFractionDigits: 1
+    }) + ')' : '';
+    return ' data-chart-value="' + esc(label + ' · ' + text('count') + ': ' + count.toLocaleString(lang()) + share) + '"';
+  }
+
   function bars(rows) {
     const max = Math.max(1, ...rows.map(row => row.value));
-    return '<ul class="real-time-bars">' + rows.map(row =>
-      '<li style="--series-color:' + esc(row.color) + '"><span>' + esc(row.label) +
+    return '<ul class="real-time-bars">' + rows.map((row, index) =>
+      '<li tabindex="' + (index ? -1 : 0) + '"' + chartValue(row.label, row.value) +
+      ' style="--series-color:' + esc(row.color) + '"><span>' + esc(row.label) +
       '</span><strong>' + esc(row.value) + '</strong><i aria-hidden="true"><b style="width:' +
       (100 * row.value / max) + '%"></b></i></li>').join('') + '</ul>';
   }
@@ -110,15 +119,26 @@
   function radialChart(rows, hole) {
     const total = rows.reduce((sum, row) => sum + row.value, 0);
     let cursor = 0;
-    const stops = rows.filter(row => row.value > 0).map(row => {
-      const start = cursor;
+    const stops = [], targets = [];
+    const point = fraction => [50 + 50 * Math.sin(2 * Math.PI * fraction),
+      50 - 50 * Math.cos(2 * Math.PI * fraction)].join(' ');
+    for (const row of rows) {
+      if (row.value <= 0) continue;
+      const start = cursor / total;
       cursor += row.value;
-      return row.color + ' ' + (100 * start / total) + '% ' + (100 * cursor / total) + '%';
-    });
+      const end = cursor / total;
+      stops.push(row.color + ' ' + (100 * start) + '% ' + (100 * end) + '%');
+      const sector = row.value === total ? '<circle cx="50" cy="50" r="50"' :
+        '<path d="M 50 50 L ' + point(start) + ' A 50 50 0 ' + (end - start > .5 ? 1 : 0) +
+        ' 1 ' + point(end) + ' Z"';
+      targets.push(sector + ' data-chart-pointer' + chartValue(row.label, row.value, total) + '/>');
+    }
     return '<div class="real-time-ring-layout"><div class="real-time-ring" aria-hidden="true" style="--ring-segments:' +
-      esc(stops.join(',')) + '">' + (hole ? '<span>' + total.toLocaleString(lang()) + '</span>' : '') + '</div>' +
-      '<ul class="real-time-ring-key">' + rows.map(row =>
-        '<li><i aria-hidden="true" style="--series-color:' + esc(row.color) + '"></i><span>' + esc(row.label) +
+      esc(stops.join(',')) + '"><svg class="real-time-ring-hit" viewBox="0 0 100 100">' + targets.join('') + '</svg>' +
+      (hole ? '<span>' + total.toLocaleString(lang()) + '</span>' : '') + '</div>' +
+      '<ul class="real-time-ring-key">' + rows.map((row, index) =>
+        '<li tabindex="' + (index ? -1 : 0) + '"' + chartValue(row.label, row.value, total) +
+        '><i aria-hidden="true" style="--series-color:' + esc(row.color) + '"></i><span>' + esc(row.label) +
         '</span><strong>' + esc(row.value) + '</strong></li>').join('') + '</ul></div>';
   }
 
@@ -148,6 +168,7 @@
   function setChartView(event) {
     const select = event.target.closest('select[data-chart-view]');
     if (!select || !viewTypes.includes(select.value)) return;
+    hideChartValue();
     const chart = select.closest('[data-chart-key]');
     chartViews.set(chart.dataset.chartKey, select.value);
     chart.querySelectorAll('[data-chart-format]').forEach(panel => {
@@ -158,6 +179,7 @@
   }
 
   function updateChartCards(panel, html) {
+    hideChartValue();
     const focused = panel.contains(document.activeElement) && document.activeElement.matches('[data-chart-view]')
       ? document.activeElement.id : '';
     panel.innerHTML = html;
@@ -216,10 +238,13 @@
     const positions = new Map(points.map((point, index) => [point.at, x(index)]));
     const paths = segments.filter(segment => segment.length > 1).map(segment =>
       '<polyline class="monitor-trend-line" points="' + segment.map(point => positions.get(point.at) + ',' + y(point.count)).join(' ') + '"/>').join('');
-    const dots = points.map(point =>
-      '<circle data-observation-at="' + point.at + '" cx="' + positions.get(point.at) + '" cy="' + y(point.count) +
-      '" r="3.4"><title>' + new Date(point.at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC · ' +
-      esc(point.count.toLocaleString(locale)) + '</title></circle>').join('');
+    const dots = points.map((point, index) => {
+      const time = new Date(point.at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+      const value = text('count') + ': ' + point.count.toLocaleString(locale);
+      return '<circle data-observation-at="' + point.at + '" cx="' + positions.get(point.at) + '" cy="' + y(point.count) +
+        '" r="3.4" role="img" tabindex="' + (index ? -1 : 0) + '" aria-label="' + esc(time + ' · ' + value) +
+        '"' + chartValue(time, point.count) + '/>';
+    }).join('');
     const spacing = Math.max(1, Math.ceil((points.length - 1) / Math.max(1, Math.floor((right - left) / 90))));
     const dateLabels = points.map((point, index) => {
       const last = points.length - 1;
@@ -232,7 +257,7 @@
     const tableRows = points.map(point =>
       '<tr data-observation-at="' + point.at + '" data-observation-count="' + point.count + '"><th scope="row">' +
       stamp(point.at) + '</th><td>' + esc(point.count.toLocaleString(locale)) + '</td></tr>').join('');
-    return '<svg class="monitor-trend-graphic" viewBox="0 0 ' + width + ' 186" role="img" aria-labelledby="monitor-trend-title-' +
+    return '<svg class="monitor-trend-graphic" viewBox="0 0 ' + width + ' 186" role="group" aria-labelledby="monitor-trend-title-' +
       key + '"><title id="monitor-trend-title-' + key + '">' + esc(text('trend') + ' · ' + text('past' + hours)) +
       '</title><g class="monitor-trend-axis">' + grid + dateLabels + '</g>' + paths + dots + '</svg>' +
       '<details class="monitor-values"><summary>' + esc(text('values')) + '</summary>' +
@@ -242,6 +267,7 @@
 
   function renderTrend(panel, key, city, cityName) {
     if (!mountState || !panel) return;
+    hideChartValue();
     mountState.panels.set(key, { panel, city, cityName });
     const hours = selectedRanges.get(key) || 168;
     const archiveState = mountState.archives.get(key);
@@ -381,6 +407,7 @@
   function unmount() {
     cleanup?.();
     cleanup = null;
+    hideChartValue = () => {};
   }
 
   function mountChinaCoverage(panel) {
@@ -395,6 +422,7 @@
         const isCached = data.cached || root.navigator.onLine === false;
         const key = [data.fresh, data.older, data.missing, isCached].join(':');
         if (key !== previous) {
+          hideChartValue();
           previous = key;
           const format = value => value.toLocaleString(lang());
           const categories = [['fresh', 'coverageFresh'], ['older', 'coverageOlder'], ['missing', 'coverageMissing']];
@@ -403,15 +431,17 @@
             ' <small>/ ' + esc(format(data.total)) + '</small></strong><span>' + esc(text('coverageCount')) + '</span></div>' +
             '<p class="real-time-chart-source">' + esc('WeatherCN · ' + text(isCached ? 'coverageCached' : 'published')) + '</p>' +
             '<div class="coverage-track" data-chart-animation="china-coverage" aria-hidden="true"><div class="coverage-segments">' +
-            categories.filter(([name]) => data[name] > 0).map(([name]) =>
-              '<span class="coverage-' + name + '" style="flex:' + data[name] + '"></span>').join('') + '</div></div>' +
-            '<ul class="coverage-key">' + categories.map(([name, label]) =>
-              '<li><i aria-hidden="true" class="coverage-' + name + '"></i><span>' + esc(text(label)) +
+            categories.filter(([name]) => data[name] > 0).map(([name, label]) =>
+              '<span class="coverage-' + name + '" style="flex:' + data[name] + '"' +
+                chartValue(text(label), data[name], data.total) + '></span>').join('') + '</div></div>' +
+            '<ul class="coverage-key">' + categories.map(([name, label], index) =>
+              '<li tabindex="' + (index ? -1 : 0) + '"' + chartValue(text(label), data[name], data.total) + '><i aria-hidden="true" class="coverage-' + name + '"></i><span>' + esc(text(label)) +
               '</span><strong>' + esc(format(data[name])) + '</strong></li>').join('') + '</ul>' +
             '<p class="coverage-note">' + esc(text('coverageWindow').replace('{hours}', format(hours))) + '</p>';
         }
         if (Number.isFinite(data.nextExpiry)) expiryTimer = setTimeout(paint, Math.max(0, data.nextExpiry - Date.now()));
       } else {
+        hideChartValue();
         previous = '';
         body.innerHTML = '<p class="state-box" role="status">' + esc(web('dataUnavailable')) + '</p>';
       }
@@ -458,6 +488,8 @@
       '</summary><div data-coverage-body>' + esc(T().loading) + '</div></details>';
     host.append(citySection);
     const stop = watchChartAnimations(citySection);
+    const values = root.__modules.charts.bindValues(citySection, '[data-chart-value]');
+    hideChartValue = values.hide;
     const coverage = mountChinaCoverage(citySection.querySelector('.real-time-coverage'));
     mountState = { controller, archives: new Map(), panels: new Map(), citySection, coverage };
     citySection.addEventListener('change', setChartView, options);
@@ -468,7 +500,7 @@
     }, options);
     root.addEventListener('offline', coverage.refresh, options);
     document.addEventListener('visibilitychange', coverage.refresh, options);
-    cleanup = () => { controller.abort(); coverage.stop(); stop(); mountState = null; };
+    cleanup = () => { controller.abort(); coverage.stop(); stop(); values.stop(); mountState = null; };
   }
 
   function mount(view) {
@@ -492,6 +524,8 @@
       { panel: globalPanel.querySelector('[data-monitor-feed="earthquakes"]'), load: feeds.quakes, render: renderEarthquakes }
     ];
     const stopChartAnimations = watchChartAnimations(view);
+    const values = root.__modules.charts.bindValues(view, '.real-time-page [data-chart-value]');
+    hideChartValue = values.hide;
     const controller = new AbortController();
     mountState = { controller, archives: new Map(), panels: new Map() };
     renderTrend(globalPanel.nextElementSibling, 'global');
@@ -557,6 +591,7 @@
     cleanup = () => {
       controller.abort();
       stopChartAnimations();
+      values.stop();
       mountState = null;
       view.removeEventListener('change', setChartView);
       view.removeEventListener('change', chooseRange);

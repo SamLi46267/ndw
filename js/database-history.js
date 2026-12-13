@@ -353,54 +353,11 @@
     const searchable = typeof root.HTMLDialogElement?.prototype.showModal === 'function';
     const shared = new URLSearchParams(root.location.hash.split('?')[1]);
     const sharedLanguage = shared.get('locale');
-    const tooltip = document.createElement('output');
-    tooltip.className = 'hist-chart-tooltip';
-    tooltip.hidden = true;
-    const chartMark = e => e.target.closest('.hist-plot [data-chart-value]');
-    const hideValue = () => { tooltip.hidden = true; };
-    const showValue = mark => {
-      if (!mark) return;
-      const bounds = mark.getBoundingClientRect();
-      tooltip.textContent = mark.dataset.chartValue;
-      tooltip.hidden = false;
-      tooltip.style.left = Math.max(8,Math.min(bounds.left+(bounds.width-tooltip.offsetWidth)/2,
-        root.innerWidth-tooltip.offsetWidth-8)) + 'px';
-      tooltip.style.top = (bounds.top > tooltip.offsetHeight+14 ?
-        bounds.top-tooltip.offsetHeight-8 : Math.min(bounds.bottom+8,root.innerHeight-tooltip.offsetHeight-8)) + 'px';
-    };
-    host.onpointerover = e => { if (e.pointerType === 'mouse') showValue(chartMark(e)); };
-    host.onpointerout = e => { if (e.pointerType === 'mouse' && chartMark(e) && !chartMark(e).contains(e.relatedTarget)) hideValue(); };
-    host.onpointerdown = e => {
-      const mark = chartMark(e);
-      if (mark && e.pointerType === 'touch') showValue(mark);
-      else if (!mark) hideValue();
-    };
-    host.onpointercancel = hideValue;
-    host.oncontextmenu = e => { if (chartMark(e)) e.preventDefault(); };
-    const chartEvents = new AbortController();
-    const eventOptions = {signal:chartEvents.signal};
-    host.addEventListener('focusin',e=>showValue(chartMark(e)),eventOptions);
-    host.addEventListener('focusout',e=>{ if (chartMark(e)) hideValue(); },eventOptions);
-    host.onkeydown = e => {
-      if (e.key === 'Escape') hideValue();
-      const mark = chartMark(e);
-      if (!mark) return;
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        showValue(mark);
-      }
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        const next = e.key === 'ArrowLeft' ? mark.previousElementSibling : mark.nextElementSibling;
-        if (next?.hasAttribute('data-chart-value')) {
-          e.preventDefault();
-          mark.setAttribute('tabindex','-1');
-          next.setAttribute('tabindex','0');
-          next.focus();
-        }
-      }
-    };
-    root.addEventListener('scroll',hideValue,{capture:true,...eventOptions});
-    removeChartValues = () => chartEvents.abort();
+    const chartValueSelector = '.hist-plot [data-chart-value]';
+    const chartMark = event => event.target.closest(chartValueSelector);
+    const { tooltip, hide: hideValue, show: showValue, stop } =
+      root.__modules.charts.bindValues(host, chartValueSelector);
+    removeChartValues = stop;
 
     let plotX = 'time', plotY = 'value', plotType = 'line', selection, selectionLabel = '';
     let view = 'overview';

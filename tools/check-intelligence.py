@@ -173,6 +173,35 @@ def check_current(browser, device):
     expect(us.locator('[data-category-group="us-types"]')).not_to_contain_text('Winter Storm Watch')
     expect(us.locator('[data-category-group="us-types"]')).not_to_contain_text('Flood Watch')
 
+    tooltip = page.locator(".hist-chart-tooltip")
+    for mode in ("ring", "pie"):
+        global_card.locator("[data-chart-view]").select_option(mode)
+        graphic = global_card.locator(f'[data-chart-format="{mode}"] .real-time-ring')
+        graphic.scroll_into_view_if_needed()
+        sector = graphic.locator("[data-chart-value]").first
+        expect(sector).to_be_visible()
+        bounds = graphic.bounding_box()
+        x = bounds["x"] + .93 * bounds["width"]
+        y = bounds["y"] + .5 * bounds["height"]
+        if device.get("has_touch"):
+            page.touchscreen.tap(x, y)
+        else:
+            page.mouse.move(x, y)
+        expect(tooltip).to_have_text(sector.get_attribute("data-chart-value"))
+        expect(tooltip).to_contain_text("Count: 1 (50%)")
+        page.keyboard.press("Escape")
+        expect(tooltip).to_be_hidden()
+    global_card.locator("[data-chart-view]").select_option("bar")
+    bar = global_card.locator(".real-time-bars li").first
+    bar.focus()
+    expect(tooltip).to_have_text(bar.get_attribute("data-chart-value"))
+    page.keyboard.press("ArrowRight")
+    next_bar = global_card.locator(".real-time-bars li").nth(1)
+    expect(next_bar).to_be_focused()
+    expect(tooltip).to_have_text(next_bar.get_attribute("data-chart-value"))
+    page.keyboard.press("Escape")
+    expect(tooltip).to_be_hidden()
+
     set_range(global_region, 168)
     rows(global_region, [(96, 3), (72, 4), (25, 7), (0.1, 2)])
     expect(chart(global_region).locator('.monitor-trend-line')).to_have_count(2)
@@ -180,6 +209,15 @@ def check_current(browser, device):
     rows(global_region, [(240, 9), (96, 3), (72, 4), (25, 7), (0.1, 2)])
     set_range(global_region, 24)
     rows(global_region, [(2.25, 0), (1.75, 5), (0.1, 2)])
+    dot = chart(global_region).locator('circle[data-observation-at="' + str(timestamp(2.25)) + '"]')
+    dot.scroll_into_view_if_needed()
+    if device.get("has_touch"):
+        dot.tap()
+    else:
+        dot.hover()
+    expect(tooltip).to_have_text("2026-07-10 01:45 UTC · Count: 0")
+    page.keyboard.press("Escape")
+    expect(tooltip).to_be_hidden()
     set_range(us, 168)
     rows(us, [(72, 1), (5, 3), (0.1, 1)])
     page.locator('[data-monitor-jump="us"]').click()
@@ -239,7 +277,7 @@ if __name__ == "__main__":
             devices = [playwright.devices["iPad (gen 7) landscape"]]
         else:
             browser = playwright.chromium.launch(executable_path=os.getenv("CHROME_BIN", "/usr/bin/chromium"))
-            devices = [{"viewport": {"width": width, "height": 844}} for width in (390, 1380)]
+            devices = [{"viewport": {"width": width, "height": 844}, "has_touch": width == 390} for width in (390, 1380)]
         for device in devices:
             check_current(browser, device)
             check_degraded(browser, device)
