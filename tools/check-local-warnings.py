@@ -83,16 +83,7 @@ def verify_fallback(panel, label="查看当地官方预警"):
 
 
 def select_language(page, code):
-    toggle = page.locator("#navbar .nav-toggle")
-    if toggle.is_visible():
-        if toggle.get_attribute("aria-expanded") != "true":
-            toggle.click()
-        picker = page.locator("#navDrawer .nav-lang-select")
-    else:
-        picker = page.locator("#navbar .nav-inner .nav-lang-select")
-    picker.select_option(code)
-    if toggle.is_visible() and toggle.get_attribute("aria-expanded") == "true":
-        toggle.click()
+    page.locator("#navbar .site-topbar .nav-lang-select").select_option(code)
 
 
 def select_place(page, city, district):
@@ -108,6 +99,7 @@ def main(browser):
     )
     expect(panel.locator("h2")).to_have_text("广州市")
     expect(panel.locator(".local-status strong")).to_have_text("有生效预警")
+    expect(panel.locator('.local-warning-card[data-urgency="orange"]')).to_have_count(1)
     source = page.locator("[data-main-source]")
     expect(source).to_have_text("华风爱科天气API（中国气象局授权）")
     for code, label in {
@@ -207,6 +199,7 @@ def main(browser):
             expect(panel).not_to_contain_text(checked_at + " 北京时间")
         expect(page.locator("#connectionNotice")).to_be_hidden()
         expect(panel.locator(".local-warning-card")).to_have_count(int(has_record))
+        expect(panel.locator(".local-warning-card[data-urgency]")).to_have_count(0)
         if has_record:
             card = panel.locator(".local-warning-history")
             expect(card).to_contain_text("历史记录")
@@ -329,7 +322,7 @@ def verify_real_time_data(browser, *, desktop=False):
     expect(page.locator(".real-time-page > h1")).to_have_text("Real-time Data")
     if page.locator("#analyticsPrompt").is_visible():
         page.locator('#analyticsPrompt [data-value="decline"]').click()
-    expect(page.locator('#navbar .navbar .nav-link[href="#/real-time-data"]')).to_have_attribute("aria-current", "page")
+    expect(page.locator('#navDrawer .site-nav-link[href="#/real-time-data"]')).to_have_attribute("aria-current", "page")
     expect(page.locator(".real-time-region > header > h2")).to_have_text(["Global Hazards", "United States"])
     global_panel = page.locator("[data-real-time-global]")
     expect(global_panel.locator(".real-time-bars")).to_have_count(2)

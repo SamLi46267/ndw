@@ -230,8 +230,10 @@
   function resizeGame() {
     if (!container || !frameEl.clientWidth) return;
     container.classList.add('game-surface');
-    var width = Math.max(1, container.clientWidth);
-    var height = Math.min(560, Math.max(190, Math.round(width * 0.72)), Math.max(190, Math.round(root.innerHeight * 0.66)));
+    var stage = frameEl.querySelector('.game-stage');
+    var width = Math.max(1, stage ? stage.clientWidth : container.clientWidth);
+    var height = stage ? Math.max(1, stage.clientHeight) :
+      Math.min(560, Math.max(190, Math.round(width * 0.72)), Math.max(190, Math.round(root.innerHeight * 0.66)));
     var pixelRatio = Math.min(width < 640 ? 1.5 : 2, root.devicePixelRatio || 1);
     if (width === gameWidth && height === gameHeight && pixelRatio === gamePixelRatio) return;
     gameWidth = width;
@@ -239,7 +241,7 @@
     gamePixelRatio = pixelRatio;
     container.tabIndex = 0;
     container.setAttribute('aria-label', L.gamePlayArea || 'Play area');
-    container.style.height = height + 'px';
+    if (!stage) container.style.height = height + 'px';
     if (renderer) {
       if (renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio);
       renderer.setSize(width, height, false);
@@ -2644,7 +2646,7 @@
       if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibilityChange);
       if (root.ResizeObserver) {
         gameResizeObserver = new ResizeObserver(resizeGame);
-        gameResizeObserver.observe(frameEl);
+        gameResizeObserver.observe(frameEl.querySelector('.game-stage') || frameEl);
       }
       syncInitialFrame();
       container.focus({ preventScroll: true });

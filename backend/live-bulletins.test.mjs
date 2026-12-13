@@ -66,6 +66,17 @@ test('NWS escapes upstream text and retains the official link', () => {
   assert.doesNotMatch(olderHtml, /class="bulletin-severity"/);
 });
 
+test('only verified, uncancelled bulletins with reported high severity receive urgent styling', () => {
+  const render = (severity, verified, cancelled = false) => bulletins.rowHtml({
+    id: 'fixture', event: 'Flood Warning', area: 'Example County', severity, sent: now, cancelled
+  }, bulletins.messages.en, () => iso(0), 'en', verified);
+  assert.match(render('extreme', true), /data-urgency="red"/);
+  assert.match(render('severe', true), /data-urgency="orange"/);
+  for (const html of [render('severe', false), render('extreme', true, true), render('moderate', true), render('', true)]) {
+    assert.doesNotMatch(html, /data-urgency=/);
+  }
+});
+
 test('every supported language supplies all feed controls and status text', () => {
   for (const [lang, copy] of Object.entries(bulletins.messages)) {
     assert.deepEqual(Object.keys(copy).sort(), Object.keys(bulletins.messages.en).sort());

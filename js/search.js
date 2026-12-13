@@ -286,7 +286,7 @@
       window.addEventListener('keydown', function (e) {
         if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
           e.preventDefault();
-          open();
+          if (!document.body.classList.contains('playing-game') && !document.getElementById('navDrawer')?.open) open();
         }
       });
 

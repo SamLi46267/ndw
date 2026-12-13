@@ -1,0 +1,171 @@
+/* The same primary destinations appear in the desktop header and mobile dock. */
+:root { --site-header-height: 60px; --site-dock-height: 0px; }
+html { scroll-padding-block: calc(var(--site-header-height) + env(safe-area-inset-top) + 8px) var(--site-dock-height); }
+#navbar {
+  position: sticky; inset: 0 0 auto; width: auto; z-index: 90;
+  padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+  background: var(--card-solid); border-bottom: 1px solid var(--border);
+}
+#navbar .site-topbar {
+  max-width: 1500px; min-width: 0; min-height: var(--site-header-height); margin-inline: auto;
+  display: flex; align-items: center; justify-content: space-between; gap: clamp(4px, 1vw, 16px);
+}
+#navbar .site-wordmark { flex: 0 1 auto; gap: 6px; min-width: 0; padding: 0; color: var(--text); white-space: nowrap; }
+.site-wordmark > svg { width: 27px; height: 27px; flex: none; }
+.site-wordmark > span { overflow: hidden; text-overflow: ellipsis; }
+#navbar .site-topbar .site-desktop-nav { display: flex; flex-direction: row; align-items: center; gap: 4px; }
+.site-top-controls { display: flex; align-items: center; flex: none; gap: 4px; }
+#navbar .site-icon-button, #navbar .site-nav-link, .site-language {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 44px; min-height: 44px; padding: 4px 8px; text-decoration: none;
+  border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--text);
+  font: 600 .82rem/1.15 system-ui, sans-serif; cursor: pointer; white-space: nowrap;
+}
+#navbar .site-top-controls .nav-search-btn { margin: 0; width: auto; }
+#navbar :is(.site-nav-link, .site-icon-button, .site-language):hover { background: var(--card-hover); border-color: var(--border); }
+#navbar .site-nav-link[aria-current="page"] {
+  background: var(--card-hover); box-shadow: none; color: var(--text); text-decoration: underline;
+  text-underline-offset: .25em;
+}
+#navbar :is(.site-icon-button, .site-nav-link) svg { inline-size: 18px; block-size: 18px; flex: none; }
+#navbar .nav-toggle span { display: none; }
+.site-language { position: relative; min-width: 48px; border-color: var(--border); }
+#navbar .site-language select {
+  position: absolute; inset: 0; padding: 0; border: 0; opacity: 0; cursor: pointer;
+}
+#navbar .site-language:focus-within { outline: 2px solid var(--holo); outline-offset: 1px; }
+#navbar .site-bottom-nav { display: none; }
+#navbar .emergency-action, #navbar .emergency-action[aria-current="page"], #view .aid-card .emergency-action {
+  background: #851d31; border-color: #c95b6b; color: #fff;
+}
+#navbar .emergency-action:hover, #view .aid-card .emergency-action:hover { background: #a3233c; color: #fff; border-color: #e28a98; }
+#view, #siteFooter { margin-inline: 0; }
+#view { padding-top: 0; }
+#connectionNotice:not([hidden]) { margin-top: 0; }
+.site-drawer {
+  position: fixed; inset: calc(var(--site-header-height) + env(safe-area-inset-top) + 6px) max(10px, env(safe-area-inset-right)) auto auto;
+  width: min(360px, calc(100% - 20px)); max-height: calc(100dvh - 80px);
+  margin: 0; padding: 12px; overflow: auto; border: 1px solid var(--border);
+  border-radius: 9px; background: var(--card-solid); color: var(--text);
+}
+.site-drawer::backdrop { background: rgb(0 0 0 / .42); }
+.site-drawer > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.site-drawer h2 { margin: 0; font-size: 1rem; }
+.site-drawer [data-nav-panel]:not([hidden]) { display: grid; gap: 4px; margin-top: 8px; }
+#navbar .site-drawer .site-nav-link { justify-content: flex-start; white-space: normal; }
+body.gmap-lock #navbar, body.playing-game #navbar, body.playing-game #siteFooter,
+body.playing-game #connectionNotice { display: none; }
+
+@media (max-width: 980px) {
+  :root { --site-header-height: 53px; --site-dock-height: calc(58px + env(safe-area-inset-bottom)); }
+  #navbar .site-topbar .site-desktop-nav { display: none; }
+  #navbar .site-top-controls .site-icon-button > span { display: none; }
+  #navbar .site-bottom-nav {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px;
+    position: fixed; inset: auto 0 0; height: var(--site-dock-height);
+    padding: 3px max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left));
+    background: var(--card-solid); border-top: 1px solid var(--border);
+  }
+  #navbar .site-bottom-nav .site-nav-link { flex-direction: column; gap: 2px; min-width: 0; padding-inline: 2px; font-size: .7rem; }
+  #navbar .site-bottom-nav .site-nav-link span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  #siteFooter { padding-bottom: var(--site-dock-height); }
+  .site-drawer {
+    inset: auto max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left));
+    width: auto; max-height: calc(100dvh - var(--site-header-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px);
+  }
+}
+@media (max-width: 360px) {
+  #navbar .site-wordmark { font-size: .82rem; }
+  #navbar .site-top-controls { gap: 1px; }
+}
+
+/* A native select's intrinsic width can otherwise stretch localized archive filters. */
+.hist-region-filter, .hist-region-filter label { min-width: 0; max-width: 100%; }
+.hist-region-filter select { min-width: 0; }
+
+ /* Alert emphasis follows verified activity. Severity descriptions and map keys still convey data. */
+[data-urgency="red"] { --urgent-accent: var(--red); }
+[data-urgency="orange"] { --urgent-accent: var(--orange); }
+:is(#view .alert-card, .bulletin-row[data-accent], .disaster-record[data-hazard], .saved-warning[data-warning-color], .gitem-gdacs) {
+  border-color: var(--border); border-inline-start-width: 1px; box-shadow: none;
+}
+#view .alert-card:not([data-urgency]):hover { border-color: var(--border-strong); }
+#view .alert-card:not([data-urgency])::before { background: transparent; }
+#view .detail-hero:not([data-urgency]) { background: var(--bg); }
+#view .bulletin-row:not([data-urgency]) > summary { background: transparent; }
+#view .disaster-record:not([data-urgency]) :is(.disaster-visual-summary, summary > strong) {
+  background: transparent; color: var(--text); border-color: var(--border);
+}
+#view :is(.alert-card,.bulletin-row,.disaster-record,.saved-warning,.gitem-gdacs)[data-urgency] {
+  border-color: var(--urgent-accent); border-inline-start-width: 4px;
+}
+#view .detail-hero[data-urgency] { border-bottom-color: var(--urgent-accent); }
+#view :is(.overview-panel,.panel-card,.dcard,.set-card,.plan-card,.product-card,.rescue-place,.rescue-org) { box-shadow: none; }
+#view :is(.product-card,.phone-card,.aid-card,.rescue-place,.rescue-org):hover { border-color: var(--border-strong); box-shadow: none; }
+#view .tl-dot { box-shadow: none; }
+body:not(.playing-game) #view .btn-green:not(.emergency-action) {
+  background: var(--card-hover); border-color: var(--border-strong); color: var(--text);
+}
+body:not(.playing-game) #view .btn-green:not(.emergency-action):hover { background: var(--card-2); color: var(--text); }
+
+/* Mobile controls and game HUD are in the stage layout instead of the document flow. */
+body.playing-game #view { padding: 0; }
+.playing-game .game-viewport {
+  min-height: 100vh; min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.playing-game .game-frame {
+  width: 100%; max-width: 1600px; margin: 0 auto; border: 0; border-radius: 0;
+  min-height: 350px; overflow-y: auto;
+  height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(125px, 1fr) auto; gap: 6px;
+  padding: clamp(4px, 1vw, 12px);
+}
+.playing-game .game-head { display: flex; align-items: center; flex-wrap: nowrap; gap: 4px; margin: 0; min-width: 0; }
+.playing-game .game-head .game-title { flex: 1 1 auto; padding: 0; }
+.playing-game .game-head h1 {
+  font-size: clamp(.92rem, 2.3vw, 1.25rem); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.playing-game .game-toolbar { flex: none; flex-wrap: nowrap; gap: 3px; }
+.playing-game .game-tool-btn {
+  display: inline-grid; place-items: center; margin: 0; padding: 0;
+  min-width: 44px; min-height: 44px; text-decoration: none; font-size: 1rem;
+}
+.playing-game .game-hud {
+  min-width: 0; margin: 0; padding: 4px 6px; gap: 3px 9px;
+  font-size: clamp(.69rem, 1.7vw, .82rem); line-height: 1.2;
+}
+.playing-game .game-hud span { white-space: nowrap; }
+.playing-game .game-stage { min-height: 0; overflow: hidden; border-radius: 7px; background: #06182e; }
+.playing-game .game-stage :is(.game-surface,.game-canvas):not([hidden]) {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+.playing-game .game-stage .game-surface:focus-visible { outline-offset: -2px; }
+.playing-game .game-side { min-width: 0; min-height: 0; }
+.playing-game .game-side .game-controls { margin: 0 auto; }
+.playing-game .game-side .pyro-controls { grid-auto-rows: 44px; }
+.playing-game .game-controls button { min-height: 44px; }
+.playing-game .game-side > .game-leaderboard { display: none; }
+.playing-game .game-leaderboard { margin: 0; overflow: auto; padding: 8px; }
+.playing-game .game-help-panel {
+  z-index: 24; top: 54px; bottom: auto; inset-inline: 8px; width: auto; max-width: 400px;
+  margin-inline: auto; max-height: calc(100% - 64px); overscroll-behavior: contain;
+}
+.playing-game .game-help-panel > header { display: flex; align-items: center; justify-content: space-between; }
+.playing-game .game-help-panel h2 { margin: 0; font-size: 1rem; }
+.playing-game .game-help-body { padding: 0; }
+.playing-game .game-panel { z-index: 20; inset-block-start: 49px; }
+.playing-game .game-frame > .state-box { grid-column: 1 / -1; }
+@media (min-width: 900px), (min-width: 600px) and (orientation: landscape) {
+  .playing-game .game-frame {
+    min-height: 250px; grid-template-columns: minmax(0, 1fr) clamp(150px, 23vw, 300px);
+    grid-template-rows: auto auto minmax(125px, 1fr);
+  }
+  .playing-game :is(.game-head,.game-hud) { grid-column: 1 / -1; }
+  .playing-game .game-side { display: flex; flex-direction: column; gap: 6px; }
+  .playing-game .game-side .game-controls { flex: none; }
+  .playing-game .game-side > .game-leaderboard { display: block; min-height: 0; flex: 1 1 auto; }
+  .playing-game .game-mobile-scores[aria-expanded="false"] { display: none; }
+}

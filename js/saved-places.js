@@ -303,9 +303,14 @@
       return ranks.gdacs[row.level] ? [row.level, 'GDACS · ' + NDCore.web('gdacs' + row.level[0].toUpperCase() + row.level.slice(1))] : [];
     }
 
-    function renderWarning(row, place, l) {
+    function renderWarning(row, place, l, result) {
       const [color, label, accent] = warningBadge(row, place, l);
+      const verified = navigator.onLine !== false && (!result.uncertain || (row.source === 'gdacs' && result.sources?.gdacs));
+      const severity = place.id.startsWith('cn-') && row.validity === 'active' && ['red','orange'].includes(row.level) ? row.level :
+        place.id.startsWith('us-') ? {extreme:'red',severe:'orange'}[row.level] :
+        row.source === 'gdacs' && row.level === 'red' ? 'red' : '';
       return '<li><a class="saved-warning" href="' + esc(row.href || placeUrl(place)) + '"' +
+        (verified && severity ? ' data-urgency="' + severity + '"' : '') +
         (color ? ' data-warning-color="' + color + '"' : '') +
         (accent ? ' style="--warning-accent:' + esc(accent) + '"' : '') + '>' +
         (label ? '<span class="saved-warning-badge">' + esc(label) + '</span>' : '') +
@@ -386,11 +391,11 @@
           !result ? NDAlertTools.t('checking', l) : result.fallback ? NDAlertTools.t('fallback', l) :
             result.rows.length ? '' : t(place.id === 'nearby' ? 'nearbyEmpty' : 'noAlerts', l)) +
           '</p>';
-        if (result?.rows.length) summary += '<ul>' + result.rows.slice(0, 3).map(row => renderWarning(row, place, l)).join('') + '</ul>';
+        if (result?.rows.length) summary += '<ul>' + result.rows.slice(0, 3).map(row => renderWarning(row, place, l, result)).join('') + '</ul>';
         if (result?.rows.length > 3) {
           summary += place.id === 'nearby' ?
             '<details class="saved-more"><summary>' + esc(t('remaining', l)) + ' (' + (result.rows.length - 3) +
-            ')</summary><ul>' + result.rows.slice(3).map(row => renderWarning(row, place, l)).join('') + '</ul></details>' :
+            ')</summary><ul>' + result.rows.slice(3).map(row => renderWarning(row, place, l, result)).join('') + '</ul></details>' :
             '<a href="' + esc(placeUrl(place)) + '">' + esc(t('more', l)) + ' (' + result.rows.length + ')</a>';
         }
       }

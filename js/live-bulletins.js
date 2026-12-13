@@ -360,13 +360,15 @@
     return summaries;
   }
 
-  function rowHtml(row, t, clock, lang = 'en') {
+  function rowHtml(row, t, clock, lang = 'en', verified = false) {
     const severity = severityLevels.includes(row.severity) ? row.severity : '';
     // Older published snapshots did not preserve CAP severity. Highlight their
     // named bulletin type without presenting it as a reported severity.
     const type = /\b(warning|watch|advisory|statement)\s*$/i.exec(row.event)?.[1].toLowerCase();
     const accent = severity || ({ warning: 'severe', watch: 'moderate', advisory: 'minor', statement: 'minor' })[type] || 'unknown';
-    return '<details class="bulletin-row" data-accent="' + accent + '" data-id="' + esc(row.id) + '"><summary><span>' +
+    const urgent = verified && !row.cancelled ? { extreme: 'red', severe: 'orange' }[severity] : '';
+    return '<details class="bulletin-row" data-accent="' + accent + '"' +
+      (urgent ? ' data-urgency="' + urgent + '"' : '') + ' data-id="' + esc(row.id) + '"><summary><span>' +
       '<span class="bulletin-event"><strong>' + esc(row.event) + '</strong>' +
       (severity ? '<span class="bulletin-severity">' + esc(t.severity[severity]) + '</span>' : '') +
       (row.changes?.length || row.cancelled ? '<span class="bulletin-change">' + revisions.text(row.cancelled ? 'cancelled' : row.changes[0], lang) + '</span>' : '') +
@@ -522,7 +524,8 @@
         cancellations.savedHtml = canceledHtml;
         if (wasOpen && cancellations.firstElementChild) cancellations.firstElementChild.open = true;
       }
-      const html = visible.map(row => rowHtml(row, t, clock, lang)).join('') ||
+      const verified = root.navigator.onLine !== false && !feed.retained && now - feed.checkedAt < 30 * 60000;
+      const html = visible.map(row => rowHtml(row, t, clock, lang, verified)).join('') ||
         '<p class="bulletin-list-empty">' + (tooOld ? t.mapUnknown : t.empty) + '</p>';
       listTotal.textContent = tooOld ? '' : visible.length < scoped.length ? visible.length + ' / ' + scoped.length : String(scoped.length);
       updateMap(tooOld ? null : valid);

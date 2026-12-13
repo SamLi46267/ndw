@@ -101,51 +101,72 @@
       var g = state.game;
       var name = g === 'aqua' ? t.gameAquaName : t.gamePyroName;
       var how = g === 'aqua' ? t.gameAquaHow : t.gamePyroHow;
+      var help = {zh:'游戏说明',en:'How to play',es:'Cómo jugar',fr:'Comment jouer',it:'Come giocare'}[document.documentElement.lang.split('-')[0]] || 'How to play';
+      function iconButton(id, icon, label, attrs) {
+        return '<button type="button" class="game-tool-btn" id="' + id + '" aria-label="' + esc(label) +
+          '" title="' + esc(label) + '"' + (attrs || '') + '>' + icon + '</button>';
+      }
       ctx.viewEl.innerHTML =
-        '<section class="section"><div class="container">' +
-          '<a class="btn btn-outline" href="#/products">' + esc(t.backToProducts) + '</a>' +
-          '<div class="game-frame">' +
-            '<div class="game-head">' +
-              '<div class="game-title"><h1>' + esc(name) + '</h1><p>' + esc(how) + '</p></div>' +
-              '<div class="game-toolbar" role="group" aria-label="' + esc(name) + '">' +
-                '<button type="button" class="game-tool-btn" id="gamePauseBtn" data-game-action="pause" aria-pressed="false">' + esc(t.gamePause) + '</button>' +
-                '<button type="button" class="game-tool-btn" id="gameRestartBtn" data-game-action="restart">' + esc(t.gameRestart) + '</button>' +
-                '<button type="button" class="game-tool-btn" id="gameMuteBtn" data-game-action="mute" aria-pressed="false">' + esc(t.gameSoundOn) + '</button>' +
-                '<button class="game-help-btn" id="gameHelpBtn" type="button" aria-expanded="false" aria-label="' + esc(how) + '">?</button>' +
-              '</div>' +
+        '<section class="game-viewport"><div class="game-frame">' +
+          '<header class="game-head">' +
+            '<a class="game-tool-btn game-back" href="#/products" aria-label="' + esc(t.backToProducts) + '" title="' + esc(t.backToProducts) + '">←</a>' +
+            '<div class="game-title"><h1>' + esc(name) + '</h1></div>' +
+            '<div class="game-toolbar" role="group" aria-label="' + esc(name) + '">' +
+              iconButton('gamePauseBtn', 'Ⅱ', t.gamePause, ' data-game-action="pause" aria-pressed="false"') +
+              iconButton('gameRestartBtn', '↻', t.gameRestart, ' data-game-action="restart"') +
+              iconButton('gameMuteBtn', '♪', t.gameSoundOn, ' data-game-action="mute" aria-pressed="false"') +
+              iconButton('gameHelpBtn', '?', help, ' aria-expanded="false" aria-controls="gameHelpPanel"') +
             '</div>' +
-            '<div class="game-hud" id="gameHUD"></div>' +
-            '<div class="game-stage">' +
-              '<canvas id="gameCanvas" class="game-canvas"></canvas>' +
-              '<div class="game-wind-banner" id="gameWindBanner" hidden aria-hidden="true"></div>' +
-              '<div class="game-countdown" id="gameCountdown" hidden aria-hidden="true"></div>' +
-            '</div>' +
-            (g === 'pyro' ? pyroControls(t) : aquaControls(t)) +
-            '<div class="game-help-panel" id="gameHelpPanel" hidden>' +
-              '<button class="game-help-close" id="gameHelpClose" type="button" aria-label="' + esc(t.close) + '">×</button>' +
-              '<div class="game-help-body">' + esc(how) + '</div>' +
-            '</div>' +
+          '</header>' +
+          '<div class="game-hud" id="gameHUD"></div>' +
+          '<div class="game-stage">' +
+            '<canvas id="gameCanvas" class="game-canvas"></canvas>' +
+            '<div class="game-wind-banner" id="gameWindBanner" hidden aria-hidden="true"></div>' +
+            '<div class="game-countdown" id="gameCountdown" hidden aria-hidden="true"></div>' +
           '</div>' +
+          '<aside class="game-side">' + (g === 'pyro' ? pyroControls(t) : aquaControls(t)) + '</aside>' +
+          '<section class="game-help-panel" id="gameHelpPanel" aria-labelledby="gameHelpTitle" hidden>' +
+            '<header><h2 id="gameHelpTitle">' + esc(help) + '</h2>' +
+            '<button class="game-tool-btn" id="gameHelpClose" type="button" aria-label="' + esc(t.close) + '">×</button></header>' +
+            '<p class="game-help-body">' + esc(how) + '</p>' +
+            '<button class="btn btn-outline game-mobile-scores" id="gameScoresBtn" type="button" aria-expanded="false" aria-controls="gameHelpScores">' +
+            esc(t.gameLeaderboard) + '</button><div id="gameHelpScores" hidden></div>' +
+          '</section>' +
         '</div></section>';
       ctx.setTitle(name);
-      ctx.explainView();
       var helpBtn = document.getElementById('gameHelpBtn');
       var helpPanel = document.getElementById('gameHelpPanel');
       var helpClose = document.getElementById('gameHelpClose');
       var pauseBtn = document.getElementById('gamePauseBtn');
       var restartBtn = document.getElementById('gameRestartBtn');
       var muteBtn = document.getElementById('gameMuteBtn');
+      var side = ctx.viewEl.querySelector('.game-side');
+      var scoresBtn = document.getElementById('gameScoresBtn');
+      var scoresPanel = document.getElementById('gameHelpScores');
+      var board = leaderboard(g, t);
+      side.append(board.element);
+      function setScoresOpen(open) {
+        scoresBtn.setAttribute('aria-expanded', String(open));
+        scoresPanel.hidden = !open;
+        (open ? scoresPanel : side).append(board.element);
+      }
+      scoresBtn.addEventListener('click', function () { setScoresOpen(scoresPanel.hidden); });
+      function setButtonIcon(button, icon, label) {
+        button.textContent = icon;
+        button.setAttribute('aria-label', label);
+        button.title = label;
+      }
       function syncToolbar(ui) {
         var paused = ui ? ui.paused : Boolean(window.NDGames && window.NDGames.isPaused && window.NDGames.isPaused());
         var muted = ui ? ui.muted : Boolean(window.NDGames && window.NDGames.isMuted && window.NDGames.isMuted());
         var over = Boolean(ui && ui.over);
         if (pauseBtn) {
-          pauseBtn.textContent = paused ? t.gameResume : t.gamePause;
+          setButtonIcon(pauseBtn, paused ? '▶' : 'Ⅱ', paused ? t.gameResume : t.gamePause);
           pauseBtn.setAttribute('aria-pressed', String(paused));
           pauseBtn.disabled = over;
         }
         if (muteBtn) {
-          muteBtn.textContent = muted ? t.gameSoundOff : t.gameSoundOn;
+          setButtonIcon(muteBtn, muted ? '♪̸' : '♪', muted ? t.gameSoundOff : t.gameSoundOn);
           muteBtn.setAttribute('aria-pressed', String(muted));
         }
       }
@@ -153,6 +174,8 @@
         if (!helpPanel || !helpBtn) return;
         helpPanel.hidden = !open;
         helpBtn.setAttribute('aria-expanded', String(open));
+        if (open) helpClose.focus({ preventScroll: true });
+        else setScoresOpen(false);
         if (window.NDGames && window.NDGames.setPaused) window.NDGames.setPaused('help', open);
         syncToolbar();
       }
@@ -162,6 +185,12 @@
           setHelpOpen(helpPanel.hidden);
         });
         helpPanel.addEventListener('click', function (e) { e.stopPropagation(); });
+        helpPanel.addEventListener('keydown', function (e) {
+          if (e.key !== 'Escape') return;
+          e.stopPropagation();
+          setHelpOpen(false);
+          helpBtn.focus({ preventScroll: true });
+        });
       }
       if (helpClose && helpPanel) {
         helpClose.addEventListener('click', function (e) {
@@ -184,18 +213,17 @@
       });
       var cv = document.getElementById('gameCanvas');
       if (cv) {
-        var board = leaderboard(g, t);
-        (cv.closest('.game-frame') || cv.parentElement).after(board.element);
         var bootGame = function () {
           if (!cv.isConnected || state.game !== g || !window.NDGames) return;
           window.NDGames.start(cv, g, t, board.record, syncToolbar);
+          if (!helpPanel.hidden) setHelpOpen(true);
           syncToolbar();
         };
         if (window.THREE && window.NDGames) {
           bootGame();
         } else if (window.NDCore && window.NDCore.loadScript) {
           (window.THREE ? Promise.resolve() : window.NDCore.loadScript('js/three.min.js?v=20261114n', { check: function () { return Boolean(window.THREE); }, timeout: 15000 }))
-            .then(function () { return window.NDGames ? Promise.resolve() : window.NDCore.loadScript('js/games.js?v=games-v5', { check: function () { return Boolean(window.NDGames); }, timeout: 15000 }); })
+            .then(function () { return window.NDGames ? Promise.resolve() : window.NDCore.loadScript('js/games.js?v=viewport-stage', { check: function () { return Boolean(window.NDGames); }, timeout: 15000 }); })
             .then(bootGame)
             .catch(function () {
               if (cv.isConnected && state.game === g) {

@@ -181,57 +181,95 @@
   }
 
   function renderNav(activePath) {
-    var l = lang();
-    var [home, china, global, ...remaining] = navItems(l);
-    var items = [home, global, china, ...remaining];
-    function navLink(it) {
-      return '<a class="nav-link ' + (it.path === activePath ? 'active' : '') + '" href="' + it.hash + '"' + (it.path === activePath ? ' aria-current="page"' : '') + '>' +
-        it.icon + '<span>' + esc(it.label) + '</span></a>';
+    var l = lang(), t = T(l);
+    var localized = {
+      zh: ['地图', '预警', '紧急援助', '常用入口', '主要导航', '救援'],
+      en: ['Map', 'Alerts', 'Emergency', 'More options', 'Primary navigation', 'Rescue'],
+      es: ['Mapa', 'Alertas', 'Emergencias', 'Más opciones', 'Navegación principal', 'Rescate'],
+      fr: ['Carte', 'Alertes', 'Urgence', 'Plus d’options', 'Navigation principale', 'Secours'],
+      it: ['Mappa', 'Allerte', 'Emergenza', 'Altre opzioni', 'Navigazione principale', 'Soccorso']
+    };
+    var labels = localized[l] || localized.en;
+    var items = navItems(l);
+    function link(url, label, icon, current, extraClass) {
+      return '<a class="' + (extraClass || 'site-nav-link') + '" href="#' + url + '"' +
+        (current ? ' aria-current="page"' : '') + '>' + (icon || '') + '<span>' + esc(label) + '</span></a>';
     }
-    var links = ['monitorNav', 'referenceNav', 'prepareNav'].map(function (group) {
-      var label = esc(web(group));
-      var members = items.filter(function (item) { return item.group === group; });
-      return '<div class="nav-group" role="group" aria-label="' + label + '">' +
-        '<div class="nav-group-label">' + label + '</div>' + members.map(navLink).join('') + '</div>';
-    }).join('') + items.filter(function (item) { return !item.group; }).map(navLink).join('');
-    var brand = '<a class="brand" href="#/home">' + SVG.brand +
-      '<span class="brand-name">' + esc(i18n.t('appName', l)) + '</span></a>';
-    var kbdLabel = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '') ? '⌘K' : 'Ctrl K';
-    function navUtilitiesHtml(extraClass) {
-      return '<div class="nav-utilities' + (extraClass ? ' ' + extraClass : '') + '">' +
-        '<button type="button" class="nav-util-btn" data-action="toggle-theme">' + themeButtonContent() + '</button>' +
-        '<select class="nav-lang-select" data-action="select-lang-select" aria-label="' + esc(i18n.t('language', l)) + '">' +
-          i18n.LANGUAGES.map(function (lg) {
-            return '<option value="' + esc(lg.code) + '"' + (lg.code === l ? ' selected' : '') + '>' + esc(lg.name) + '</option>';
-          }).join('') +
-        '</select></div>';
+    function panelButton(panel, label, icon, extraClass, current) {
+      return '<button type="button" class="' + extraClass + '" data-action="toggle-drawer" data-panel="' + panel +
+        '" aria-haspopup="dialog" aria-controls="navDrawer" aria-expanded="false" aria-label="' + esc(label) + '"' +
+        (current ? ' aria-current="page"' : '') + '>' + icon + '<span>' + esc(label) + '</span></button>';
     }
-
+    var alertsActive = ['/china','/detail','/bulletins','/bulletins/all','/disasters'].includes(activePath);
+    var core = link('/home', l === 'en' ? 'Home' : web('mainTab'), SVG.iHome, activePath === '/home') +
+      link('/global', labels[0], SVG.iGlobe, ['/global','/map'].includes(activePath)) +
+      panelButton('alerts', labels[1], SVG.iBell, 'site-nav-link', alertsActive);
+    function rescueLink(label) {
+      return link('/rescue', label, SVG.iPin, activePath === '/rescue', 'site-nav-link emergency-action');
+    }
+    var secondary = items.filter(function (item) {
+      return !['/home','/global','/rescue','/china','/bulletins'].includes(item.path);
+    }).map(function (item) {
+      return link(item.path, item.label, item.icon, item.path === activePath);
+    }).join('');
+    var utility = secondary + link('/map', web('expandMap'), SVG.iGlobe, activePath === '/map') +
+      link('/settings?section=sources', web('sourcesNav'), null, false) +
+      link('/settings?section=analytics', window.NDAnalytics.text(l).title, null, false) +
+      '<button type="button" class="site-nav-link" data-action="toggle-theme">' + themeButtonContent() + '</button>' +
+      '<button type="button" class="site-nav-link" data-action="show-disclaimer">' + esc(t.disclaimerTitle) + '</button>';
+    var emergency = link('/rescue', web('rescueNav'), SVG.iPin, false, 'site-nav-link emergency-action') +
+      link('/tools?section=first-aid', t.firstAid, SVG.iTools, false, 'site-nav-link emergency-action');
+    var alerts = link('/china?section=alerts', web('mainChinaCta'), SVG.iPin, ['/china','/detail'].includes(activePath)) +
+      link('/bulletins', web('bulletinsNav'), SVG.iBell, activePath.startsWith('/bulletins')) +
+      link('/disasters?mode=live', web('globalTab'), SVG.iGlobe, activePath === '/disasters');
     navEl.innerHTML =
       '<button type="button" class="skip-content" data-action="skip-content">' + esc(web('skipContent')) + '</button>' +
-      '<nav class="navbar"><div class="nav-inner">' + brand +
-      '<div class="nav-links">' + links + '</div>' +
-      navUtilitiesHtml() +
-      '<button class="nav-search-btn" data-action="open-search" aria-label="' + esc(web('searchTitle')) + '">' + SVG.iSearch + '<span class="nav-search-text">' + esc(web('searchTitle')) + '</span><kbd class="nav-search-kbd">' + kbdLabel + '</kbd></button>' +
-      '<button class="nav-toggle" data-action="toggle-drawer" aria-controls="navDrawer" aria-expanded="false" aria-label="' + esc(i18n.t('menu', l)) + '">' + SVG.menu + '</button>' +
-      '</div></nav>' +
-      '<div class="nav-drawer" id="navDrawer" role="navigation" inert>' + links + navUtilitiesHtml('nav-drawer-utilities') + '</div>';
-  }
-
-  function setDrawer(expanded) {
+      '<div class="site-topbar"><a class="brand site-wordmark" href="#/home" aria-label="GeoWarning">' + SVG.brand +
+      '<span>GeoWarning</span></a><nav class="nav-links site-desktop-nav" aria-label="' + esc(labels[4]) + '">' + core + rescueLink(web('rescueNav')) + '</nav>' +
+      '<div class="site-top-controls"><button type="button" class="nav-search-btn site-icon-button" data-action="open-search" aria-label="' +
+      esc(web('searchTitle')) + '">' + SVG.iSearch + '<span>' + esc(web('searchTitle')) + '</span></button>' +
+      '<label class="site-language"><span aria-hidden="true">' + esc(l === 'zh' ? '中文' : l.toUpperCase()) + '</span>' +
+      '<select class="nav-lang-select" data-action="select-lang-select" aria-label="' + esc(i18n.t('language', l)) + '">' +
+      i18n.LANGUAGES.map(function (lg) {
+        return '<option value="' + esc(lg.code) + '"' + (lg.code === l ? ' selected' : '') + '>' + esc(lg.name) + '</option>';
+      }).join('') + '</select></label>' +
+      panelButton('emergency', labels[2], SVG.iWarn, 'site-icon-button emergency-action', false) +
+      panelButton('utility', labels[3], SVG.menu, 'site-icon-button nav-toggle', false) + '</div></div>' +
+      '<nav class="site-bottom-nav" aria-label="' + esc(labels[4]) + '">' + core + rescueLink(labels[5]) + '</nav>' +
+      '<dialog id="navDrawer" class="site-drawer" aria-labelledby="siteDrawerTitle">' +
+      '<header><h2 id="siteDrawerTitle"></h2><button type="button" class="site-icon-button" autofocus data-action="close-drawer" aria-label="' +
+      esc(t.close) + '">×</button></header>' +
+      [['utility', labels[3], utility], ['alerts', labels[1], alerts], ['emergency', labels[2], emergency]].map(function (entry) {
+        return '<div hidden data-nav-panel="' + entry[0] + '" data-title="' + esc(entry[1]) + '">' + entry[2] + '</div>';
+      }).join('') + '</dialog>';
     var drawer = document.getElementById('navDrawer');
-    var toggle = document.querySelector('.nav-toggle');
-    if (!drawer || !toggle) return;
-    if (!expanded && drawer.contains(document.activeElement)) toggle.focus({ preventScroll: true });
-    drawer.classList.toggle('open', expanded);
-    drawer.toggleAttribute('inert', !expanded);
-    toggle.setAttribute('aria-expanded', String(expanded));
+    drawer.addEventListener('close', function () {
+      navEl.querySelectorAll('[data-panel][aria-expanded="true"]').forEach(function (button) {
+        button.setAttribute('aria-expanded', 'false');
+      });
+    });
+    drawer.addEventListener('click', function (event) {
+      if (event.target === drawer || event.target.closest('a[href], [data-action="show-disclaimer"]')) closeDrawer();
+    });
   }
 
-  function toggleDrawer() {
-    setDrawer(!document.getElementById('navDrawer')?.classList.contains('open'));
+  function toggleDrawer(button) {
+    var drawer = document.getElementById('navDrawer');
+    if (!drawer || drawer.open) return;
+    var panels = Array.from(drawer.querySelectorAll('[data-nav-panel]'));
+    var panel = panels.find(function (node) { return node.dataset.navPanel === button.dataset.panel; });
+    if (!panel) return;
+    panels.forEach(function (node) { node.hidden = node !== panel; });
+    drawer.querySelector('#siteDrawerTitle').textContent = panel.dataset.title;
+    button.focus({ preventScroll: true });
+    drawer.showModal();
+    button.setAttribute('aria-expanded', 'true');
   }
-  function closeDrawer() { setDrawer(false); }
+
+  function closeDrawer() {
+    var drawer = document.getElementById('navDrawer');
+    if (drawer?.open) drawer.close();
+  }
 
   /* ================================================================
    * 页脚
@@ -241,7 +279,7 @@
   });
   document.addEventListener('keydown', function (event) {
     var prompt = document.getElementById('analyticsPrompt');
-    if (event.key === 'Escape' && prompt && prompt.open && !document.querySelector('.search-overlay')) {
+    if (event.key === 'Escape' && !event.defaultPrevented && prompt && prompt.open && !document.querySelector('.search-overlay, #navDrawer[open]')) {
       prompt.dataset.dismissed = 'true';
       prompt.close();
     }
@@ -854,6 +892,7 @@
   function localWarningCard(alert, historical) {
     var l = lang();
     var t = T(l);
+    var urgent = !historical && navigator.onLine !== false && ['red', 'orange'].includes(alert.level) && reliability.warningValidity(alert) === 'active';
     var revisions = window.NDAlertRevisions;
     var periods = alert.areaPeriods?.length ? alert.areaPeriods : [alert.noticePeriod || reliability.warningPeriod(alert)];
     var guide = data.getGuides().find(function (entry) { return entry.name === alert.type; });
@@ -870,7 +909,7 @@
       if (period.start) fields.push([revisions.text('starts', l) + location, reliability.beijingTime(period.start, l)]);
       if (period.end) fields.push([revisions.text('expires', l) + location, reliability.beijingTime(period.end, l)]);
     });
-    return '<article class="alert-card local-warning-card ' + (historical ? 'local-warning-history' : 'lv-' + esc(alert.level)) + '"><div class="alert-card-top">' +
+    return '<article class="alert-card local-warning-card ' + (historical ? 'local-warning-history' : 'lv-' + esc(alert.level)) + '"' + (urgent ? ' data-urgency="' + alert.level + '"' : '') + '><div class="alert-card-top">' +
       '<span class="level-badge">' + esc(alert.levelName) + '</span><span class="alert-card-type">' +
       esc(i18n.disasterName(alert.type, l)) + '</span></div><h3><a href="' + detail + '">' + esc(alert.title) + '</a></h3>' +
       '<p>' + esc(historical ? localText('pastNotice') : alert.status) + '</p>' +
@@ -2356,6 +2395,7 @@
       return;
     }
     var a = localizeAlert(alert);
+    var urgent = !historical && navigator.onLine !== false && ['red', 'orange'].includes(alert.level) && reliability.warningValidity(alert) === 'active';
     var revisions = window.NDAlertRevisions;
     var period = reliability.warningPeriod(alert);
     var instructions = alert.instructions || api.officialInstructions(alert.content);
@@ -2375,7 +2415,7 @@
       : '';
 
     var html =
-      '<section class="detail-hero' + (historical ? '' : ' lv-' + a.level) + '"><div class="container">' +
+      '<section class="detail-hero' + (historical ? '' : ' lv-' + a.level) + '"' + (urgent ? ' data-urgency="' + a.level + '"' : '') + '><div class="container">' +
         '<a class="back-link" href="#/china">‹ ' + esc(web('chinaTab')) + '</a>' +
         '<div><span class="level-badge">' + esc(a.levelName) + '</span></div>' +
         '<h1>' + esc(a.title) + '</h1>' +
@@ -2744,7 +2784,7 @@
         '<div class="aid-nav">' +
           '<button class="btn btn-outline" data-action="aid-prev" ' + (aidState.step === 0 ? 'disabled' : '') + '>' + esc(t.prevStep) + '</button>' +
           (aidState.step < aidCur.steps.length - 1
-            ? '<button class="btn btn-green" data-action="aid-next">' + esc(t.nextStep) + '</button>'
+            ? '<button class="btn btn-green emergency-action" data-action="aid-next">' + esc(t.nextStep) + '</button>'
             : '<button class="btn btn-green" disabled>' + esc(t.finish) + '</button>') +
         '</div>' +
       '</div></div></section>';
@@ -3167,8 +3207,8 @@
     updateChinaMapSheet.dispose?.();
     updateChinaMapSheet = function () {};
     window.scrollTo(0, 0);
-    renderNav((path === '/map' || path === '/detail') ? '/china' :
-      path === '/disasters' ? '/global' : path === '/bulletins/all' ? '/bulletins' : path);
+    document.body.classList.toggle('playing-game', path === '/products' && ['aqua', 'pyro'].includes(query.game));
+    renderNav(path);
     document.body.classList.toggle('main-page', path === '/home');
     closeDrawer();
     clearInterval(countdownTimer);
@@ -3291,7 +3331,8 @@
     var d = el.dataset;
     switch (action) {
       case 'skip-content': viewEl.focus(); break;
-      case 'toggle-drawer': toggleDrawer(); break;
+      case 'toggle-drawer': toggleDrawer(el); break;
+      case 'close-drawer': closeDrawer(); break;
       case 'alert-filter': homeFilter.level = d.value || 'all'; renderChinaData(); break;
       case 'open-search': if (search) { search.open(); } break;
       case 'db-cat':
@@ -3557,6 +3598,7 @@
         settingsUI.langExpanded = false;
         ensurePinyin();
         route();
+        navEl.querySelector('.nav-lang-select')?.focus({ preventScroll: true });
       }
       return;
     }
@@ -3596,12 +3638,12 @@
     } else if (e.key === 'Escape') {
       var analyticsDlg = document.getElementById('analyticsPrompt');
       var drawer = document.getElementById('navDrawer');
-      if (analyticsDlg && analyticsDlg.open) {
+      if (drawer?.open) {
+        e.preventDefault();
+        closeDrawer();
+      } else if (analyticsDlg?.open) {
         analyticsDlg.dataset.dismissed = 'true';
         analyticsDlg.close();
-      } else if (drawer && drawer.classList.contains('open')) {
-        closeDrawer();
-        document.querySelector('.nav-toggle').focus();
       } else {
         closeDbDetail();
       }

@@ -531,7 +531,7 @@ def test_mini_games_upgrade(p, browser, browser_args):
     expect(mute_btn).to_have_attribute("aria-pressed", "false")
     mute_btn.click()
     expect(mute_btn).to_have_attribute("aria-pressed", "true")
-    expect(mute_btn).to_have_text("Sound: Off")
+    expect(mute_btn).to_have_attribute("aria-label", "Sound: Off")
     mute_btn.click()
     expect(mute_btn).to_have_attribute("aria-pressed", "false")
 
