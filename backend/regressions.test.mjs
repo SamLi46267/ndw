@@ -241,7 +241,7 @@ test('all five locales define required mini-game upgrade keys', () => {
   const required = [
     'gameAquaHow', 'gamePyroHow', 'gamePause', 'gameResume', 'gamePaused',
     'gameRestart', 'gameSoundOn', 'gameSoundOff', 'gameWind', 'gameWindCalm',
-    'gamePar', 'gameEmberBonus'
+    'gamePar', 'gameEmberBonus', 'gameCalloutBuzzer', 'gameCalloutDeadeye', 'gameCalloutAwesome'
   ];
   for (const lang of ['zh', 'en', 'es', 'fr', 'it']) {
     const pack = i18n.pack(lang).t;
@@ -333,5 +333,17 @@ test('PyroGuard Held-Karp solver matches brute force and AquaSentry wind drifts 
   assert.ok(-0.7 - calm.z > 30 && -0.7 - calm.z < 35);
   assert.ok(windEast.x > 2.0, `Expected +X downwind drift, got ${windEast.x}`);
   assert.ok(windWest.x < -2.0, `Expected -X downwind drift, got ${windWest.x}`);
+
+  assert.equal(games.shouldAquaTimeout(0, true, 0, 1), false);
+  assert.equal(games.shouldAquaTimeout(0, false, 0, 1), true);
+  assert.equal(games.shouldAquaTimeout(0, false, 1, 1), false);
+  assert.equal(games.shouldAquaTimeout(0.2, false, 0, 1), false);
+
+  assert.equal(games.evaluateAquaCallout({ postBuzzer: true, minDist: 0.2, savedThisShot: 2, windX: 3, streak: 3 }), 'buzzer');
+  assert.equal(games.evaluateAquaCallout({ postBuzzer: false, minDist: 0.5, savedThisShot: 2, windX: 3, streak: 3 }), 'deadeye');
+  assert.equal(games.evaluateAquaCallout({ postBuzzer: false, minDist: 1.5, savedThisShot: 2, windX: 0, streak: 1 }), 'awesome');
+  assert.equal(games.evaluateAquaCallout({ postBuzzer: false, minDist: 1.5, savedThisShot: 1, windX: 3.4, streak: 1 }), 'awesome');
+  assert.equal(games.evaluateAquaCallout({ postBuzzer: false, minDist: 1.5, savedThisShot: 1, windX: 0, streak: 2 }), 'awesome');
+  assert.equal(games.evaluateAquaCallout({ postBuzzer: false, minDist: 1.5, savedThisShot: 1, windX: 0, streak: 1 }), '');
 });
 

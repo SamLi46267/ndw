@@ -122,6 +122,7 @@
           '<div class="game-stage">' +
             '<canvas id="gameCanvas" class="game-canvas"></canvas>' +
             '<div class="game-wind-banner" id="gameWindBanner" hidden aria-hidden="true"></div>' +
+            '<div class="game-callout" id="gameCallout" hidden aria-hidden="true"></div>' +
             '<div class="game-countdown" id="gameCountdown" hidden aria-hidden="true"></div>' +
           '</div>' +
           '<aside class="game-side">' + (g === 'pyro' ? pyroControls(t) : aquaControls(t)) + '</aside>' +
@@ -223,7 +224,7 @@
           bootGame();
         } else if (window.NDCore && window.NDCore.loadScript) {
           (window.THREE ? Promise.resolve() : window.NDCore.loadScript('js/three.min.js?v=20261114n', { check: function () { return Boolean(window.THREE); }, timeout: 15000 }))
-            .then(function () { return window.NDGames ? Promise.resolve() : window.NDCore.loadScript('js/games.js?v=viewport-stage', { check: function () { return Boolean(window.NDGames); }, timeout: 15000 }); })
+            .then(function () { return window.NDGames ? Promise.resolve() : window.NDCore.loadScript('js/games.js?v=buzzer-callout1', { check: function () { return Boolean(window.NDGames); }, timeout: 15000 }); })
             .then(bootGame)
             .catch(function () {
               if (cv.isConnected && state.game === g) {
