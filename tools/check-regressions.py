@@ -760,9 +760,74 @@ def test_mini_games_upgrade(p, browser, browser_args):
     expect(pg_clk.locator("#gameWindBanner")).to_be_hidden()
     verify_countdown_cycle(pg_clk, "Steps 0 / Par")
 
+    # 4. Verify Deadeye/Awesome callout, buzzer-beater win, and post-buzzer miss timeout in AquaSentry
+    pg_clk.goto(BASE + "/#/products?game=aqua")
+    expect(pg_clk.locator("#gameHUD")).to_be_visible(timeout=15000)
+    expect(pg_clk.locator("canvas.game-surface[data-render-mode='2d']")).to_be_visible()
+    advance_frames(pg_clk, 100)
+
+    # (c) Precision Deadeye callout + layout non-overlap on desktop and mobile
+    pt_hit = find_orange_swimmer_point(pg_clk)
+    assert pt_hit is not None
+    pg_clk.locator("canvas.game-surface").scroll_into_view_if_needed()
+    pt_hit = find_orange_swimmer_point(pg_clk)
+    pg_clk.mouse.click(pt_hit["x"], pt_hit["y"])
+    callout = pg_clk.locator("#gameCallout")
+    for _ in range(45):
+        if callout.is_visible():
+            break
+        pg_clk.clock.run_for(100)
+    expect(callout).to_be_visible()
+    assert callout.get_attribute("data-callout-kind") in ("deadeye", "awesome")
+    assert callout.evaluate("el => getComputedStyle(el).pointerEvents") == "none"
+    cbox = callout.bounding_box()
+    wbox = pg_clk.locator("#gameWindBanner").bounding_box()
+    assert cbox and wbox and cbox["y"] >= wbox["y"] + wbox["height"] - 1, f"Callout overlaps wind banner: {cbox} vs {wbox}"
+    pg_clk.set_viewport_size({"width": 390, "height": 844})
+    cbox_m = callout.bounding_box()
+    wbox_m = pg_clk.locator("#gameWindBanner").bounding_box()
+    assert cbox_m and wbox_m and cbox_m["y"] >= wbox_m["y"] + wbox_m["height"] - 1, f"Mobile callout overlaps wind banner: {cbox_m} vs {wbox_m}"
+    pg_clk.set_viewport_size({"width": 1280, "height": 800})
+
+    # (a) Buzzer beater: launch right before 0s, clock hits 0s while airborne, rescues target & clears level
+    pg_clk.locator("#gameRestartBtn").click()
+    expect(callout).to_be_hidden()
+    advance_frames(pg_clk, 11800, step=200)
+    expect(pg_clk.locator("#gameHUD")).to_contain_text("⏱ 1s")
+    pg_clk.locator("canvas.game-surface").scroll_into_view_if_needed()
+    pt_bz = find_orange_swimmer_point(pg_clk)
+    assert pt_bz is not None
+    pg_clk.mouse.click(pt_bz["x"], pt_bz["y"])
+    advance_frames(pg_clk, 900, step=100)
+    expect(pg_clk.locator("#gameHUD")).to_contain_text("⏱ 0s")
+    expect(pg_clk.locator("#gameCountdown")).to_be_hidden()
+    expect(pg_clk.locator('[data-gp="retry"]')).to_have_count(0)
+    for _ in range(40):
+        if pg_clk.locator('[data-gp="next"]').count() > 0:
+            break
+        pg_clk.clock.run_for(100)
+    expect(pg_clk.locator('[data-gp="next"]')).to_be_visible()
+    expect(callout).to_be_visible()
+    expect(callout).to_have_attribute("data-callout-kind", "buzzer")
+    expect(callout).to_contain_text("Buzzer Beater!")
+
+    # (b) Post-buzzer miss: launch right before 0s off-target, stays alive at 0s, times out on splash
+    pg_clk.locator("#gameRestartBtn").click()
+    advance_frames(pg_clk, 11800, step=200)
+    surf_box_miss = pg_clk.locator("canvas.game-surface").bounding_box()
+    pg_clk.mouse.click(surf_box_miss["x"] + surf_box_miss["width"] * 0.12, surf_box_miss["y"] + surf_box_miss["height"] * 0.45)
+    advance_frames(pg_clk, 900, step=100)
+    expect(pg_clk.locator("#gameHUD")).to_contain_text("⏱ 0s")
+    expect(pg_clk.locator('[data-gp="retry"]')).to_have_count(0)
+    for _ in range(40):
+        if pg_clk.locator('[data-gp="retry"]').count() > 0:
+            break
+        pg_clk.clock.run_for(100)
+    expect(pg_clk.locator('[data-gp="retry"]')).to_be_visible()
+
     assert not clk_errors, clk_errors
     ctx_clk.close()
-    print("PASS Mini-games controls, wind banner, 5s countdown, 2D fallback, and 3D raycast verified")
+    print("PASS Mini-games controls, wind banner, 5s countdown, buzzer beater, callouts, 2D fallback, and 3D raycast verified")
 
 
 def test_global_alerts_nav_and_live_list(browser):

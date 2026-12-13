@@ -14,6 +14,9 @@
   var lastHud = '';
   var lastWindHtml = '';
   var lastCountdownSec = 0;
+  var calloutKind = '';
+  var calloutTimer = 0;
+  var lastCalloutHtml = '';
   var state = null, L = {};
   var frameEl = null;
   var panelEl = null;
@@ -601,6 +604,7 @@
       hidePanel();
     }
     updateCountdown(false);
+    updateCalloutDom();
     notifyUi();
   }
 
@@ -747,11 +751,12 @@
 
   function initAqua(level) {
     disposeScene(scene);
+    clearCallout();
     var cfg = aquaConfig(level);
     var S = {
       type: 'aqua', level: level, cfg: cfg,
       yaw: 0, pitch: 20 * Math.PI / 180,
-      targets: [], rings: [], shots: 0, hits: 0,
+      targets: [], rings: [], shots: 0, hits: 0, streak: 0,
       saved: 0, timeLeft: cfg.time, elapsed: 0,
       cooldown: 0, cooldownMax: 0.9,
       over: false,
@@ -1065,7 +1070,7 @@
   }
 
   function fireAqua(S) {
-    if (!S || S.over || S.cooldown > 0 || isPaused()) return;
+    if (!S || S.over || S.timeLeft <= 0 || S.cooldown > 0 || isPaused()) return;
     clampAim(S);
     var ring = new THREE.Mesh(
       new THREE.TorusGeometry(0.24, 0.09, 10, 18),
@@ -1150,12 +1155,14 @@
     if (S.over) return;
     S.t = (S.t || 0) + dt;
     if (dt > 0) {
-      S.timeLeft -= dt;
-      S.elapsed += dt;
-      S.cooldown -= dt;
+      if (S.timeLeft > 0) {
+        S.timeLeft = Math.max(0, S.timeLeft - dt);
+        S.elapsed += dt;
+      }
+      S.cooldown = Math.max(0, S.cooldown - dt);
       if (S.waterTex) { S.waterTex.offset.x += dt * 0.02 + dt * S.cfg.windX * 0.008; S.waterTex.offset.y += dt * 0.012; }
     }
-    if (S.timeLeft <= 0) {
+    if (shouldAquaTimeout(S.timeLeft, S.rings.length > 0, S.saved, S.cfg.targets)) {
       S.timeLeft = 0; S.over = true;
       releaseAllInputs();
       playSound('fail');
@@ -1256,7 +1263,8 @@
         r.mesh.rotation.x += dt * 6;
         r.mesh.rotation.y += dt * 3;
         if (impact) {
-          var hitAny = false;
+          var savedThisShot = 0;
+          var minDist = Infinity;
           S.targets.forEach(function (tg) {
             if (tg.userData.saved) return;
             var dist = Math.hypot(r.pos.x - tg.position.x, r.pos.z - tg.position.z);
@@ -1268,15 +1276,26 @@
                 }
               });
               S.hits++; S.saved++;
-              hitAny = true;
+              savedThisShot++;
+              if (dist < minDist) minDist = dist;
             }
           });
           r.dead = true;
-          if (hitAny) {
+          if (savedThisShot > 0) {
+            S.streak = (S.streak || 0) + 1;
             addRipple(r.pos.x, r.pos.z, 0x43e8cf);
             splash(r.pos.x, r.pos.z, 12, 0x65f3c9);
             playSound('rescue');
+            var callout = evaluateAquaCallout({
+              postBuzzer: S.timeLeft <= 0,
+              minDist: minDist,
+              savedThisShot: savedThisShot,
+              windX: S.cfg.windX,
+              streak: S.streak
+            });
+            if (callout) showCallout(callout);
           } else {
+            S.streak = 0;
             splash(r.pos.x, r.pos.z, 9, 0x9fd8ff);
             playSound('splash');
           }
@@ -1298,6 +1317,11 @@
       releaseAllInputs();
       playSound('clear');
       showAquaWin(S);
+    } else if (shouldAquaTimeout(S.timeLeft, S.rings.length > 0, S.saved, S.cfg.targets)) {
+      S.timeLeft = 0; S.over = true;
+      releaseAllInputs();
+      playSound('fail');
+      showAquaTimeout(S);
     }
   }
 
@@ -1308,6 +1332,7 @@
     pauseReasons.clear();
     lastWindHtml = '';
     lastCountdownSec = 0;
+    clearCallout();
     run = { time: 0, budget: 0, saved: 0, targets: 0, steps: 0, bestSteps: 0, retries: 0 };
     state = init(1);
     notifyUi();
@@ -1417,6 +1442,7 @@
 
   function initPyro(level) {
     disposeScene(scene);
+    clearCallout();
     var cfg = pyroConfig(level);
     var S = {
       type: 'pyro', level: level, cfg: cfg,
@@ -2014,6 +2040,7 @@
               S.bonusFlash = 2.2;
               playSound('ember');
               spawnBurst(wp, 0xff5a1f);
+              showCallout('awesome');
             } else {
               playSound('leaf');
               spawnBurst(wp, 0xffa500);
@@ -2031,6 +2058,7 @@
           S.over = true;
           releaseAllInputs();
           playSound('clear');
+          if (S.userSteps <= S.bestLen) showCallout('awesome');
           showPyroWin(S);
         } else {
           var nextDir = S.queuedMove || S.holdKeyDir || S.holdBtnDir;
@@ -2383,10 +2411,79 @@
     }
   }
 
+  function evaluateAquaCallout(opts) {
+    if (!opts) return '';
+    if (opts.postBuzzer) return 'buzzer';
+    if (typeof opts.minDist === 'number' && opts.minDist <= 0.75) return 'deadeye';
+    if ((opts.savedThisShot && opts.savedThisShot >= 2) ||
+        (opts.windX && Math.abs(opts.windX) > 0) ||
+        (opts.streak && opts.streak >= 2)) {
+      return 'awesome';
+    }
+    return '';
+  }
+
+  function shouldAquaTimeout(timeLeft, ringsInFlight, saved, targets) {
+    return timeLeft <= 0 && !ringsInFlight && saved < targets;
+  }
+
+  function clearCallout() {
+    calloutKind = '';
+    calloutTimer = 0;
+    lastCalloutHtml = '';
+    if (typeof document === 'undefined') return;
+    var el = document.getElementById('gameCallout');
+    if (el && (!el.hidden || el.textContent)) {
+      el.hidden = true;
+      el.setAttribute('aria-hidden', 'true');
+      el.dataset.calloutKind = '';
+      el.textContent = '';
+    }
+  }
+
+  function showCallout(kind, duration) {
+    if (!kind) return;
+    calloutKind = kind;
+    calloutTimer = duration || 1.65;
+    updateCalloutDom();
+  }
+
+  function stepCallout(dt) {
+    if (calloutTimer <= 0 || !dt) return;
+    calloutTimer -= dt;
+    if (calloutTimer <= 0) clearCallout();
+  }
+
+  function updateCalloutDom() {
+    if (typeof document === 'undefined') return;
+    var el = document.getElementById('gameCallout');
+    if (!el) return;
+    if (!running || !state || !calloutKind || calloutTimer <= 0 || isPaused()) {
+      if (!el.hidden) {
+        el.hidden = true;
+        el.setAttribute('aria-hidden', 'true');
+      }
+      return;
+    }
+    var label = calloutKind === 'buzzer'
+      ? (L.gameCalloutBuzzer || 'Buzzer Beater!')
+      : calloutKind === 'deadeye'
+        ? (L.gameCalloutDeadeye || 'Deadeye!')
+        : (L.gameCalloutAwesome || 'Awesome!');
+    var key = calloutKind + '|' + label;
+    el.hidden = false;
+    el.removeAttribute('aria-hidden');
+    if (key !== lastCalloutHtml) {
+      el.dataset.calloutKind = calloutKind;
+      el.innerHTML = '<span class="game-callout-badge is-' + calloutKind + '">' + label + '</span>';
+      lastCalloutHtml = key;
+    }
+  }
+
   function updateHUD(allowSound) {
     var el = document.getElementById('gameHUD');
     if (!el || !state) return;
-    var urgentCls = (state.timeLeft > 0 && state.timeLeft <= 5) ? ' class="hud-urgent"' : '';
+    var urgentCls = (state.timeLeft <= 5 && (state.timeLeft > 0 || !state.over)) ? ' class="hud-urgent"' : '';
     var html;
     if (state.type === 'aqua') {
       var yawDeg = Math.round(-state.yaw * 180 / Math.PI);
@@ -2394,9 +2491,11 @@
       var windLabel = state.cfg.windX
         ? (state.cfg.windX > 0 ? '→ ' : '← ') + Math.abs(state.cfg.windX).toFixed(1) + ' m/s'
         : (L.gameWindCalm || 'Calm');
-      var statusText = state.cooldown > 0
-        ? '● ' + state.cooldown.toFixed(1) + 's'
-        : (state.locked ? '◉ ' + (L.lock || 'LOCK') : '● ' + (L.ready || 'Ready'));
+      var statusText = state.timeLeft <= 0 && !state.over && state.rings && state.rings.length
+        ? '◉ …'
+        : state.cooldown > 0
+          ? '● ' + state.cooldown.toFixed(1) + 's'
+          : (state.locked ? '◉ ' + (L.lock || 'LOCK') : '● ' + (L.ready || 'Ready'));
       html =
         '<span>' + L.level + ' <b>' + state.level + '</b>/' + FINAL_LEVEL + '</span>' +
         '<span>' + L.target + ' <b>' + state.saved + '/' + state.cfg.targets + '</b></span>' +
@@ -2422,6 +2521,7 @@
     }
     updateWindBanner();
     updateCountdown(allowSound);
+    updateCalloutDom();
   }
 
   /* ---------------- 2D Fallback Renderer ---------------- */
@@ -2577,6 +2677,7 @@
       stepPyro(state, dt);
       stepBurstParticles(dt);
     }
+    stepCallout(dt);
     if (fallbackContext) drawFallback(state);
     else renderer.render(scene, camera);
     updateHUD(dt > 0);
@@ -2598,6 +2699,7 @@
     lastHud = '';
     lastWindHtml = '';
     lastCountdownSec = 0;
+    clearCallout();
     beginRun(kind === 'aqua' ? initAqua : initPyro);
     syncInitialFrame();
     container?.focus({ preventScroll: true });
@@ -2686,6 +2788,7 @@
       lastHud = '';
       lastWindHtml = '';
       lastCountdownSec = 0;
+      clearCallout();
       if (typeof document !== 'undefined') {
         var wb = document.getElementById('gameWindBanner');
         if (wb) {
@@ -2710,7 +2813,9 @@
     setMuted: setMuted,
     isMuted: function () { return muted; },
     solveShortestTour: solveShortestTour,
-    simulateAquaLanding: predictLandingMath
+    simulateAquaLanding: predictLandingMath,
+    evaluateAquaCallout: evaluateAquaCallout,
+    shouldAquaTimeout: shouldAquaTimeout
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
