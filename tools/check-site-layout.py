@@ -58,6 +58,18 @@ def check_navigation(page, width, height):
     expect(page.locator('#view [data-action="show-disclaimer"]')).to_be_visible()
     page.locator(".site-wordmark").click()
     expect(page.locator(".main-copy h1")).to_be_visible()
+    page.locator(".nav-lang-select").select_option("en")
+    expect(core.locator('a[href="#/rescue"]')).to_be_visible()
+    expect(core.locator('a[href="#/rescue"].emergency-action')).to_have_count(0)
+    expect(page.locator('.main-actions a')).to_have_text([
+        "China weather & alerts →", "Open Global Hazards →", "U.S. weather alerts →", "Analytics ↓"
+    ])
+    expect(page.locator('#mainHistory')).to_have_attribute("aria-label", "Analytics")
+    page.locator('.main-actions a[href="#/bulletins"]').click()
+    expect(page).to_have_url(BASE + "/#/bulletins")
+    expect(page.locator(".bulletins-page h1")).to_be_visible()
+    page.locator(".site-wordmark").click()
+    expect(page.locator(".main-copy h1")).to_be_visible()
     if desktop:
         core.locator('[aria-controls="site-dropdown-alerts"]').hover()
         alerts_panel = page.locator("#site-dropdown-alerts")
@@ -76,10 +88,10 @@ def check_navigation(page, width, height):
     else:
         page.keyboard.press("Escape")
         emergency.click()
+    expect(emergency_panel.locator('a[href="#/rescue"].emergency-action')).to_have_count(0)
     expect(emergency_panel.locator('a[href="#/tools?section=first-aid"]')).to_be_visible()
     page.keyboard.press("Escape")
     expect(emergency_panel).not_to_be_visible()
-    page.locator(".nav-lang-select").select_option("en")
     expect(page.locator(".main-copy h1")).to_have_text("See risk before it arrives.")
     page.evaluate("window.scrollTo(0,400)")
     assert abs(header.bounding_box()["y"]) <= 1

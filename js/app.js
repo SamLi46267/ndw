@@ -212,7 +212,7 @@
     var core = link('/home', l === 'en' ? 'Home' : web('mainTab'), SVG.iHome, activePath === '/home') +
       link('/global', labels[0], SVG.iGlobe, ['/global','/map'].includes(activePath));
     function rescueLink(label) {
-      return link('/rescue', label, SVG.iPin, activePath === '/rescue', 'site-nav-link emergency-action');
+      return link('/rescue', label, SVG.iPin, activePath === '/rescue');
     }
     var secondary = items.filter(function (item) {
       return !['/home','/global','/rescue','/china','/bulletins'].includes(item.path);
@@ -221,7 +221,7 @@
     }).join('');
     var utility = secondary +
       '<button type="button" class="site-nav-link" data-action="toggle-theme">' + themeButtonContent() + '</button>';
-    var emergency = link('/rescue', web('rescueNav'), SVG.iPin, false, 'site-nav-link emergency-action') +
+    var emergency = link('/rescue', web('rescueNav'), SVG.iPin, activePath === '/rescue') +
       link('/tools?section=first-aid', t.firstAid, SVG.iTools, false, 'site-nav-link emergency-action');
     var alerts = link('/china?section=alerts', web('mainChinaCta'), SVG.iPin, ['/china','/detail'].includes(activePath)) +
       link('/bulletins', web('bulletinsNav'), SVG.iBell, activePath.startsWith('/bulletins')) +
@@ -1188,6 +1188,7 @@
           '<div class="main-actions">' +
             '<a class="btn btn-green" href="#/china">' + esc(web('mainChinaCta')) + ' →</a>' +
             '<a class="btn btn-outline" href="#/global">' + esc(web('mainGlobalCta')) + ' →</a>' +
+            '<a class="btn btn-outline" href="#/bulletins">' + esc(web('bulletinsNav')) + ' →</a>' +
             '<a class="btn btn-outline" href="#/home?category=analytics">' + esc(window.NDDatabaseHistory.title()) + ' ↓</a>' +
           '</div>' +
         '</section>' +

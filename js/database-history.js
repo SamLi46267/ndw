@@ -3,7 +3,7 @@
   'use strict';
   const { esc, lang, web } = root.NDCore;
   const words = {
-    title: ['历史统计', 'Historical analytics', 'Análisis histórico', 'Statistiques historiques', 'Analisi storica'],
+    title: ['数据分析', 'Analytics', 'Análisis', 'Statistiques', 'Analisi'],
     global: ["全球 · 所有灾害", "Global · All hazards", "Global · Todas las amenazas", "Monde · Tous les aléas", "Globale · Tutti i pericoli"],
     earthquake: ["地震", "Earthquake", "Sismo", "Séisme", "Terremoto"],
     time: ["时间", "Time", "Tiempo", "Temps", "Tempo"],

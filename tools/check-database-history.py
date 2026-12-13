@@ -82,7 +82,7 @@ with sync_playwright() as pw:
         expect(page.locator('[data-action=db-cat][data-v=analytics], .hist-panel')).to_have_count(0)
         page.goto(base+'/#/home')
         page.locator('.main-actions [href="#/home?category=analytics"]').click()
-        expect(page.locator('#mainHistory .hist-panel')).to_be_visible()
+        expect(page.locator('#mainHistory .hist-heading h2')).to_have_text('Analytics')
         total = page.locator('.hist-panel strong[aria-live]').first
         plot = page.locator('.hist-plot')
         records = page.locator('details[data-records]')
