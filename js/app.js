@@ -1108,9 +1108,6 @@
             ['GDACS', 'APIZERO', 'USGS', 'NWS', 'Open-Meteo'].map(function (source) {
               return '<span class="eyebrow">' + esc(source) + '</span>';
             }).join('') + '</div>' +
-            '<div class="home-lang">' +
-              '<button type="button" class="theme-toggle" data-action="toggle-theme">' + themeButtonContent() + '</button>' +
-            '</div>' +
           '<h1>' + esc(web('mainTitle')) + '</h1>' +
           '<p>' + esc(web('mainIntro')) + '</p>' +
           '<div class="main-actions">' +
