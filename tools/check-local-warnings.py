@@ -35,6 +35,7 @@ def open_home(browser, respond, *, desktop=False, hold_snapshot=False):
         timezone_id="America/Los_Angeles", service_workers="block",
     )
     page = context.new_page()
+    page.add_init_script("if (!localStorage.getItem('app_lang')) localStorage.setItem('app_lang', JSON.stringify('zh'));")
     page.clock.set_fixed_time(NOW)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))

@@ -17,6 +17,7 @@
  */
 
 var LANG_STORAGE_KEY = 'app_lang';
+var DEFAULT_LANG = 'en';
 
 var LANGUAGES = [
   { code: 'zh', name: '中文' },
@@ -1243,9 +1244,9 @@ var TIPS_I18N = {
 function getLang() {
   try {
     var lang = wx.getStorageSync(LANG_STORAGE_KEY);
-    return lang || 'zh';
+    return LANGUAGES.some(function (item) { return item.code === lang; }) ? lang : DEFAULT_LANG;
   } catch (e) {
-    return 'zh';
+    return DEFAULT_LANG;
   }
 }
 
@@ -1260,7 +1261,7 @@ function setLang(code) {
 
 function applyDocumentLang(code) {
   if (typeof document !== 'undefined' && document.documentElement) {
-    document.documentElement.lang = code === 'zh' ? 'zh-CN' : (code || 'zh-CN');
+    document.documentElement.lang = code === 'zh' ? 'zh-CN' : (code || DEFAULT_LANG);
   }
 }
 

@@ -70,7 +70,9 @@ function swHarness({ cached = new Map(), fetchImpl, openError = false, matchErro
   const cacheStore = new Map(
     [...cached.entries()].map(([k, v]) => [normalizeKey(k), v])
   );
-  const storeMap = new Map([['ndw-shell-history20261213a', cacheStore]]);
+  const workerSource = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  const [, cacheName] = workerSource.match(/const CACHE = '([^']+)'/);
+  const storeMap = new Map([[cacheName, cacheStore]]);
   for (const name of cacheNames) {
     if (!storeMap.has(name)) storeMap.set(name, new Map());
   }
@@ -125,7 +127,7 @@ function swHarness({ cached = new Map(), fetchImpl, openError = false, matchErro
     },
     Request, Response, URL, Set, Map, Promise
   });
-  vm.runInContext(fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), context);
+  vm.runInContext(workerSource, context);
   return {
     events, cacheStore, storeMap, fetched,
     get skipWaitingCalls() { return skipWaitingCalls; },
