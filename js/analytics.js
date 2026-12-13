@@ -6,7 +6,13 @@
   var configured = /^[a-f0-9]{32}$/i.test(siteId);
   var consentKey = 'ndw-cloudflare-analytics-consent:' + siteId.toLowerCase();
   var script = null;
-  var consent = configured && readConsent() === '1';
+  var loadAttempted = false;
+
+  function hasConsent() {
+    return configured && readConsent() === '1';
+  }
+
+  var consent = hasConsent();
 
   function readConsent() {
     try { return root.localStorage.getItem(consentKey); }
@@ -14,21 +20,44 @@
   }
 
   function startAnalytics() {
-    if (!consent || script || root.navigator.onLine === false) return;
-    script = root.document.createElement('script');
-    script.type = 'module';
-    script.async = true;
-    script.referrerPolicy = 'no-referrer';
-    script.src = 'https://static.cloudflareinsights.com/beacon.min.js';
-    script.setAttribute('data-cf-beacon', JSON.stringify({ token: siteId, spa: false }));
-    script.onerror = function () { script.remove(); };
-    root.document.head.appendChild(script);
+    consent = hasConsent();
+    if (!consent || loadAttempted || root.navigator.onLine === false) return;
+    loadAttempted = true;
+    var el = root.document.createElement('script');
+    el.type = 'module';
+    el.async = true;
+    el.referrerPolicy = 'no-referrer';
+    el.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+    el.setAttribute('data-cf-beacon', JSON.stringify({ token: siteId, spa: false }));
+    el.onerror = function () {
+      el.remove();
+      if (script === el) script = null;
+    };
+    script = el;
+    root.document.head.appendChild(el);
   }
 
   function withdraw() {
     consent = false;
-    // Reload without the provider script so its own listeners stop as well.
-    if (script) root.location.reload();
+    // Remove any active beacon script and reload without it so provider listeners stop.
+    var running = script;
+    script = null;
+    if (running) {
+      running.remove();
+      try { delete root.__cfBeacon; } catch (_) {}
+      root.location.reload();
+    }
+  }
+
+  function onStorage(event) {
+    if (event && event.storageArea && event.storageArea !== root.localStorage) return;
+    if (event && event.key !== null && event.key !== consentKey) return;
+    if (hasConsent()) {
+      consent = true;
+      startAnalytics();
+    } else {
+      withdraw();
+    }
   }
 
   function setConsent(allow) {
@@ -46,6 +75,7 @@
 
   if (configured) {
     root.addEventListener('online', startAnalytics);
+    root.addEventListener('storage', onStorage);
     startAnalytics();
   }
 
@@ -72,7 +102,11 @@
 
   root.NDAnalytics = {
     configured: configured,
-    enabled: function () { return consent; },
+    enabled: function () {
+      var stored = readConsent();
+      if (stored !== undefined) consent = configured && stored === '1';
+      return consent;
+    },
     needsChoice: function () { return configured && readConsent() === null; },
     setConsent: setConsent,
     text: text,

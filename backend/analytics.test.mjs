@@ -78,3 +78,46 @@ test('withdrawal reloads without tracking and consent storage failure does not e
   assert.equal(blocked.analytics.setConsent(true), false);
   assert.equal(blocked.scripts.length, 0);
 });
+
+test('cross-tab storage opt-out removes active beacon and reloads, ignoring unrelated keys', () => {
+  const f = fixture({ consent: true });
+  f.window.__cfBeacon = { active: true };
+  assert.equal(f.scripts.length, 1);
+
+  // Unrelated storage key change does nothing.
+  f.listeners.storage({ key: 'other_key', newValue: 'x', storageArea: f.window.localStorage });
+  assert.equal(f.analytics.enabled(), true);
+  assert.equal(f.scripts[0].removed, undefined);
+  assert.equal(f.window.location.reloads || 0, 0);
+
+  // Another tab declines analytics.
+  f.storage.set(consentKey, '0');
+  f.listeners.storage({ key: consentKey, newValue: '0', storageArea: f.window.localStorage });
+  assert.equal(f.analytics.enabled(), false);
+  assert.equal(f.scripts[0].removed, true);
+  assert.equal('__cfBeacon' in f.window, false);
+  assert.equal(f.window.location.reloads, 1);
+
+  // Subsequent online event must not restart analytics after withdrawal.
+  f.listeners.online();
+  assert.equal(f.scripts.length, 1);
+
+  // Clearing localStorage (key === null) in another tab also stops active tracking.
+  const f2 = fixture({ consent: true });
+  f2.storage.clear();
+  f2.listeners.storage({ key: null, storageArea: f2.window.localStorage });
+  assert.equal(f2.analytics.enabled(), false);
+  assert.equal(f2.scripts[0].removed, true);
+  assert.equal(f2.window.location.reloads, 1);
+});
+
+test('reconnect rechecks stored consent before loading analytics on online event', () => {
+  const f = fixture({ consent: true, online: false });
+  assert.equal(f.scripts.length, 0);
+  // Simulate consent withdrawn before coming online (even without a storage event delivered).
+  f.storage.set(consentKey, '0');
+  f.window.navigator.onLine = true;
+  f.listeners.online();
+  assert.equal(f.analytics.enabled(), false);
+  assert.equal(f.scripts.length, 0);
+});

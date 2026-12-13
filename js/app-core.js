@@ -244,21 +244,54 @@
   }
 
   var loadedScripts = new Map();
-  function loadScript(src) {
-    if (loadedScripts.has(src)) return loadedScripts.get(src);
+  function loadScript(src, options) {
+    var check = options && typeof options.check === 'function' ? options.check : null;
+    var timeout = options && typeof options.timeout === 'number' && options.timeout > 0 ? options.timeout : 0;
+    if (loadedScripts.has(src)) {
+      var pending = loadedScripts.get(src);
+      return check ? pending.then(function () {
+        if (!check()) throw new Error('Script did not initialize: ' + src);
+      }) : pending;
+    }
+    var settled = false;
+    var timer = null;
     var promise = new Promise(function (resolve, reject) {
       var script = document.createElement('script');
+      function cleanup() {
+        if (timer !== null) { clearTimeout(timer); timer = null; }
+        script.onload = script.onerror = null;
+      }
+      function fail(message) {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        if (loadedScripts.get(src) === promise) loadedScripts.delete(src);
+        script.remove();
+        reject(new Error(message));
+      }
       script.src = src;
       script.async = true;
-      script.onload = function () { resolve(); };
-      script.onerror = function () {
-        loadedScripts.delete(src);
-        script.remove();
-        reject(new Error('Failed to load ' + src));
+      script.onload = function () {
+        if (settled) return;
+        if (check && !check()) {
+          fail('Script did not initialize: ' + src);
+          return;
+        }
+        settled = true;
+        cleanup();
+        resolve();
       };
+      script.onerror = function () {
+        fail('Failed to load ' + src);
+      };
+      if (timeout) {
+        timer = setTimeout(function () {
+          fail('Timed out loading ' + src);
+        }, timeout);
+      }
       document.head.appendChild(script);
     });
-    loadedScripts.set(src, promise);
+    if (!settled) loadedScripts.set(src, promise);
     return promise;
   }
 

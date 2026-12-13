@@ -230,10 +230,14 @@
         overlay.addEventListener('keydown', function (e) {
           if (e.key === 'Escape') { e.preventDefault(); close(); return; }
           if (e.key === 'Tab') {
-            var results = listEl.querySelectorAll('button');
-            var last = results[results.length - 1] || closeButton;
-            if (e.shiftKey && e.target === input) { e.preventDefault(); last.focus(); }
-            else if (!e.shiftKey && e.target === last) { e.preventDefault(); input.focus(); }
+            var focusables = Array.prototype.filter.call(
+              overlay.querySelectorAll('input:not([disabled]), button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'),
+              function (el) { return el.getClientRects().length > 0; }
+            );
+            var first = focusables[0] || input;
+            var last = focusables[focusables.length - 1] || historyToggle || closeButton;
+            if (e.shiftKey && (e.target === first || e.target === overlay)) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && (e.target === last || e.target === overlay)) { e.preventDefault(); first.focus(); }
           }
         });
         input.addEventListener('keydown', onKey);

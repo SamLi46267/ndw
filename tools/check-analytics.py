@@ -17,18 +17,27 @@ window.mockBeacon = JSON.parse(document.querySelector('[data-cf-beacon]').datase
 """
 
 
-def open_test(browser, *, configured=False, consent=False, fail=False, service_workers="block"):
+RUM_STUB = STUB + """
+const pingRum = () => fetch('https://cloudflareinsights.com/cdn-cgi/rum', { method: 'POST', mode: 'cors', body: 'ok' }).catch(() => {});
+addEventListener('hashchange', pingRum);
+addEventListener('online', pingRum);
+"""
+
+
+def open_test(browser, *, configured=False, consent=False, fail=False, service_workers="block", rum_on_events=False):
     context = browser.new_context(service_workers=service_workers, viewport={"width": 390, "height": 844})
     requests, errors = [], []
 
     def intercept(route):
         url = urlsplit(route.request.url)
-        if url.hostname == "static.cloudflareinsights.com":
+        if url.hostname in ("static.cloudflareinsights.com", "cloudflareinsights.com"):
             requests.append(route.request.url)
             if fail:
                 route.abort()
+            elif url.hostname == "cloudflareinsights.com":
+                route.fulfill(status=204, headers={"access-control-allow-origin": "*"}, body="")
             else:
-                route.fulfill(content_type="application/javascript", body=STUB)
+                route.fulfill(content_type="application/javascript", body=RUM_STUB if rum_on_events else STUB)
         elif route.request.url.startswith(BASE + "/"):
             if url.path == "/js/config.js":
                 token = SITE_ID if configured else ""
@@ -175,6 +184,72 @@ def run(browser):
     assert len(requests) == 1 and not errors
     context.close()
     print("PASS blocked SDK leaves warning and offline guide views functional")
+
+    context, tab1, requests, errors = open_test(browser, configured=True, rum_on_events=True)
+    tab1.locator('#analyticsPrompt [data-value="accept"]').click()
+    tab1.wait_for_function("() => window.mockBeacon?.token")
+    tab2 = context.new_page()
+    tab2.on("pageerror", lambda error: errors.append(str(error)))
+    tab2.goto(BASE + "/#/home")
+    tab2.wait_for_function("() => window.mockBeacon?.token")
+    with tab2.expect_request("https://cloudflareinsights.com/**"):
+        tab2.goto(BASE + "/#/china")
+    tab2.evaluate("() => { window.__beforeOptOut = true; }")
+    tab1.goto(BASE + "/#/settings")
+    toggle1 = tab1.locator('[data-action="toggle-analytics"]')
+    expect(toggle1).to_be_checked()
+    toggle1.uncheck()
+    tab1.wait_for_function("() => !window.mockBeacon && window.NDAnalytics && !window.NDAnalytics.enabled()")
+    tab2.wait_for_function("() => !window.__beforeOptOut && !window.mockBeacon && window.NDAnalytics && !window.NDAnalytics.enabled()")
+    expect(tab1.locator('[data-action="toggle-analytics"]')).not_to_be_checked()
+    after_opt_out = len(requests)
+    for route in ("china", "global", "settings", "guide"):
+        tab2.goto(BASE + "/#/" + route)
+        tab2.wait_for_function("(route) => location.hash === '#/' + route", arg=route)
+        if route == "settings":
+            expect(tab2.locator('[data-action="toggle-analytics"]')).not_to_be_checked()
+    context.set_offline(True)
+    context.set_offline(False)
+    tab2.evaluate("() => window.dispatchEvent(new Event('online'))")
+    tab2.wait_for_function("() => navigator.onLine && !window.mockBeacon && !window.NDAnalytics.enabled()")
+    assert len(requests) == after_opt_out and not errors
+    context.close()
+    print("PASS two-tab opt-out stops tracking across open tabs")
+
+    context, tab1, requests, errors = open_test(browser, configured=True, rum_on_events=True)
+    tab1.locator('#analyticsPrompt [data-value="accept"]').click()
+    tab1.wait_for_function("() => window.mockBeacon?.token")
+    tab2 = context.new_page()
+    tab2.on("pageerror", lambda error: errors.append(str(error)))
+    tab2.add_init_script("""
+      (() => {
+        let online = false;
+        Object.defineProperty(Navigator.prototype, 'onLine', {
+          configurable: true,
+          get() { return online; }
+        });
+        window.__goOnline = () => {
+          online = true;
+          window.dispatchEvent(new Event('online'));
+        };
+      })();
+    """)
+    tab2.goto(BASE + "/#/home")
+    tab2.wait_for_function("() => window.NDAnalytics && window.NDAnalytics.enabled() && !window.mockBeacon")
+    expect(tab2.locator("#analyticsPrompt")).not_to_be_visible()
+    tab1.goto(BASE + "/#/settings")
+    tab1.locator('[data-action="toggle-analytics"]').uncheck()
+    tab1.wait_for_function("() => !window.mockBeacon && window.NDAnalytics && !window.NDAnalytics.enabled()")
+    before_reconnect_check = len(requests)
+    tab2.evaluate("() => window.__goOnline()")
+    tab2.wait_for_function("() => navigator.onLine === true && window.NDAnalytics && !window.NDAnalytics.enabled() && !window.mockBeacon")
+    tab2.goto(BASE + "/#/settings")
+    expect(tab2.locator('[data-action="toggle-analytics"]')).not_to_be_checked()
+    tab2.goto(BASE + "/#/china")
+    tab2.wait_for_function("() => location.hash === '#/china'")
+    assert len(requests) == before_reconnect_check and not errors
+    context.close()
+    print("PASS offline tab rechecks stored consent before restarting analytics on reconnect")
 
 
 if __name__ == "__main__":

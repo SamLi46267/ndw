@@ -60,43 +60,196 @@ test('offline manifest covers every script and stylesheet in the site', () => {
   assert(result.assets > 20 && result.version.length === 16);
 });
 
-test('service worker only intercepts shell assets, never warning snapshots', async () => {
+function swHarness({ cached = new Map(), fetchImpl, openError = false, matchError = false, cacheNames = [] } = {}) {
   const events = {};
-  const cachedResponses = new Map([['https://geowarning.cn/js/app.js', { ok: true, status: 200, cached: true }]]);
+  const origin = 'https://geowarning.cn/';
+  const normalizeKey = req => {
+    const raw = typeof req === 'string' ? req : req.url;
+    return new URL(raw, origin).href;
+  };
+  const cacheStore = new Map(
+    [...cached.entries()].map(([k, v]) => [normalizeKey(k), v])
+  );
+  const storeMap = new Map([['ndw-shell-history20261213a', cacheStore]]);
+  for (const name of cacheNames) {
+    if (!storeMap.has(name)) storeMap.set(name, new Map());
+  }
   const waitPromises = [];
-  let fetchedUrls = [];
-  const context = vm.createContext({
-    self: { location: new URL('https://geowarning.cn/sw.js'), addEventListener: (event, handler) => events[event] = handler },
-    caches: {
-      async open() {
-        return {
-          async match(req) { return cachedResponses.get(req.url.split('?')[0]); },
-          async put() {}
-        };
+  const fetched = [];
+  let skipWaitingCalls = 0;
+  let claimCalls = 0;
+  const makeCache = map => ({
+    async match(req, options = {}) {
+      if (matchError) throw Error('IndexedDB match failure');
+      const target = normalizeKey(req);
+      if (map.has(target)) return map.get(target);
+      if (options.ignoreSearch) {
+        const targetPath = target.split('?')[0];
+        for (const [k, v] of map.entries()) {
+          if (k.split('?')[0] === targetPath) return v;
+        }
+      }
+      return undefined;
+    },
+    async put(req, res) { map.set(normalizeKey(req), res); },
+    async addAll(reqs) {
+      for (const req of reqs) {
+        const res = await context.fetch(req);
+        if (!res.ok) throw Error('Failed addAll');
+        await this.put(req, res);
       }
     },
-    fetch: async req => {
-      fetchedUrls.push(req.url);
-      return { ok: true, status: 200, clone() { return this; } };
+    async keys() { return [...map.keys()].map(url => ({ url })); }
+  });
+  const context = vm.createContext({
+    self: {
+      location: new URL('https://geowarning.cn/sw.js'),
+      addEventListener: (event, handler) => { events[event] = handler; },
+      async skipWaiting() { skipWaitingCalls += 1; },
+      clients: { async claim() { claimCalls += 1; } }
     },
-    URL, Set
+    caches: {
+      async open(name) {
+        if (openError) throw Error('Cache open failure');
+        if (!storeMap.has(name)) storeMap.set(name, new Map());
+        return makeCache(storeMap.get(name));
+      },
+      async keys() { return [...storeMap.keys()]; },
+      async delete(name) { return storeMap.delete(name); }
+    },
+    fetch: async (req, init) => {
+      const url = typeof req === 'string' ? normalizeKey(req) : req.url;
+      fetched.push({ url, cache: init?.cache || req.cache });
+      if (fetchImpl) return fetchImpl(url, req, init);
+      return { ok: true, status: 200, clone() { return this; }, async text() { return ''; } };
+    },
+    Request, Response, URL, Set, Map, Promise
   });
   vm.runInContext(fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), context);
-  let intercepted = false;
-  events.fetch({ request: { method: 'GET', url: 'https://geowarning.cn/public-data/warnings.json?updated=1' }, respondWith: () => intercepted = true });
-  assert.equal(intercepted, false);
-  events.fetch({ request: { method: 'GET', url: 'https://example.com/other' }, respondWith: () => intercepted = true });
-  assert.equal(intercepted, false);
-  let responsePromise;
-  events.fetch({
-    request: { method: 'GET', url: 'https://geowarning.cn/js/app.js?v=1' },
-    respondWith: p => { responsePromise = p; },
-    waitUntil: p => { waitPromises.push(p); }
+  return {
+    events, cacheStore, storeMap, fetched,
+    get skipWaitingCalls() { return skipWaitingCalls; },
+    get claimCalls() { return claimCalls; },
+    async dispatchFetch(url) {
+      let intercepted = false;
+      let responsePromise;
+      const localWaits = [];
+      events.fetch({
+        request: { method: 'GET', url },
+        respondWith: p => { intercepted = true; responsePromise = p; },
+        waitUntil: p => { localWaits.push(p); waitPromises.push(p); }
+      });
+      if (!intercepted) return { intercepted: false };
+      const response = await responsePromise;
+      await Promise.all(localWaits);
+      return { intercepted: true, response };
+    }
+  };
+}
+
+test('service worker only intercepts shell assets, never warning snapshots, and matches versioned assets by full URL', async () => {
+  const sw = swHarness({
+    cached: new Map([
+      ['https://geowarning.cn/js/app.js?v=1', { ok: true, status: 200, version: 1, clone() { return this; } }],
+      ['https://geowarning.cn/css/interface.css?v=1', { ok: true, status: 200, version: 1, clone() { return this; } }]
+    ]),
+    fetchImpl: async url => ({
+      ok: true, status: 200, fromNetwork: true, url, clone() { return this; }
+    })
   });
-  const res = await responsePromise;
-  assert.equal(res.cached, true);
-  await Promise.all(waitPromises);
-  assert.equal(fetchedUrls[0], 'https://geowarning.cn/js/app.js?v=1');
+
+  assert.equal((await sw.dispatchFetch('https://geowarning.cn/public-data/warnings.json?updated=1')).intercepted, false);
+  assert.equal((await sw.dispatchFetch('https://example.com/other')).intercepted, false);
+
+  const exactJs = await sw.dispatchFetch('https://geowarning.cn/js/app.js?v=1');
+  assert.equal(exactJs.intercepted, true);
+  assert.equal(exactJs.response.version, 1);
+  assert.equal(sw.fetched.at(-1).url, 'https://geowarning.cn/js/app.js?v=1');
+
+  const newJs = await sw.dispatchFetch('https://geowarning.cn/js/app.js?v=2');
+  assert.equal(newJs.response.fromNetwork, true);
+  assert.equal(newJs.response.url, 'https://geowarning.cn/js/app.js?v=2');
+  assert.equal(newJs.response.version, undefined);
+
+  const newCss = await sw.dispatchFetch('https://geowarning.cn/css/interface.css?v=2');
+  assert.equal(newCss.response.fromNetwork, true);
+  assert.equal(newCss.response.url, 'https://geowarning.cn/css/interface.css?v=2');
+  assert.equal(sw.cacheStore.get('https://geowarning.cn/css/interface.css?v=2')?.fromNetwork, true);
+});
+
+test('service worker serves rescue directory network-first with offline fallback', async () => {
+  let online = true;
+  const sw = swHarness({
+    cached: new Map([
+      ['https://geowarning.cn/public-data/rescue-contacts.json', { ok: true, status: 200, revision: 'cached', clone() { return this; } }]
+    ]),
+    fetchImpl: async url => {
+      if (!online) throw Error('offline');
+      return { ok: true, status: 200, revision: 'network', url, clone() { return this; } };
+    }
+  });
+
+  const live = await sw.dispatchFetch('https://geowarning.cn/public-data/rescue-contacts.json');
+  assert.equal(live.response.revision, 'network');
+  assert.equal(sw.fetched[0].cache, 'no-cache');
+
+  online = false;
+  const offline = await sw.dispatchFetch('https://geowarning.cn/public-data/rescue-contacts.json');
+  assert.equal(offline.response.revision, 'network');
+
+  online = true;
+  const failingSw = swHarness({
+    cached: new Map([
+      ['https://geowarning.cn/public-data/rescue-contacts.json', { ok: true, status: 200, revision: 'stale-ok', clone() { return this; } }]
+    ]),
+    fetchImpl: async () => ({ ok: false, status: 503, clone() { return this; } })
+  });
+  const fallbackOn503 = await failingSw.dispatchFetch('https://geowarning.cn/public-data/rescue-contacts.json');
+  assert.equal(fallbackOn503.response.revision, 'stale-ok');
+});
+
+test('service worker cache read errors never prevent network requests', async () => {
+  for (const mode of [{ openError: true }, { matchError: true }]) {
+    const sw = swHarness({
+      ...mode,
+      fetchImpl: async url => ({ ok: true, status: 200, fromNetwork: true, url, clone() { return this; } })
+    });
+    const js = await sw.dispatchFetch('https://geowarning.cn/js/app.js?v=2');
+    assert.equal(js.response.fromNetwork, true);
+    const html = await sw.dispatchFetch('https://geowarning.cn/index.html');
+    assert.equal(html.response.fromNetwork, true);
+    const rescue = await sw.dispatchFetch('https://geowarning.cn/public-data/rescue-contacts.json');
+    assert.equal(rescue.response.fromNetwork, true);
+  }
+});
+
+test('service worker install precaches exact versioned URLs and activate cleans older shell caches', async () => {
+  const htmlBody = '<script src="js/app.js?v=rel2"></script><link rel="stylesheet" href="css/interface.css?v=rel2">';
+  const sw = swHarness({
+    cacheNames: ['ndw-shell-rel1', 'other-cache'],
+    fetchImpl: async url => {
+      if (url.endsWith('/index.html')) {
+        return { ok: true, status: 200, html: true, clone() { return this; }, async text() { return htmlBody; } };
+      }
+      return { ok: true, status: 200, url, clone() { return this; }, async text() { return ''; } };
+    }
+  });
+  let installDone;
+  sw.events.install({ waitUntil: p => { installDone = p; } });
+  await installDone;
+  assert.equal(sw.skipWaitingCalls, 1);
+  assert.ok(sw.cacheStore.has('https://geowarning.cn/index.html'));
+  assert.ok(sw.cacheStore.has('https://geowarning.cn/'));
+  assert.ok(sw.cacheStore.has('https://geowarning.cn/js/app.js?v=rel2'));
+  assert.ok(sw.cacheStore.has('https://geowarning.cn/css/interface.css?v=rel2'));
+  assert.ok(!sw.cacheStore.has('https://geowarning.cn/js/app.js'));
+
+  let activateDone;
+  sw.events.activate({ waitUntil: p => { activateDone = p; } });
+  await activateDone;
+  assert.equal(sw.claimCalls, 1);
+  assert.equal(sw.storeMap.has('ndw-shell-rel1'), false);
+  assert.equal(sw.storeMap.has('other-cache'), true);
 });
 
 test('warning validity respects the provider offset, original check time, cancellation and legacy caches', () => {

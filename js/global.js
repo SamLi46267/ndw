@@ -20,6 +20,7 @@
   let playbackDate = null;
   let frame = null;
   let unavailable3D = false;
+  let threeUnavailable = false;
   // A tap inspects the country without changing the explicit country filter.
   let highlighted = null;
   function inspectCountry(name) {
@@ -101,40 +102,60 @@
       unavailable3D = true;
       paint();
     }
-    if (!window.THREE) {
-      var loader = window.NDCore && window.NDCore.loadScript;
-      if (!loader) { fallback(); return false; }
-      loader('js/three.min.js?v=20261114n').then(function () {
-        if (!host.isConnected || projection !== '3d' || globe) return;
-        if (mountEarth(host, quakes, gdacs)) updateMapSheet();
-      }).catch(fallback);
+    function mountGlobe() {
+      if (!host.isConnected || projection !== '3d' || globe) return false;
+      if (!window.THREE || !window.NDHazardGlobe || typeof window.NDHazardGlobe.mount !== 'function') {
+        threeUnavailable = true;
+        fallback();
+        return false;
+      }
+      let lastListUpdate = -Infinity;
+      try {
+        globe = window.NDHazardGlobe.mount(host, {
+          countries: cache.countries, selectedCountry: state.country || highlighted, onCountry: inspectCountry,
+          ...globeView, lang: lang(), markers: globeMarkers(quakes, gdacs),
+          cities: state.layers.cities ? cache.cities : [],
+          onView(view, spinning) {
+            globeView = view;
+            if (spinning && performance.now() - lastListUpdate < 250) return;
+            lastListUpdate = performance.now();
+            if (state.selected) positionMapSummary();
+            updateMapSheet();
+          },
+          onSelect(key) {
+            const split = key.indexOf(':');
+            const kind = key.slice(0, split), id = key.slice(split + 1);
+            if (kind === 'place') {
+              const place = window.ndwPlaces.mapPlaces('global').find(item => item.id === id);
+              if (place) globe.focus(place.lat, place.lon);
+            } else if (kind === 'quake') selectQuake(id);
+            else selectGdacs(id);
+          },
+          onFailure: fallback
+        });
+      } catch (_) {
+        globe = null;
+      }
+      if (!globe) {
+        threeUnavailable = true;
+        fallback();
+        return false;
+      }
       return true;
     }
-    let lastListUpdate = -Infinity;
-    globe = window.NDHazardGlobe.mount(host, {
-      countries: cache.countries, selectedCountry: state.country || highlighted, onCountry: inspectCountry,
-      ...globeView, lang: lang(), markers: globeMarkers(quakes, gdacs),
-      cities: state.layers.cities ? cache.cities : [],
-      onView(view, spinning) {
-        globeView = view;
-        if (spinning && performance.now() - lastListUpdate < 250) return;
-        lastListUpdate = performance.now();
-        if (state.selected) positionMapSummary();
-        updateMapSheet();
-      },
-      onSelect(key) {
-        const split = key.indexOf(':');
-        const kind = key.slice(0, split), id = key.slice(split + 1);
-        if (kind === 'place') {
-          const place = window.ndwPlaces.mapPlaces('global').find(item => item.id === id);
-          if (place) globe.focus(place.lat, place.lon);
-        } else if (kind === 'quake') selectQuake(id);
-        else selectGdacs(id);
-      },
-      onFailure: fallback
+    if (threeUnavailable) { fallback(); return false; }
+    if (window.THREE) return mountGlobe();
+    var loader = window.NDCore && window.NDCore.loadScript;
+    if (!loader) { fallback(); return false; }
+    loader('js/three.min.js?v=20261114n', { check: function () { return Boolean(window.THREE); }, timeout: 15000 }).then(function () {
+      if (!host.isConnected || projection !== '3d' || globe) return;
+      if (mountGlobe()) updateMapSheet();
+    }).catch(function () {
+      if (!window.THREE) threeUnavailable = true;
+      if (!host.isConnected || projection !== '3d' || globe) return;
+      fallback();
     });
-    if (!globe) fallback();
-    return Boolean(globe);
+    return true;
   }
 
   function loadMapArchive() {

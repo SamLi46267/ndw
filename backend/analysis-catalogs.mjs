@@ -28,6 +28,8 @@ export function combineReports(features, start, save) {
     const episodes = revisions.map(f=>f.properties);
     const dates = episodes.map(row=>status.time(row.fromdate)).filter(Number.isFinite);
     const time = dates.length ? Math.min(...dates) : null;
+    const modifiedDates = episodes.map(row=>status.time(row.datemodified)).filter(Number.isFinite);
+    const modified = modifiedDates.length ? Math.max(...modifiedDates) : null;
     // Searches include incidents already underway before the first queried month.
     // Keep these in the raw query views, outside the time series.
     if (time !== null && time < start) continue;
@@ -45,6 +47,7 @@ export function combineReports(features, start, save) {
     const {eventtype,eventid,alertlevel,name} = p;
     result.push({geometry, properties:{eventtype,eventid,alertlevel,name,
       fromdate: time === null ? null : new Date(time).toISOString(),
+      datemodified: modified === null ? null : new Date(modified).toISOString(),
       affectedcountries:[...areas.values()], detailMonth:bucket}});
   }
   for (const [bucket,data] of details) save(bucket,data);
@@ -130,7 +133,7 @@ export function writeAnalysisCatalogs(folder, source, {reports = true} = {}) {
     });
     writeCatalog(outfile,{version:1,months,files},events.map(({geometry,properties:p})=>[
       p.eventtype,p.eventid,p.alertlevel,p.name,p.fromdate,geometry?.coordinates,p.affectedcountries,
-      p.detailMonth,[...eventFiles.get(p.eventtype+':'+p.eventid)]
+      p.detailMonth,[...eventFiles.get(p.eventtype+':'+p.eventid)],p.datemodified
     ]));
   }
 }

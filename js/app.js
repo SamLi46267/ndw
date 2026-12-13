@@ -272,6 +272,12 @@
     if (!prompt.open) prompt.show();
   }
 
+  window.addEventListener('storage', function () {
+    renderAnalyticsPrompt();
+    var setting = viewEl.querySelector('[data-action="toggle-analytics"]');
+    if (setting && window.NDAnalytics) setting.checked = window.NDAnalytics.enabled();
+  });
+
   function renderFooter(compactMonitor) {
     var l = lang();
     var t = T(l);
@@ -1157,7 +1163,7 @@
 
   var dbState = {
     category: 'earthquake', page: 1, minMag: 0, q: '', usMonth: '', usSev: 'all',
-    eq: null, gdacs: null, china: null, usIndex: null, usByMonth: {},
+    eq: null, gdacs: null, china: null, usIndex: null, usByMonth: Object.create(null),
     loading: false, error: '', eqRows: null, gdacsRows: null, usRows: null
   };
   var DB_PAGE_SIZE = 50;
@@ -1167,6 +1173,7 @@
     seismic: { zh: '地震及其他地震动事件', en: 'Seismic events', es: 'Eventos sísmicos', fr: 'Événements sismiques', it: 'Eventi sismici' },
     archiveSource: { zh: '档案来源', en: 'Archive source', es: 'Fuente del archivo', fr: 'Source des archives', it: 'Fonte dell’archivio' },
     eventId: { zh: '事件编号', en: 'Event ID', es: 'ID del evento', fr: 'Identifiant', it: 'ID evento' },
+    gdacsStart: { zh: '开始日期', en: 'Start date', es: 'Fecha de inicio', fr: 'Date de début', it: 'Data di inizio' },
     usMonth: { zh: '月份', en: 'Month', es: 'Mes', fr: 'Mois', it: 'Mese' },
     usEvent: { zh: '预警事件', en: 'Alert event', es: 'Evento de alerta', fr: 'Événement d’alerte', it: 'Evento di allerta' },
     usStates: { zh: '州/属地', en: 'States / areas', es: 'Estados / áreas', fr: 'États / zones', it: 'Stati / aree' },
@@ -1287,7 +1294,7 @@
             alertlevel: r[2] || '',
             name: r[3] || '',
             fromdate: r[4] || '',
-            datemodified: r[4] || '',
+            datemodified: typeof r[9] === 'string' && r[9] ? r[9] : '',
             country: country,
             iso3: iso3,
             url: { report: eventtype && eventid != null ? 'https://www.gdacs.org/report.aspx?eventtype=' + encodeURIComponent(eventtype) + '&eventid=' + encodeURIComponent(eventid) : '' }
@@ -1295,6 +1302,43 @@
         };
       })
     };
+  }
+
+  function isPlainObject(value) {
+    return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  function validateUsIndex(idx) {
+    if (!isPlainObject(idx) || !isPlainObject(idx.months)) return false;
+    return Object.keys(idx.months).every(function (month) {
+      var count = idx.months[month];
+      return /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && Number.isInteger(count) && count >= 0;
+    });
+  }
+
+  function validateUsMonth(monthData, month, expectedCount) {
+    if (!isPlainObject(monthData)) return false;
+    var days = Object.keys(monthData);
+    var total = 0;
+    for (var i = 0; i < days.length; i++) {
+      var day = days[i];
+      if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(day) || day.slice(0, 7) !== month) return false;
+      var list = monthData[day];
+      if (!Array.isArray(list)) return false;
+      for (var j = 0; j < list.length; j++) {
+        var r = list[j];
+        if (!Array.isArray(r) || r.length < 6) return false;
+        if (typeof r[0] !== 'string' || !r[0]) return false;
+        if (typeof r[1] !== 'string' || !Number.isFinite(Date.parse(r[1]))) return false;
+        if (r[2] != null && typeof r[2] !== 'string') return false;
+        if (r[3] != null && typeof r[3] !== 'string') return false;
+        if (!Array.isArray(r[4]) || !r[4].every(function (c) { return typeof c === 'string'; })) return false;
+        if (typeof r[5] !== 'string') return false;
+      }
+      total += list.length;
+    }
+    if (typeof expectedCount === 'number' && expectedCount > 0 && total === 0) return false;
+    return true;
   }
 
   function loadDatabase() {
@@ -1306,7 +1350,8 @@
     if (category === 'us') {
       var needIndex = !dbState.usIndex;
       var targetMonth = dbState.usMonth;
-      var needMonth = !targetMonth || !dbState.usByMonth[targetMonth];
+      var hasCachedMonth = Boolean(targetMonth && Object.prototype.hasOwnProperty.call(dbState.usByMonth, targetMonth));
+      var needMonth = !targetMonth || !hasCachedMonth;
       dbState.loading = needIndex || needMonth;
       renderDbBody();
       if (!dbState.loading) return;
@@ -1318,20 +1363,21 @@
           })
       ).then(function (idx) {
         if (request !== dbRequest) return null;
-        if (!idx || !idx.months) throw new Error(web('dataUnavailable'));
+        if (!validateUsIndex(idx)) throw new Error(web('dataUnavailable'));
         dbState.usIndex = idx;
         var months = Object.keys(idx.months).sort();
-        if (!dbState.usMonth || !idx.months[dbState.usMonth]) {
+        if (!dbState.usMonth || !Object.prototype.hasOwnProperty.call(idx.months, dbState.usMonth)) {
           dbState.usMonth = months[months.length - 1] || '';
         }
         var m = dbState.usMonth;
         if (!m) return {};
-        if (dbState.usByMonth[m]) return dbState.usByMonth[m];
+        if (Object.prototype.hasOwnProperty.call(dbState.usByMonth, m)) return dbState.usByMonth[m];
         return fetch('public-data/nws-history/' + encodeURIComponent(m) + '.json', { cache: 'no-cache' }).then(function (r) {
           if (!r.ok) throw new Error('HTTP ' + r.status);
           return r.json();
         }).then(function (monthData) {
-          if (!monthData || typeof monthData !== 'object') throw new Error(web('dataUnavailable'));
+          if (request !== dbRequest) return null;
+          if (!validateUsMonth(monthData, m, idx.months[m])) throw new Error(web('dataUnavailable'));
           dbState.usByMonth[m] = monthData;
           return monthData;
         });
@@ -1522,9 +1568,18 @@
       var p = f.properties;
       return [p.name, p.country, p.eventtype, p.iso3, p.eventid].join(' ').toLowerCase().includes(q);
     });
+    var hasModified = features.some(function (f) {
+      return Number.isFinite(GdacsStatus.time((f.properties || {}).datemodified));
+    });
+    function gdacsSortKey(p) {
+      var mod = GdacsStatus.time(p.datemodified);
+      if (Number.isFinite(mod)) return { hasMod: 1, time: mod };
+      var start = GdacsStatus.time(p.fromdate);
+      return { hasMod: 0, time: Number.isFinite(start) ? start : -Infinity };
+    }
     features.sort(function (a, b) {
-      var ap = a.properties || {}, bp = b.properties || {};
-      return GdacsStatus.reportTime(bp) - GdacsStatus.reportTime(ap);
+      var ak = gdacsSortKey(a.properties || {}), bk = gdacsSortKey(b.properties || {});
+      return (bk.hasMod - ak.hasMod) || (bk.time - ak.time);
     });
     dbState.gdacsRows = features;
     var pages = Math.max(1, Math.ceil(features.length / DB_PAGE_SIZE));
@@ -1532,28 +1587,45 @@
     var start = (dbState.page - 1) * DB_PAGE_SIZE;
     var slice = features.slice(start, start + DB_PAGE_SIZE);
     var counts = { green: 0, orange: 0, red: 0 };
+    var minRange = Infinity, maxRange = -Infinity;
     features.forEach(function (f) {
-      var a = String((f.properties || {}).alertlevel || '').toLowerCase();
+      var p = f.properties || {};
+      var a = String(p.alertlevel || '').toLowerCase();
       if (counts[a] != null) { counts[a] += 1; }
+      var ts = GdacsStatus.time(hasModified ? p.datemodified : p.fromdate);
+      if (Number.isFinite(ts)) {
+        if (ts < minRange) minRange = ts;
+        if (ts > maxRange) maxRange = ts;
+      }
     });
+    var rangeText = minRange <= maxRange ? dbFormat(minRange, true) + ' → ' + dbFormat(maxRange, true) : '—';
+    var dateHeading = hasModified ? web('gdacsUpdated') : dbLabel('gdacsStart');
     var html = '<div class="db-stats">' +
       dbStat(web('gdacsEvents'), features.length) +
       dbStat(web('gdacsAlert'), ['green', 'orange', 'red'].map(function (level) { return dbAlertLevel(level) + ' ' + counts[level]; }).join(' · ')) +
-      dbStat(web('historyRange'), features.length ? dbFormat(features[features.length - 1].properties.datemodified || features[features.length - 1].properties.fromdate, true) + ' → ' + dbFormat(features[0].properties.datemodified || features[0].properties.fromdate, true) : '—') +
+      dbStat(web('historyRange'), rangeText) +
       '</div>' +
       '<div class="db-toolbar">' +
       '<input id="dbSearch" class="db-search" data-db-q type="search" value="' + esc(dbState.q) + '" placeholder="' + esc(web('dbSearchHint')) + '" aria-label="' + esc(web('dbSearchHint')) + '">' +
       '<button type="button" class="db-search-btn" data-action="db-search">' + esc(web('searchTitle')) + '</button>' +
       '<span class="db-count">' + features.length + ' ' + esc(web('records')) + '</span></div>' +
       '<div class="db-table-wrap"><table class="db-table"><thead><tr>' +
-        '<th>' + esc(web('gdacsUpdated')) + '</th><th>' + esc(web('hazardType')) + '</th><th>' + esc(web('locationLabel')) + '</th><th>' + esc(web('countryLabel')) + '</th><th>' + esc(web('gdacsAlert')) + '</th><th>' + esc(web('coordinates')) + '</th>' +
+        '<th>' + esc(dateHeading) + '</th><th>' + esc(web('hazardType')) + '</th><th>' + esc(web('locationLabel')) + '</th><th>' + esc(web('countryLabel')) + '</th><th>' + esc(web('gdacsAlert')) + '</th><th>' + esc(web('coordinates')) + '</th>' +
       '</tr></thead><tbody>' +
       (slice.length ? slice.map(function (f, i) {
         var p = f.properties || {};
         var c = (f.geometry && f.geometry.coordinates) || [];
         var url = GdacsStatus.reportUrl(p.url && p.url.report);
         var name = esc(p.name || '—');
-        return '<tr class="db-row" data-action="db-row" data-kind="gdacs" data-idx="' + (start + i) + '" tabindex="0"><td>' + esc(dbFormat(p.datemodified || p.fromdate)) + '</td>' +
+        var cellDate;
+        if (hasModified) {
+          if (Number.isFinite(GdacsStatus.time(p.datemodified))) cellDate = dbFormat(p.datemodified);
+          else if (Number.isFinite(GdacsStatus.time(p.fromdate))) cellDate = dbLabel('gdacsStart') + ': ' + dbFormat(p.fromdate);
+          else cellDate = '—';
+        } else {
+          cellDate = dbFormat(p.fromdate);
+        }
+        return '<tr class="db-row" data-action="db-row" data-kind="gdacs" data-idx="' + (start + i) + '" tabindex="0"><td>' + esc(cellDate) + '</td>' +
           '<td>' + esc(dbCategoryLabel(p.eventtype)) + '</td>' +
           '<td>' + (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" data-action="noop">' + name + '</a>' : name) + '</td>' +
           '<td>' + esc(p.country || '—') + '</td>' +
