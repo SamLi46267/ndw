@@ -115,7 +115,11 @@
               '</div>' +
             '</div>' +
             '<div class="game-hud" id="gameHUD"></div>' +
-            '<canvas id="gameCanvas" class="game-canvas"></canvas>' +
+            '<div class="game-stage">' +
+              '<canvas id="gameCanvas" class="game-canvas"></canvas>' +
+              '<div class="game-wind-banner" id="gameWindBanner" hidden aria-hidden="true"></div>' +
+              '<div class="game-countdown" id="gameCountdown" hidden aria-hidden="true"></div>' +
+            '</div>' +
             (g === 'pyro' ? pyroControls(t) : aquaControls(t)) +
             '<div class="game-help-panel" id="gameHelpPanel" hidden>' +
               '<button class="game-help-close" id="gameHelpClose" type="button" aria-label="' + esc(t.close) + '">×</button>' +
@@ -181,7 +185,7 @@
       var cv = document.getElementById('gameCanvas');
       if (cv) {
         var board = leaderboard(g, t);
-        cv.parentElement.after(board.element);
+        (cv.closest('.game-frame') || cv.parentElement).after(board.element);
         var bootGame = function () {
           if (!cv.isConnected || state.game !== g || !window.NDGames) return;
           window.NDGames.start(cv, g, t, board.record, syncToolbar);
@@ -191,7 +195,7 @@
           bootGame();
         } else if (window.NDCore && window.NDCore.loadScript) {
           (window.THREE ? Promise.resolve() : window.NDCore.loadScript('js/three.min.js?v=20261114n', { check: function () { return Boolean(window.THREE); }, timeout: 15000 }))
-            .then(function () { return window.NDGames ? Promise.resolve() : window.NDCore.loadScript('js/games.js?v=games-v4', { check: function () { return Boolean(window.NDGames); }, timeout: 15000 }); })
+            .then(function () { return window.NDGames ? Promise.resolve() : window.NDCore.loadScript('js/games.js?v=games-v5', { check: function () { return Boolean(window.NDGames); }, timeout: 15000 }); })
             .then(bootGame)
             .catch(function () {
               if (cv.isConnected && state.game === g) {

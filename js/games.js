@@ -12,6 +12,8 @@
   var gameWidth = 0, gameHeight = 0, gamePixelRatio = 1, gameResizeObserver = null;
   var touchAim = false;
   var lastHud = '';
+  var lastWindHtml = '';
+  var lastCountdownSec = 0;
   var state = null, L = {};
   var frameEl = null;
   var panelEl = null;
@@ -122,6 +124,10 @@
     } else if (kind === 'fail') {
       tone(330, 240, 0.12, 'sawtooth', 0.04, 0);
       tone(220, 145, 0.2, 'sawtooth', 0.04, 0.12);
+    } else if (kind === 'tick') {
+      tone(660, 660, 0.06, 'sine', 0.04, 0);
+    } else if (kind === 'tickFinal') {
+      tone(880, 940, 0.085, 'triangle', 0.055, 0);
     }
   }
 
@@ -176,7 +182,7 @@
 
   function setupRenderer(canvas) {
     cv = canvas;
-    frameEl = cv.parentElement;
+    frameEl = cv.closest('.game-frame') || cv.parentElement;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true });
     } catch (_) {
@@ -592,6 +598,7 @@
     } else if (wasManual && !nowManual && panelEl && panelEl.querySelector('[data-gp="resume"]')) {
       hidePanel();
     }
+    updateCountdown(false);
     notifyUi();
   }
 
@@ -823,15 +830,20 @@
     markerOutline.renderOrder = 9;
     S.marker.add(markerOutline);
 
-    // Downwind chevron attached to aim marker on windy levels
-    var chev = new THREE.Mesh(
-      new THREE.ConeGeometry(0.32, 0.68, 3),
-      new THREE.MeshBasicMaterial({ color: 0xff9a52, transparent: true, opacity: 0.92, depthWrite: false, depthTest: false })
-    );
+    // Downwind chevron arrow + shaft attached to aim marker on windy levels
+    var chev = new THREE.Group();
+    var chevMat = new THREE.MeshBasicMaterial({ color: 0xff9a52, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false });
+    var cone = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.95, 3), chevMat);
+    cone.renderOrder = 10;
+    var shaft = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.22, 0.22), chevMat);
+    shaft.renderOrder = 10;
+    chev.add(shaft);
+    chev.add(cone);
     chev.renderOrder = 10;
     if (cfg.windX !== 0) {
-      chev.rotation.z = cfg.windX > 0 ? -Math.PI / 2 : Math.PI / 2;
-      chev.position.x = (cfg.windX > 0 ? 1 : -1) * 1.45;
+      cone.rotation.z = cfg.windX > 0 ? -Math.PI / 2 : Math.PI / 2;
+      cone.position.x = (cfg.windX > 0 ? 1 : -1) * 0.52;
+      chev.position.x = (cfg.windX > 0 ? 1 : -1) * 1.55;
       S.marker.add(chev);
     } else {
       chev.visible = false;
@@ -874,33 +886,33 @@
     if (!S.cfg.windX) return;
     var dir = Math.sign(S.cfg.windX);
     var pole = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.04, 0.05, 1.85, 8),
+      new THREE.CylinderGeometry(0.05, 0.06, 2.15, 8),
       metal(0x88929b, 0.4)
     );
-    pole.position.set(2.2, 1.15, 0.35);
+    pole.position.set(1.85, 1.30, -0.75);
     scene.add(pole);
 
     var sockGroup = new THREE.Group();
-    sockGroup.position.set(2.2, 1.98, 0.35);
-    for (var i = 0; i < 3; i++) {
+    sockGroup.position.set(1.85, 2.35, -0.75);
+    for (var i = 0; i < 4; i++) {
       var seg = new THREE.Mesh(
-        new THREE.ConeGeometry(0.14 - i * 0.025, 0.32, 8, 1, true),
+        new THREE.ConeGeometry(0.18 - i * 0.03, 0.36, 10, 1, true),
         new THREE.MeshBasicMaterial({ color: i % 2 ? 0xf5f5f5 : 0xff6b2b, side: THREE.DoubleSide })
       );
       seg.rotation.z = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-      seg.position.x = dir * (0.2 + i * 0.28);
+      seg.position.x = dir * (0.24 + i * 0.32);
       sockGroup.add(seg);
     }
     scene.add(sockGroup);
     S.windSock = { group: sockGroup, dir: dir };
 
     // Drifting lake foam/wind streaks
-    for (var j = 0; j < 10; j++) {
+    for (var j = 0; j < 20; j++) {
       var streak = new THREE.Mesh(
-        new THREE.BoxGeometry(1.5 + Math.random() * 1.4, 0.02, 0.12),
-        new THREE.MeshBasicMaterial({ color: 0xd8f1ff, transparent: true, opacity: 0.32 })
+        new THREE.BoxGeometry(1.9 + Math.random() * 1.8, 0.03, 0.16),
+        new THREE.MeshBasicMaterial({ color: 0xe6f7ff, transparent: true, opacity: 0.52 })
       );
-      streak.position.set((Math.random() - 0.5) * 44, -0.09, -12 - Math.random() * 24);
+      streak.position.set((Math.random() - 0.5) * 44, -0.08, -10 - Math.random() * 26);
       scene.add(streak);
       S.windStreaks.push(streak);
     }
@@ -1155,7 +1167,7 @@
     if (S.windStreaks.length && dt > 0) {
       for (var ws = 0; ws < S.windStreaks.length; ws++) {
         var st = S.windStreaks[ws];
-        st.position.x += S.cfg.windX * dt * 1.45;
+        st.position.x += S.cfg.windX * dt * 2.1;
         if (st.position.x > 25) st.position.x = -25;
         if (st.position.x < -25) st.position.x = 25;
       }
@@ -1292,6 +1304,8 @@
    * ================================================================ */
   function beginRun(init) {
     pauseReasons.clear();
+    lastWindHtml = '';
+    lastCountdownSec = 0;
     run = { time: 0, budget: 0, saved: 0, targets: 0, steps: 0, bestSteps: 0, retries: 0 };
     state = init(1);
     notifyUi();
@@ -2289,10 +2303,88 @@
     setPaused('hidden', Boolean(document.hidden));
   }
 
-  /* ---------------- HUD ---------------- */
-  function updateHUD() {
+  /* ---------------- Wind Banner, Countdown & HUD ---------------- */
+  function updateWindBanner() {
+    if (typeof document === 'undefined') return;
+    var el = document.getElementById('gameWindBanner');
+    if (!el) return;
+    if (!running || !state || state.type !== 'aqua') {
+      if (!el.hidden || lastWindHtml) {
+        el.hidden = true;
+        el.setAttribute('aria-hidden', 'true');
+        el.className = 'game-wind-banner';
+        el.dataset.windDir = '';
+        el.textContent = '';
+        lastWindHtml = '';
+      }
+      return;
+    }
+    var wx = state.cfg.windX || 0;
+    var mag = Math.abs(wx);
+    var windName = L.gameWind || 'Wind';
+    var key, cls, dirAttr, html;
+    if (!wx) {
+      dirAttr = 'calm';
+      cls = 'game-wind-banner is-calm';
+      html = '<span class="game-wind-label">' + windName + '</span>' +
+        '<span class="game-wind-speed">' + (L.gameWindCalm || 'Calm') + '</span>';
+      key = 'calm|' + windName + '|' + (L.gameWindCalm || 'Calm');
+    } else {
+      dirAttr = wx > 0 ? 'right' : 'left';
+      cls = 'game-wind-banner is-windy is-' + dirAttr;
+      var arrowSvg = wx > 0
+        ? '<svg viewBox="0 0 28 22" width="28" height="22" aria-hidden="true"><path d="M2 11h21M16 4l8 7-8 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+        : '<svg viewBox="0 0 28 22" width="28" height="22" aria-hidden="true"><path d="M26 11H5M12 4l-8 7 8 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      var barsCount = Math.max(1, Math.min(5, Math.ceil(mag / 1.3)));
+      var barsHtml = '<span class="game-wind-bars" aria-hidden="true">';
+      for (var b = 0; b < 5; b++) barsHtml += '<i' + (b < barsCount ? ' class="is-on"' : '') + '></i>';
+      barsHtml += '</span>';
+      html = '<span class="game-wind-arrow" aria-hidden="true">' + arrowSvg + '</span>' +
+        '<span class="game-wind-label">' + windName + '</span>' +
+        '<span class="game-wind-speed">' + mag.toFixed(1) + ' m/s</span>' +
+        barsHtml;
+      key = dirAttr + '|' + mag.toFixed(1) + '|' + windName;
+    }
+    el.hidden = false;
+    el.removeAttribute('aria-hidden');
+    if (key !== lastWindHtml) {
+      el.className = cls;
+      el.dataset.windDir = dirAttr;
+      el.innerHTML = html;
+      lastWindHtml = key;
+    }
+  }
+
+  function updateCountdown(allowSound) {
+    if (typeof document === 'undefined') return;
+    var el = document.getElementById('gameCountdown');
+    var active = Boolean(running && state && !state.over && !isPaused() && state.timeLeft > 0 && state.timeLeft <= 5);
+    if (!active) {
+      if (!running || !state || state.over || state.timeLeft > 5 || state.timeLeft <= 0) lastCountdownSec = 0;
+      if (el && !el.hidden) {
+        el.hidden = true;
+        el.setAttribute('aria-hidden', 'true');
+        el.textContent = '';
+      }
+      return;
+    }
+    var sec = Math.max(1, Math.min(5, Math.ceil(state.timeLeft)));
+    var criticalClass = sec <= 3 ? ' is-critical' : '';
+    if (el && (el.hidden || sec !== lastCountdownSec)) {
+      el.hidden = false;
+      el.removeAttribute('aria-hidden');
+      el.innerHTML = '<div class="game-countdown-num' + criticalClass + '">' + sec + '</div>';
+    }
+    if (sec !== lastCountdownSec) {
+      lastCountdownSec = sec;
+      if (allowSound) playSound(sec <= 3 ? 'tickFinal' : 'tick');
+    }
+  }
+
+  function updateHUD(allowSound) {
     var el = document.getElementById('gameHUD');
     if (!el || !state) return;
+    var urgentCls = (state.timeLeft > 0 && state.timeLeft <= 5) ? ' class="hud-urgent"' : '';
     var html;
     if (state.type === 'aqua') {
       var yawDeg = Math.round(-state.yaw * 180 / Math.PI);
@@ -2306,7 +2398,7 @@
       html =
         '<span>' + L.level + ' <b>' + state.level + '</b>/' + FINAL_LEVEL + '</span>' +
         '<span>' + L.target + ' <b>' + state.saved + '/' + state.cfg.targets + '</b></span>' +
-        '<span>⏱ <b>' + Math.ceil(state.timeLeft) + '</b>s</span>' +
+        '<span' + urgentCls + '>⏱ <b>' + Math.ceil(state.timeLeft) + '</b>s</span>' +
         '<span class="hud-wind">' + (L.gameWind || 'Wind') + ' <b>' + windLabel + '</b></span>' +
         '<span>' + L.angle + ' <b>' + (yawDeg >= 0 ? '+' : '') + yawDeg + '°/' + pitDeg + '°</b></span>' +
         '<span>' + statusText + '</span>';
@@ -2319,13 +2411,15 @@
         '<span>🍂 <b>' + state.cleared + '/' + state.piles.length + '</b></span>' +
         (activeEmbers ? '<span class="hud-ember">🔥 <b>' + activeEmbers + '</b> (' + Math.ceil(state.emberTimeLeft) + 's)</span>' : '') +
         '<span>' + L.steps + ' <b>' + state.userSteps + '</b> / ' + (L.gamePar || 'Par') + ' <b>' + state.bestLen + '</b></span>' +
-        '<span>⏱ <b>' + Math.ceil(state.timeLeft) + '</b>s</span>' +
+        '<span' + urgentCls + '>⏱ <b>' + Math.ceil(state.timeLeft) + '</b>s</span>' +
         (state.bonusFlash > 0 ? '<span class="hud-bonus">' + (L.gameEmberBonus || '+3s') + '</span>' : '');
     }
     if (html !== lastHud) {
       el.innerHTML = html;
       lastHud = html;
     }
+    updateWindBanner();
+    updateCountdown(allowSound);
   }
 
   /* ---------------- 2D Fallback Renderer ---------------- */
@@ -2364,11 +2458,33 @@
       context.lineTo(width / 2 - Math.sin(S.yaw) * 18, height - 12 - Math.cos(S.yaw) * 18);
       context.stroke();
 
-      // Wind banner in top-left of 2D canvas
+      // Drifting crosswind streaks across 2D water
       if (S.cfg.windX) {
-        context.fillStyle = '#ffd166';
-        context.font = 'bold 12px system-ui, sans-serif';
-        context.fillText((S.cfg.windX > 0 ? '→ ' : '← ') + Math.abs(S.cfg.windX).toFixed(1) + ' m/s', 18, 22);
+        var streakDir = S.cfg.windX > 0 ? 1 : -1;
+        var waterWidth = Math.max(40, width - 24);
+        var shift = S.t * S.cfg.windX * 18;
+        context.save();
+        context.beginPath();
+        context.rect(12, 0, waterWidth, height);
+        context.clip();
+        context.strokeStyle = 'rgba(220, 244, 255, 0.45)';
+        context.lineWidth = 1.6;
+        for (var st = 0; st < 8; st++) {
+          var sy = 28 + st * ((height - 64) / 7);
+          var rawX = (st * 53 + shift) % waterWidth;
+          if (rawX < 0) rawX += waterWidth;
+          var sx = 12 + rawX;
+          var len = 18 + Math.min(20, Math.abs(S.cfg.windX) * 3);
+          var x2 = sx + streakDir * len;
+          context.beginPath();
+          context.moveTo(sx, sy);
+          context.lineTo(x2, sy);
+          context.lineTo(x2 - streakDir * 5, sy - 3);
+          context.moveTo(x2, sy);
+          context.lineTo(x2 - streakDir * 5, sy + 3);
+          context.stroke();
+        }
+        context.restore();
       }
 
       // Level-1 tutorial arc dots
@@ -2395,13 +2511,13 @@
       if (S.cfg.windX) {
         var sgn = S.cfg.windX > 0 ? 1 : -1;
         context.strokeStyle = '#ff9a52';
-        context.lineWidth = 2;
+        context.lineWidth = 3;
         context.beginPath();
-        context.moveTo(mx + sgn * 10, my);
-        context.lineTo(mx + sgn * 20, my);
-        context.lineTo(mx + sgn * 15, my - 4);
-        context.moveTo(mx + sgn * 20, my);
-        context.lineTo(mx + sgn * 15, my + 4);
+        context.moveTo(mx + sgn * 11, my);
+        context.lineTo(mx + sgn * 28, my);
+        context.lineTo(mx + sgn * 21, my - 6);
+        context.moveTo(mx + sgn * 28, my);
+        context.lineTo(mx + sgn * 21, my + 6);
         context.stroke();
       }
       return;
@@ -2461,7 +2577,7 @@
     }
     if (fallbackContext) drawFallback(state);
     else renderer.render(scene, camera);
-    updateHUD();
+    updateHUD(dt > 0);
     rafId = requestAnimationFrame(loop);
   }
 
@@ -2469,7 +2585,7 @@
     if (!state) return;
     if (state.type === 'aqua') stepAqua(state, 0);
     if (fallbackContext) drawFallback(state);
-    updateHUD();
+    updateHUD(false);
   }
 
   function restartGame() {
@@ -2478,6 +2594,8 @@
     hidePanel();
     releaseAllInputs();
     lastHud = '';
+    lastWindHtml = '';
+    lastCountdownSec = 0;
     beginRun(kind === 'aqua' ? initAqua : initPyro);
     syncInitialFrame();
     container?.focus({ preventScroll: true });
@@ -2503,7 +2621,7 @@
       L = labels || {};
       if (!root.THREE) {
         cv = canvas;
-        frameEl = cv.parentElement;
+        frameEl = cv.closest('.game-frame') || cv.parentElement;
         showUnavailable();
         return;
       }
@@ -2564,6 +2682,24 @@
       gameWidth = gameHeight = gamePixelRatio = 0;
       touchAim = false;
       lastHud = '';
+      lastWindHtml = '';
+      lastCountdownSec = 0;
+      if (typeof document !== 'undefined') {
+        var wb = document.getElementById('gameWindBanner');
+        if (wb) {
+          wb.hidden = true;
+          wb.setAttribute('aria-hidden', 'true');
+          wb.className = 'game-wind-banner';
+          wb.dataset.windDir = '';
+          wb.textContent = '';
+        }
+        var cd = document.getElementById('gameCountdown');
+        if (cd) {
+          cd.hidden = true;
+          cd.setAttribute('aria-hidden', 'true');
+          cd.textContent = '';
+        }
+      }
     },
     togglePause: togglePause,
     setPaused: setPaused,

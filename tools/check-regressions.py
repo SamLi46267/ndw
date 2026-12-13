@@ -483,10 +483,15 @@ def test_mini_games_upgrade(p, browser, browser_args):
         box = page.evaluate("""() => {
           const title = document.querySelector('.game-head .game-title')?.getBoundingClientRect();
           const bar = document.querySelector('.game-toolbar')?.getBoundingClientRect();
+          const hud = document.querySelector('#gameHUD')?.getBoundingClientRect();
+          const windEl = document.querySelector('#gameWindBanner');
+          const wind = windEl && !windEl.hidden ? windEl.getBoundingClientRect() : null;
           return {
             overflow: document.documentElement.scrollWidth > window.innerWidth,
             title: title ? title.toJSON() : null,
             bar: bar ? bar.toJSON() : null,
+            hud: hud ? hud.toJSON() : null,
+            wind: wind ? wind.toJSON() : null,
           };
         }""")
         assert not box["overflow"], f"Horizontal overflow on game page: {box}"
@@ -495,6 +500,11 @@ def test_mini_games_upgrade(p, browser, browser_args):
         overlap = not (b["x"] >= t["x"] + t["width"] - 1 or t["x"] >= b["x"] + b["width"] - 1 or
                        b["y"] >= t["y"] + t["height"] - 1 or t["y"] >= b["y"] + b["height"] - 1)
         assert not overlap, f"Toolbar overlaps game title: title={t}, bar={b}"
+        w, h = box["wind"], box["hud"]
+        if w and h:
+            wh_overlap = not (w["x"] >= h["x"] + h["width"] - 1 or h["x"] >= w["x"] + w["width"] - 1 or
+                              w["y"] >= h["y"] + h["height"] - 1 or h["y"] >= w["y"] + w["height"] - 1)
+            assert not wh_overlap, f"Wind banner overlaps HUD: wind={w}, hud={h}"
 
     # 1. Verify controls, pause/help/restart/sound, Par, queueing, and 2D fallback parity
     context = browser.new_context(service_workers="block", viewport={"width": 1280, "height": 800})
@@ -510,6 +520,9 @@ def test_mini_games_upgrade(p, browser, browser_args):
     expect(hud).to_be_visible()
     expect(hud).to_contain_text("Wind Calm", timeout=15000)
     expect(hud).to_contain_text("Ready")
+    expect(page.locator("#gameWindBanner")).to_be_visible()
+    expect(page.locator("#gameWindBanner")).to_have_attribute("data-wind-dir", "calm")
+    expect(page.locator("#gameWindBanner")).to_contain_text("Calm")
     assert page.evaluate("() => document.querySelectorAll('#gameHUD > span').length === 6")
     assert_layout(page)
 
@@ -565,6 +578,7 @@ def test_mini_games_upgrade(p, browser, browser_args):
     expect(hud).to_be_visible()
     expect(hud).to_contain_text("Par", timeout=15000)
     expect(hud).to_contain_text("Steps 0 / Par")
+    expect(page.locator("#gameWindBanner")).to_be_hidden()
     assert_layout(page)
 
     surface = page.locator(".game-surface")
@@ -595,6 +609,8 @@ def test_mini_games_upgrade(p, browser, browser_args):
         pg.goto(BASE + "/#/products?game=aqua")
         surf3d = pg.locator("canvas.game-surface:not([data-render-mode='2d'])")
         expect(surf3d).to_be_visible()
+        expect(pg.locator("#gameWindBanner")).to_be_visible()
+        expect(pg.locator("#gameWindBanner")).to_have_attribute("data-wind-dir", "calm")
         surf3d.scroll_into_view_if_needed()
         surf_box = surf3d.bounding_box()
         pg.mouse.click(surf_box["x"] + surf_box["width"] * 0.72, surf_box["y"] + surf_box["height"] * 0.58)
@@ -602,6 +618,7 @@ def test_mini_games_upgrade(p, browser, browser_args):
         expect(pg.locator("#gameHUD span:nth-child(6)")).to_contain_text("● 0.")
         pg.goto(BASE + "/#/products?game=pyro")
         expect(pg.locator("canvas.game-surface:not([data-render-mode='2d'])")).to_be_visible()
+        expect(pg.locator("#gameWindBanner")).to_be_hidden()
         pg.locator(".game-surface").focus()
         pg.keyboard.press("ArrowUp")
         pg.wait_for_function("() => document.querySelector('#gameHUD')?.textContent?.includes('Steps 1 / Par')", timeout=4000)
@@ -609,7 +626,143 @@ def test_mini_games_upgrade(p, browser, browser_args):
         ctx3d.close()
     finally:
         gl_browser.close()
-    print("PASS Mini-games controls, Par/Ember/Wind upgrades, 2D fallback, and 3D raycast verified")
+
+    # 3. Verify 5-second countdown in both games and windy banner on AquaSentry Level 3 (explicit 2D fallback)
+    ctx_clk = browser.new_context(service_workers="block", viewport={"width": 1280, "height": 800})
+    clk_errors = []
+    pg_clk = ctx_clk.new_page()
+    pg_clk.on("pageerror", lambda err: clk_errors.append(str(err)))
+    pg_clk.add_init_script("""
+      localStorage.setItem('app_lang', JSON.stringify('en'));
+      const origGetContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        if (String(type || '').toLowerCase().includes('webgl')) return null;
+        return origGetContext.call(this, type, ...args);
+      };
+    """)
+    pg_clk.clock.install()
+    pg_clk.goto(BASE + "/#/products?game=aqua")
+    decline_analytics_if_open(pg_clk)
+    expect(pg_clk.locator("#gameHUD")).to_be_visible(timeout=15000)
+    expect(pg_clk.locator("canvas.game-surface[data-render-mode='2d']")).to_be_visible()
+
+    def advance_frames(target_page, ms_total, step=100):
+        for _ in range(max(1, ms_total // step)):
+            target_page.clock.run_for(step)
+
+    def verify_countdown_cycle(target_page, restart_text):
+        advance_frames(target_page, 200)
+        cd = target_page.locator("#gameCountdown")
+        expect(cd).to_be_hidden()
+        steps_used = 0
+        while cd.is_hidden() and steps_used < 160:
+            target_page.clock.run_for(250)
+            steps_used += 1
+        expect(cd).to_be_visible()
+        num = target_page.locator("#gameCountdown .game-countdown-num")
+        expect(num).to_have_text("5")
+        assert cd.evaluate("el => getComputedStyle(el).pointerEvents") == "none"
+        expect(target_page.locator("#gameHUD .hud-urgent")).to_be_visible()
+        crit_steps = 0
+        while target_page.locator("#gameCountdown .game-countdown-num.is-critical").count() == 0 and crit_steps < 25:
+            target_page.clock.run_for(250)
+            crit_steps += 1
+        expect(target_page.locator("#gameCountdown .game-countdown-num.is-critical")).to_be_visible()
+        target_page.locator("#gamePauseBtn").click()
+        expect(cd).to_be_hidden()
+        target_page.locator('[data-gp="resume"]').click()
+        expect(cd).to_be_visible()
+        target_page.locator("#gameRestartBtn").click()
+        expect(cd).to_be_hidden()
+        expect(target_page.locator("#gameHUD")).to_contain_text(restart_text)
+
+    verify_countdown_cycle(pg_clk, "Targets 0/1")
+
+    def find_orange_swimmer_point(target_page):
+        return target_page.evaluate("""() => {
+          const cv = document.querySelector('canvas.game-surface');
+          if (!cv) return null;
+          const ctx = cv.getContext('2d');
+          if (!ctx) return null;
+          const w = cv.width, h = cv.height;
+          const data = ctx.getImageData(0, 0, w, Math.floor(h * 0.85)).data;
+          const maxDist = 18 * (window.devicePixelRatio || 1);
+          let sumX = 0, sumY = 0, count = 0;
+          let seedX = -1, seedY = -1;
+          for (let y = 0; y < Math.floor(h * 0.85); y += 2) {
+            for (let x = 16; x < w - 16; x += 2) {
+              const i = (y * w + x) * 4;
+              const r = data[i], g = data[i + 1], b = data[i + 2];
+              if (r >= 240 && g >= 155 && g <= 188 && b >= 85 && b <= 122) {
+                if (seedX < 0) { seedX = x; seedY = y; }
+                if (Math.hypot(x - seedX, y - seedY) <= maxDist) {
+                  sumX += x; sumY += y; count++;
+                }
+              }
+            }
+          }
+          if (!count) return null;
+          const rect = cv.getBoundingClientRect();
+          const cx = sumX / count, cy = sumY / count;
+          return { x: rect.left + (cx / w) * rect.width, y: rect.top + (cy / h) * rect.height };
+        }""")
+
+    def clear_calm_aqua_level(target_page, target_count):
+        surf = target_page.locator("canvas.game-surface")
+        hud_el = target_page.locator("#gameHUD")
+        for shot in range(target_count):
+            advance_frames(target_page, 100)
+            pt = find_orange_swimmer_point(target_page)
+            assert pt is not None, f"Could not find swimmer target {shot + 1}/{target_count}"
+            surf.scroll_into_view_if_needed()
+            pt = find_orange_swimmer_point(target_page)
+            target_page.mouse.click(pt["x"], pt["y"])
+            target_text = f"Targets {shot + 1}/{target_count}"
+            hit_steps = 0
+            while target_page.locator('[data-gp="next"]').count() == 0 and target_text not in hud_el.inner_text() and hit_steps < 45:
+                target_page.clock.run_for(100)
+                hit_steps += 1
+            if shot < target_count - 1:
+                cd_steps = 0
+                while "● 0." in hud_el.inner_text() and cd_steps < 20:
+                    target_page.clock.run_for(100)
+                    cd_steps += 1
+        for _ in range(45):
+            if target_page.locator('[data-gp="next"]').count() > 0:
+                break
+            target_page.clock.run_for(100)
+        expect(target_page.locator('[data-gp="next"]')).to_be_visible()
+        target_page.locator('[data-gp="next"]').click()
+
+    clear_calm_aqua_level(pg_clk, 1)
+    expect(pg_clk.locator("#gameHUD")).to_contain_text("Level 2/7")
+    clear_calm_aqua_level(pg_clk, 2)
+    expect(pg_clk.locator("#gameHUD")).to_contain_text("Level 3/7")
+
+    wind_banner = pg_clk.locator("#gameWindBanner.is-windy")
+    expect(wind_banner).to_be_visible()
+    wdir = wind_banner.get_attribute("data-wind-dir")
+    assert wdir in ("left", "right"), f"Unexpected wind dir on level 3: {wdir}"
+    expect(wind_banner).to_have_class(re.compile(r"is-" + wdir))
+    expect(wind_banner).to_contain_text("m/s")
+    assert pg_clk.locator("#gameWindBanner .game-wind-arrow svg").count() == 1
+    assert pg_clk.locator("#gameWindBanner .game-wind-bars i").count() == 5
+    assert pg_clk.locator("#gameWindBanner .game-wind-bars i.is-on").count() == 2
+    assert_layout(pg_clk)
+    pg_clk.set_viewport_size({"width": 390, "height": 844})
+    expect(wind_banner).to_be_visible()
+    assert_layout(pg_clk)
+    pg_clk.set_viewport_size({"width": 1280, "height": 800})
+
+    # Verify PyroGuard countdown too
+    pg_clk.goto(BASE + "/#/products?game=pyro")
+    expect(pg_clk.locator("#gameHUD")).to_be_visible(timeout=15000)
+    expect(pg_clk.locator("#gameWindBanner")).to_be_hidden()
+    verify_countdown_cycle(pg_clk, "Steps 0 / Par")
+
+    assert not clk_errors, clk_errors
+    ctx_clk.close()
+    print("PASS Mini-games controls, wind banner, 5s countdown, 2D fallback, and 3D raycast verified")
 
 
 def main():
