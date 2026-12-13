@@ -1,27 +1,179 @@
 /* ================================================================
- * games.js v3 — 产品目录 3D 互动游戏（Three.js）
- *   aqua : AquaSentry  —— 发射口视角，调角度抛射救生圈（真实物理）
- *   pyro : PyroGuard   —— 网格解谜，最短路径清理树叶
- *   两个游戏各 7 个关卡
+ * games.js v4 — 产品目录 3D 互动游戏（Three.js + 2D Canvas 回退）
+ *   aqua : AquaSentry  —— 发射口视角，真实重力/阻力和跨关侧风救援
+ *   pyro : PyroGuard   —— 网格最短巡逻解谜 + 优先级余烬堆（Held-Karp 最优路径）
+ *   两个游戏各 7 个关卡，支持暂停/重开/音效/触控拖拽/2D 回退对称渲染
  * ================================================================ */
-(function () {
+(function (root) {
   var running = false;
   var scene, camera, renderer, clock;
   var rafId = null;
   var container = null, cv = null, fallbackContext = null;
-  var gameWidth, gameHeight, gamePixelRatio, gameResizeObserver;
+  var gameWidth = 0, gameHeight = 0, gamePixelRatio = 1, gameResizeObserver = null;
   var touchAim = false;
   var lastHud = '';
   var state = null, L = {};
   var frameEl = null;
   var panelEl = null;
   var onResult = null;
+  var onUiState = null;
   var run;
   var FINAL_LEVEL = 7;
   var G = 9.81;
   var ENV_TEX = null;
+  var TEX_CACHE = null;
+  var pauseReasons = new Set();
+  var audioCtx = null;
+  var muted = false;
+  try {
+    muted = root.localStorage && root.localStorage.getItem('ndw-game-muted') === '1';
+  } catch (_) { /* Storage may be unavailable. */ }
 
-  /* ---------------- renderer ---------------- */
+  var _raycaster = null;
+  var _groundPlane = null;
+  var _hitVec = null;
+  var splashes = [];
+  var burstParticles = [];
+  var ripples = [];
+
+  function isReducedMotion() {
+    try {
+      return document.documentElement.classList.contains('reduce-motion') ||
+        Boolean(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function isPaused() {
+    return pauseReasons.size > 0;
+  }
+
+  function notifyUi() {
+    if (typeof onUiState === 'function') {
+      onUiState({
+        paused: isPaused(),
+        manualPaused: pauseReasons.has('manual'),
+        muted: muted,
+        over: Boolean(state && state.over)
+      });
+    }
+  }
+
+  /* ---------------- Web Audio SFX ---------------- */
+  function ensureAudio() {
+    if (muted) return null;
+    var Ctor = root.AudioContext || root.webkitAudioContext;
+    if (!Ctor) return null;
+    if (!audioCtx) {
+      try { audioCtx = new Ctor(); } catch (_) { return null; }
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(function () {});
+    }
+    return audioCtx;
+  }
+
+  function tone(freqStart, freqEnd, duration, type, gainPeak, delay) {
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      var now = ctx.currentTime + (delay || 0);
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freqStart, now);
+      if (freqEnd && freqEnd !== freqStart) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+      }
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(gainPeak || 0.06, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } catch (_) { /* Ignore audio errors in restricted environments. */ }
+  }
+
+  function playSound(kind) {
+    if (muted) return;
+    if (kind === 'launch') {
+      tone(190, 340, 0.09, 'triangle', 0.055);
+    } else if (kind === 'splash') {
+      tone(240, 88, 0.12, 'sine', 0.05);
+    } else if (kind === 'rescue') {
+      tone(523, 523, 0.09, 'sine', 0.06, 0);
+      tone(659, 659, 0.09, 'sine', 0.06, 0.06);
+      tone(784, 784, 0.13, 'sine', 0.06, 0.12);
+    } else if (kind === 'step') {
+      tone(220, 170, 0.038, 'triangle', 0.035);
+    } else if (kind === 'leaf') {
+      tone(420, 620, 0.07, 'sine', 0.05);
+    } else if (kind === 'ember') {
+      tone(587, 587, 0.08, 'triangle', 0.065, 0);
+      tone(880, 880, 0.09, 'triangle', 0.065, 0.055);
+      tone(1046, 1046, 0.14, 'triangle', 0.06, 0.11);
+    } else if (kind === 'clear') {
+      tone(523, 523, 0.08, 'sine', 0.06, 0);
+      tone(659, 659, 0.08, 'sine', 0.06, 0.07);
+      tone(784, 784, 0.08, 'sine', 0.06, 0.14);
+      tone(1046, 1046, 0.18, 'sine', 0.065, 0.21);
+    } else if (kind === 'fail') {
+      tone(330, 240, 0.12, 'sawtooth', 0.04, 0);
+      tone(220, 145, 0.2, 'sawtooth', 0.04, 0.12);
+    }
+  }
+
+  /* ---------------- Renderer & Disposal ---------------- */
+  function isSharedTexture(tex) {
+    if (!TEX_CACHE || !tex) return false;
+    return tex === TEX_CACHE.sky || tex === TEX_CACHE.water || tex === TEX_CACHE.grass || tex === TEX_CACHE.rock;
+  }
+
+  function disposeMaterial(mat) {
+    if (!mat) return;
+    var list = Array.isArray(mat) ? mat : [mat];
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i];
+      if (!m) continue;
+      ['map', 'normalMap', 'envMap', 'roughnessMap', 'metalnessMap', 'emissiveMap'].forEach(function (prop) {
+        var tex = m[prop];
+        if (tex && tex !== ENV_TEX && !isSharedTexture(tex)) {
+          try { tex.dispose(); } catch (_) {}
+        }
+      });
+      try { m.dispose(); } catch (_) {}
+    }
+  }
+
+  function disposeScene(targetScene) {
+    if (state && state.cubeRT) {
+      try { state.cubeRT.dispose(); } catch (_) {}
+      state.cubeRT = null;
+    }
+    if (targetScene) {
+      targetScene.traverse(function (obj) {
+        if (obj.geometry) { try { obj.geometry.dispose(); } catch (_) {} }
+        if (obj.material) disposeMaterial(obj.material);
+      });
+    }
+    splashes.length = 0;
+    burstParticles.length = 0;
+    ripples.length = 0;
+    scene = null;
+  }
+
+  function disposeTextureCache() {
+    if (!TEX_CACHE) return;
+    Object.keys(TEX_CACHE).forEach(function (k) {
+      if (TEX_CACHE[k]) {
+        try { TEX_CACHE[k].dispose(); } catch (_) {}
+      }
+    });
+    TEX_CACHE = null;
+  }
+
   function setupRenderer(canvas) {
     cv = canvas;
     frameEl = cv.parentElement;
@@ -73,14 +225,14 @@
     if (!container || !frameEl.clientWidth) return;
     container.classList.add('game-surface');
     var width = Math.max(1, container.clientWidth);
-    var height = Math.min(560, Math.max(190, Math.round(width * 0.72)), Math.max(190, Math.round(window.innerHeight * 0.66)));
-    var pixelRatio = Math.min(width < 640 ? 1.5 : 2, window.devicePixelRatio || 1);
+    var height = Math.min(560, Math.max(190, Math.round(width * 0.72)), Math.max(190, Math.round(root.innerHeight * 0.66)));
+    var pixelRatio = Math.min(width < 640 ? 1.5 : 2, root.devicePixelRatio || 1);
     if (width === gameWidth && height === gameHeight && pixelRatio === gamePixelRatio) return;
     gameWidth = width;
     gameHeight = height;
     gamePixelRatio = pixelRatio;
     container.tabIndex = 0;
-    container.setAttribute('aria-label', L.gamePlayArea);
+    container.setAttribute('aria-label', L.gamePlayArea || 'Play area');
     container.style.height = height + 'px';
     if (renderer) {
       if (renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio);
@@ -100,7 +252,7 @@
     var message = document.createElement('p');
     message.className = 'state-box';
     message.setAttribute('role', 'status');
-    message.textContent = L.gameGraphicsUnavailable;
+    message.textContent = L.gameGraphicsUnavailable || 'Unavailable';
     cv.after(message);
     frameEl.querySelector('.game-controls')?.setAttribute('hidden', '');
   }
@@ -126,7 +278,7 @@
     return new THREE.MeshStandardMaterial({ color: color, metalness: 0.7, roughness: rough == null ? 0.45 : rough });
   }
 
-  /* ---------------- 程序化纹理与公园场景 ---------------- */
+  /* ---------------- Procedural Textures & Park Environment ---------------- */
   function canvasTexture(size, draw) {
     var c = document.createElement('canvas');
     c.width = c.height = size;
@@ -200,7 +352,13 @@
     });
   }
 
-  function addParkTree(scene, x, z, scale) {
+  function getCachedTexture(key, factory) {
+    TEX_CACHE = TEX_CACHE || {};
+    if (!TEX_CACHE[key]) TEX_CACHE[key] = factory();
+    return TEX_CACHE[key];
+  }
+
+  function addParkTree(targetScene, x, z, scale) {
     var g = new THREE.Group();
     var s = scale || 1;
     var trunk = new THREE.Mesh(
@@ -211,9 +369,9 @@
     trunk.castShadow = true;
     g.add(trunk);
     var palettes = [
-      [0x2f9a3f, 0x3fb84f, 0x248a34],   // 绿
-      [0xe0a51e, 0xf0b72a, 0xc98d12],   // 黄
-      [0xe06a1a, 0xf07a22, 0xc85512]    // 橙
+      [0x2f9a3f, 0x3fb84f, 0x248a34],
+      [0xe0a51e, 0xf0b72a, 0xc98d12],
+      [0xe06a1a, 0xf07a22, 0xc85512]
     ];
     var colors = palettes[Math.floor(Math.random() * palettes.length)];
     for (var i = 0; i < 3; i++) {
@@ -226,37 +384,17 @@
       g.add(foliage);
     }
     g.position.set(x, 0.4, z);
-    scene.add(g);
+    targetScene.add(g);
     return g;
   }
 
-  function addBuilding(scene, x, z, w, h, d, color) {
-    var body = new THREE.Mesh(
-      new THREE.BoxGeometry(w, h, d),
-      new THREE.MeshStandardMaterial({ color: color, roughness: 0.75, metalness: 0.15 })
-    );
-    body.position.set(x, h / 2 + 0.4, z);
-    body.castShadow = true;
-    body.receiveShadow = true;
-    scene.add(body);
-    var winMat = new THREE.MeshBasicMaterial({ color: 0xffd98a });
-    for (var r = 0; r < Math.max(1, Math.floor(h / 3.2)); r++) {
-      for (var c = -1; c <= 1; c++) {
-        var win = new THREE.Mesh(new THREE.BoxGeometry(w * 0.16, 1.0, 0.12), winMat);
-        win.position.set(x + c * w * 0.25, 2.4 + r * 3.2, z + d / 2 + 0.07);
-        scene.add(win);
-      }
-    }
-  }
-
-  function addMountain(scene, x, z, radius, height) {
+  function addMountain(targetScene, x, z, radius, height) {
     var geo = new THREE.ConeGeometry(radius, height, 9, 4);
     var pos = geo.attributes.position;
-    // 同一位置的接缝顶点必须获得相同抖动，否则会裂开成洞
     var offsets = {};
     for (var i = 0; i < pos.count; i++) {
       var vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
-      if (vy <= -height / 2 + 2 || vy >= height / 2 - 2) { continue; }
+      if (vy <= -height / 2 + 2 || vy >= height / 2 - 2) continue;
       var key = Math.round(vx * 1000) + ',' + Math.round(vy * 1000) + ',' + Math.round(vz * 1000);
       var off = offsets[key];
       if (!off) {
@@ -272,14 +410,14 @@
     var m = new THREE.Mesh(
       geo,
       new THREE.MeshStandardMaterial({
-        map: rockTexture(), color: 0xb0a48f, roughness: 0.95, flatShading: true
+        map: getCachedTexture('rock', rockTexture), color: 0xb0a48f, roughness: 0.95, flatShading: true
       })
     );
     m.position.set(x, height / 2 - 6, z);
-    scene.add(m);
+    targetScene.add(m);
   }
 
-  function addKiosk(scene, x, z) {
+  function addKiosk(targetScene, x, z) {
     var g = new THREE.Group();
     var wall = new THREE.MeshStandardMaterial({ color: 0xd8cbb0, roughness: 0.85 });
     var red = new THREE.MeshStandardMaterial({ color: 0xb5523f, roughness: 0.7 });
@@ -303,70 +441,64 @@
     counter.position.set(0, 0.9, 1.6);
     g.add(counter);
     g.position.set(x, 0.4, z);
-    scene.add(g);
+    targetScene.add(g);
   }
 
-  function addPark(scene) {
-    var grassMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, map: grassTexture() });
-    grassMat.map.repeat.set(6, 2);
+  function addPark(targetScene) {
+    var grassTex = getCachedTexture('grass', grassTexture);
+    grassTex.repeat.set(6, 2);
+    var grassMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, map: grassTex });
 
-    // 左、右、远三面湖岸，把水面围成一个湖
     var left = new THREE.Mesh(new THREE.BoxGeometry(100, 0.6, 220), grassMat);
     left.position.set(-80, 0.05, -50);
     left.receiveShadow = true;
-    scene.add(left);
+    targetScene.add(left);
     var right = left.clone();
     right.position.x = 80;
-    scene.add(right);
+    targetScene.add(right);
     var far = new THREE.Mesh(new THREE.BoxGeometry(260, 0.6, 70), grassMat);
     far.position.set(0, 0.05, -118);
     far.receiveShadow = true;
-    scene.add(far);
+    targetScene.add(far);
 
-    // 沿湖步道
     var paveMat = new THREE.MeshStandardMaterial({ color: 0xbfb5a3, roughness: 0.9 });
     [[-31.5, -50, 3, 220], [31.5, -50, 3, 220], [0, -84.5, 63, 3]].forEach(function (p) {
       var pave = new THREE.Mesh(new THREE.BoxGeometry(p[2], 0.12, p[3]), paveMat);
       pave.position.set(p[0], 0.4, p[1]);
       pave.receiveShadow = true;
-      scene.add(pave);
+      targetScene.add(pave);
     });
 
-    // 道路
     var road = new THREE.Mesh(
       new THREE.BoxGeometry(210, 0.08, 8),
       new THREE.MeshStandardMaterial({ color: 0x2b2b30, roughness: 0.9 })
     );
     road.position.set(0, 0.42, -96);
     road.receiveShadow = true;
-    scene.add(road);
+    targetScene.add(road);
     var dashMat = new THREE.MeshBasicMaterial({ color: 0xc8b560 });
     for (var i = -11; i <= 11; i++) {
       var dash = new THREE.Mesh(new THREE.BoxGeometry(6, 0.03, 0.4), dashMat);
       dash.position.set(i * 9, 0.47, -96);
-      scene.add(dash);
+      targetScene.add(dash);
     }
 
-    // 远岸与两岸的树（更大，混入黄/橙秋色）
     for (var t = 0; t < 16; t++) {
-      addParkTree(scene, -36 + t * 5, -110 - (t % 3) * 4, 1.7 + Math.random() * 0.9);
+      addParkTree(targetScene, -36 + t * 5, -110 - (t % 3) * 4, 1.7 + Math.random() * 0.9);
     }
     for (var s = 0; s < 16; s++) {
       var side = s % 2 ? 1 : -1;
-      addParkTree(scene, side * (40 + Math.random() * 20), -12 - s * 8, 1.6 + Math.random() * 0.9);
+      addParkTree(targetScene, side * (40 + Math.random() * 20), -12 - s * 8, 1.6 + Math.random() * 0.9);
     }
 
-    // 远山
-    addMountain(scene, -95, -225, 70, 90);
-    addMountain(scene, 5, -245, 95, 120);
-    addMountain(scene, 115, -230, 65, 80);
+    addMountain(targetScene, -95, -225, 70, 90);
+    addMountain(targetScene, 5, -245, 95, 120);
+    addMountain(targetScene, 115, -230, 65, 80);
 
-    // 售货亭
-    addKiosk(scene, -40, -66);
-    addKiosk(scene, 42, -84);
-    addKiosk(scene, 8, -92);
+    addKiosk(targetScene, -40, -66);
+    addKiosk(targetScene, 42, -84);
+    addKiosk(targetScene, 8, -92);
 
-    // 岸边岩石
     for (var r = 0; r < 16; r++) {
       var rx = (r % 2 ? 1 : -1) * (28 + Math.random() * 3);
       var rock = new THREE.Mesh(
@@ -376,29 +508,28 @@
       rock.position.set(rx, 0.25, -28 - r * 6);
       rock.rotation.set(Math.random(), Math.random(), Math.random());
       rock.castShadow = true;
-      scene.add(rock);
+      targetScene.add(rock);
     }
 
-    // 栈桥
     var pier = new THREE.Mesh(
       new THREE.BoxGeometry(4, 0.22, 16),
       new THREE.MeshStandardMaterial({ color: 0x6b4a2c, roughness: 0.9 })
     );
     pier.position.set(20, 0.35, -22);
     pier.receiveShadow = true;
-    scene.add(pier);
+    targetScene.add(pier);
     for (var p = 0; p < 4; p++) {
       var post = new THREE.Mesh(
         new THREE.CylinderGeometry(0.12, 0.12, 1.4, 8),
         new THREE.MeshStandardMaterial({ color: 0x4a3320, roughness: 0.95 })
       );
       post.position.set(20 + (p % 2 ? 1.6 : -1.6), 0.2, -16 - Math.floor(p / 2) * 12);
-      scene.add(post);
+      targetScene.add(post);
     }
   }
 
   /* ================================================================
-   * 面板（关卡切换 / 结算 / 失败）
+   * Overlays (Pause / Level Clear / Complete / Retry)
    * ================================================================ */
   function showPanel(html) {
     hidePanel();
@@ -414,70 +545,240 @@
     panelEl = null;
   }
 
+  function showPausePanel() {
+    var html =
+      '<div class="gp-icon" style="color:#43e8cf">⏸</div>' +
+      '<div class="gp-title">' + (L.gamePaused || 'Game Paused') + '</div>' +
+      '<div class="game-panel-actions">' +
+        '<button type="button" class="gp-btn" data-gp="resume">' + (L.gameResume || 'Resume') + '</button>' +
+        '<button type="button" class="gp-btn gp-btn-secondary" data-gp="restart">' + (L.gameRestart || 'Restart') + '</button>' +
+      '</div>';
+    var panel = showPanel(html);
+    panel.querySelector('[data-gp="resume"]')?.addEventListener('click', function () {
+      setPaused('manual', false);
+      container?.focus({ preventScroll: true });
+    });
+    panel.querySelector('[data-gp="restart"]')?.addEventListener('click', function () {
+      restartGame();
+    });
+  }
+
+  function releaseAllInputs() {
+    if (!state) return;
+    if (state.type === 'aqua') {
+      state.input.l = state.input.r = state.input.u = state.input.d = false;
+      state.touchDragging = false;
+    } else if (state.type === 'pyro') {
+      state.holdKeyDir = null;
+      state.holdBtnDir = null;
+      state.swipeStart = null;
+    }
+  }
+
+  function setPaused(reason, flag) {
+    if (!running || !state) return;
+    var key = reason || 'manual';
+    if (state.over && key === 'manual' && flag) return;
+    var wasManual = pauseReasons.has('manual');
+    if (flag) {
+      pauseReasons.add(key);
+      releaseAllInputs();
+    } else {
+      pauseReasons.delete(key);
+    }
+    var nowManual = pauseReasons.has('manual');
+    if (!wasManual && nowManual && !state.over) {
+      showPausePanel();
+    } else if (wasManual && !nowManual && panelEl && panelEl.querySelector('[data-gp="resume"]')) {
+      hidePanel();
+    }
+    notifyUi();
+  }
+
+  function togglePause() {
+    if (!running || !state || state.over) return;
+    setPaused('manual', !pauseReasons.has('manual'));
+    if (!isPaused()) container?.focus({ preventScroll: true });
+  }
+
   /* ================================================================
-   * AquaSentry v3
+   * AquaSentry v4 — Direct lake aiming, crosswind & rescue feedback
    * ================================================================ */
   var PHYS = {
-    mass: 0.5,        // 救生圈 500g
-    cd: 0.8,          // 阻力系数
-    rho: 1.225,       // 空气密度
-    area: 0.025,      // 平飞时环边缘朝前的迎风面积 m²
-    v0: 26            // 发射初速度 m/s（降低后目标需更高抛射角）
+    mass: 0.5,
+    cd: 0.8,
+    rho: 1.225,
+    area: 0.025,
+    v0: 26
   };
   PHYS.k = 0.5 * PHYS.rho * PHYS.cd * PHYS.area / PHYS.mass;
 
+  var flightStep = 0.012;
+  var launchZ = -0.7;
+  var impactHeight = 0.25;
+  var MIN_PITCH = 5 * Math.PI / 180;
+  var MAX_PITCH = 58 * Math.PI / 180;
+  var MAX_YAW = 0.75;
+  var peakPitch;
+
+  function stepPhysics(pos, vel, windX) {
+    var x = pos.x, y = pos.y, z = pos.z;
+    var rvx = vel.x - (windX || 0);
+    var rvy = vel.y;
+    var rvz = vel.z;
+    var sp = Math.hypot(rvx, rvy, rvz);
+    var factor = PHYS.k * sp * flightStep;
+    vel.x -= factor * rvx;
+    vel.y -= factor * rvy + G * flightStep;
+    vel.z -= factor * rvz;
+    pos.x += vel.x * flightStep;
+    pos.y += vel.y * flightStep;
+    pos.z += vel.z * flightStep;
+    if (pos.y > impactHeight) return false;
+    var fraction = (y - impactHeight) / (y - pos.y);
+    pos.x = x + (pos.x - x) * fraction;
+    pos.y = impactHeight;
+    pos.z = z + (pos.z - z) * fraction;
+    return true;
+  }
+
+  function launchVelocityMath(yaw, pitch) {
+    var cy = Math.cos(yaw), sy = Math.sin(yaw);
+    var vx0 = 0;
+    var vy0 = Math.sin(pitch) * PHYS.v0;
+    var vz0 = -Math.cos(pitch) * PHYS.v0;
+    return {
+      x: vx0 * cy + vz0 * sy,
+      y: vy0,
+      z: -vx0 * sy + vz0 * cy
+    };
+  }
+
+  function predictLandingMath(yaw, pitch, windX, collectPoints) {
+    var pos = { x: 0, y: 1.4, z: launchZ };
+    var vel = launchVelocityMath(yaw, pitch);
+    var pts = collectPoints ? [{ x: pos.x, y: pos.y, z: pos.z }] : null;
+    var guard = 0;
+    while (!stepPhysics(pos, vel, windX || 0) && guard++ < 1200) {
+      if (pts) pts.push({ x: pos.x, y: pos.y, z: pos.z });
+    }
+    if (pts) pts.push({ x: pos.x, y: pos.y, z: pos.z });
+    return collectPoints ? { landing: pos, points: pts } : pos;
+  }
+
+  function launchVelocity(yaw, pitch) {
+    var v = launchVelocityMath(yaw, pitch);
+    return new THREE.Vector3(v.x, v.y, v.z);
+  }
+
+  function predictLanding(yaw, pitch) {
+    var p = predictLandingMath(yaw, pitch, 0, false);
+    return new THREE.Vector3(p.x, p.y, p.z);
+  }
+
+  function getPeakPitch() {
+    if (peakPitch === undefined) {
+      var left = MIN_PITCH, right = MAX_PITCH;
+      for (var i = 0; i < 18; i++) {
+        var first = (2 * left + right) / 3, second = (left + 2 * right) / 3;
+        if (predictLandingMath(0, first, 0).z < predictLandingMath(0, second, 0).z) right = second;
+        else left = first;
+      }
+      peakPitch = (left + right) / 2;
+    }
+    return peakPitch;
+  }
+
+  function clampAim(S) {
+    S.yaw = Math.max(-MAX_YAW, Math.min(MAX_YAW, S.yaw));
+    S.pitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, S.pitch));
+  }
+
+  function aimAtWorldCoords(S, east, north) {
+    var safeNorth = Math.max(2, north);
+    var range = Math.hypot(east, safeNorth);
+    var low = MIN_PITCH;
+    var high = getPeakPitch();
+    for (var j = 0; j < 16; j++) {
+      var pitch = (low + high) / 2;
+      if (launchZ - predictLandingMath(0, pitch, 0).z < range) low = pitch;
+      else high = pitch;
+    }
+    S.yaw = -Math.atan2(east, safeNorth);
+    S.pitch = (low + high) / 2;
+    clampAim(S);
+  }
+
+  function aquaPlanScale() {
+    return Math.max(0.01, Math.min((gameWidth - 24) / 50, (gameHeight - 24) / 39));
+  }
+
+  function aimOnPlan(S, x, y) {
+    var scale = aquaPlanScale();
+    var east = (x - gameWidth / 2) / scale;
+    var north = Math.max(2, (gameHeight - 12 - y) / scale + launchZ);
+    aimAtWorldCoords(S, east, north);
+  }
+
   function aquaConfig(level) {
+    var winds = [0, 0, 2.5, 3.4, 4.3, 5.2, 6.0];
+    var windMag = winds[Math.max(0, Math.min(winds.length - 1, level - 1))];
+    var sign = Math.random() < 0.5 ? -1 : 1;
+    var rangeMin = level === 1 ? 20 : level === 2 ? 18 : 17.5;
+    var rangeMax = level === 1 ? 26 : level === 2 ? 29 : 32.0;
     return {
       targets: level,
-      time: 8 + level * 2,           // L1=10s … L7=22s
-      // 目标落在最大射程的 ~0.90–0.99 区间：低抛解约 24–33°，高抛解约 44–50°。
-      rangeMin: 30.6 + (level - 1) * 0.28,
-      rangeMax: 32.6 + (level - 1) * 0.16,
-      spread: 2 + level * 1.6       // 目标横向散布
+      time: 10 + level * 2.5,
+      rangeMin: rangeMin,
+      rangeMax: rangeMax,
+      spread: Math.min(12.5, 3 + level * 1.4),
+      windX: windMag ? windMag * sign : 0
     };
   }
 
   function initAqua(level) {
+    disposeScene(scene);
     var cfg = aquaConfig(level);
     var S = {
       type: 'aqua', level: level, cfg: cfg,
-      yaw: 0, pitch: 32 * Math.PI / 180,
+      yaw: 0, pitch: 20 * Math.PI / 180,
       targets: [], rings: [], shots: 0, hits: 0,
-      saved: 0, timeLeft: cfg.time,
-      cooldown: 0, cooldownMax: 1,
-      over: false, startWall: performance.now(),
+      saved: 0, timeLeft: cfg.time, elapsed: 0,
+      cooldown: 0, cooldownMax: 0.9,
+      over: false,
       yawGroup: null, headGroup: null,
-      marker: null, trajDots: [],
+      marker: null, windChevron: null, windSock: null, windStreaks: [],
+      trajDots: [], traj2d: [],
       locked: false,
-      input: { l: 0, r: 0, u: 0, d: 0 },
-      mouse: { active: false, nx: 0, ny: 0 }
+      touchDragging: false,
+      input: { l: 0, r: 0, u: 0, d: 0 }
     };
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x4aa3e8);
     scene.fog = new THREE.Fog(0x7fc4ff, 180, 600);
-    camera = new THREE.PerspectiveCamera(58, gameWidth / gameHeight, 0.1, 400);
+    camera = new THREE.PerspectiveCamera(58, (gameWidth || 640) / (gameHeight || 420), 0.1, 400);
     camera.position.set(0, 4.2, 5.2);
     camera.lookAt(0, 1.0, -30);
     makeLights(8, 20, 6);
 
-    // 天空穹顶
     var sky = new THREE.Mesh(
       new THREE.SphereGeometry(240, 24, 16),
-      new THREE.MeshBasicMaterial({ map: skyTexture(), side: THREE.BackSide, depthWrite: false })
+      new THREE.MeshBasicMaterial({ map: getCachedTexture('sky', skyTexture), side: THREE.BackSide, depthWrite: false })
     );
     scene.add(sky);
 
-    // 湖面：法线波纹 + 天空反射
-    var wTex = waterNormalTexture();
+    var wTex = getCachedTexture('water', waterNormalTexture);
     wTex.repeat.set(48, 36);
-    if (renderer?.shadowMap.enabled && !ENV_TEX) {
+    wTex.offset.set(0, 0);
+    if (renderer && renderer.shadowMap.enabled && !ENV_TEX) {
       var pmrem = new THREE.PMREMGenerator(renderer);
       var envScene = new THREE.Scene();
       envScene.add(new THREE.Mesh(
         new THREE.SphereGeometry(100, 24, 16),
-        new THREE.MeshBasicMaterial({ map: skyTexture(), side: THREE.BackSide })
+        new THREE.MeshBasicMaterial({ map: getCachedTexture('sky', skyTexture), side: THREE.BackSide })
       ));
       ENV_TEX = pmrem.fromScene(envScene, 0.04).texture;
+      envScene.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
       pmrem.dispose();
     }
     var waterMat = new THREE.MeshStandardMaterial({
@@ -494,12 +795,10 @@
     S.waterMat = waterMat;
     S.waterTex = wTex;
 
-    // 公园环境（草地、道路、树、建筑、栈桥）
     if (renderer) addPark(scene);
 
-    // 平台
     var deck = new THREE.Mesh(
-      new THREE.BoxGeometry(5, 0.4, 3),
+      new THREE.BoxGeometry(5.6, 0.4, 3),
       metal(0x3a3f44, 0.6)
     );
     deck.position.set(0, 0.05, 0.6);
@@ -508,8 +807,9 @@
 
     buildLauncher(S);
     buildTargets(S);
+    buildWindVisuals(S);
 
-    // 落点标记
+    // Still-air landing ring
     S.marker = new THREE.Mesh(
       new THREE.RingGeometry(0.5, 0.85, 40),
       new THREE.MeshBasicMaterial({ color: 0xffe600, transparent: true, opacity: 1, side: THREE.DoubleSide, depthWrite: false, depthTest: false })
@@ -522,18 +822,35 @@
     );
     markerOutline.renderOrder = 9;
     S.marker.add(markerOutline);
+
+    // Downwind chevron attached to aim marker on windy levels
+    var chev = new THREE.Mesh(
+      new THREE.ConeGeometry(0.32, 0.68, 3),
+      new THREE.MeshBasicMaterial({ color: 0xff9a52, transparent: true, opacity: 0.92, depthWrite: false, depthTest: false })
+    );
+    chev.renderOrder = 10;
+    if (cfg.windX !== 0) {
+      chev.rotation.z = cfg.windX > 0 ? -Math.PI / 2 : Math.PI / 2;
+      chev.position.x = (cfg.windX > 0 ? 1 : -1) * 1.45;
+      S.marker.add(chev);
+    } else {
+      chev.visible = false;
+    }
+    S.windChevron = chev;
     scene.add(S.marker);
+
+    // 12 subtle trajectory preview dots (visible only as Level 1 tutorial)
     for (var d = 0; d < 12; d++) {
       var dot = new THREE.Mesh(
-        new THREE.SphereGeometry(0.09, 6, 6),
-        new THREE.MeshBasicMaterial({ color: 0x43e8cf, transparent: true, opacity: 0.55 })
+        new THREE.SphereGeometry(0.085, 6, 6),
+        new THREE.MeshBasicMaterial({ color: 0x43e8cf, transparent: true, opacity: Math.max(0.2, 0.72 - d * 0.04) })
       );
+      dot.visible = level === 1;
       scene.add(dot);
       S.trajDots.push(dot);
     }
 
-    // 静态场景反射：把湖周围环境烘焙到 cubemap，作为更清晰的水面反射
-    if (!renderer?.shadowMap.enabled) return S;
+    if (!renderer || !renderer.shadowMap.enabled) return S;
     var cubeRT = new THREE.WebGLCubeRenderTarget(256, {
       generateMipmaps: true,
       minFilter: THREE.LinearMipmapLinearFilter
@@ -553,14 +870,48 @@
     return S;
   }
 
+  function buildWindVisuals(S) {
+    if (!S.cfg.windX) return;
+    var dir = Math.sign(S.cfg.windX);
+    var pole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.04, 0.05, 1.85, 8),
+      metal(0x88929b, 0.4)
+    );
+    pole.position.set(2.2, 1.15, 0.35);
+    scene.add(pole);
+
+    var sockGroup = new THREE.Group();
+    sockGroup.position.set(2.2, 1.98, 0.35);
+    for (var i = 0; i < 3; i++) {
+      var seg = new THREE.Mesh(
+        new THREE.ConeGeometry(0.14 - i * 0.025, 0.32, 8, 1, true),
+        new THREE.MeshBasicMaterial({ color: i % 2 ? 0xf5f5f5 : 0xff6b2b, side: THREE.DoubleSide })
+      );
+      seg.rotation.z = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      seg.position.x = dir * (0.2 + i * 0.28);
+      sockGroup.add(seg);
+    }
+    scene.add(sockGroup);
+    S.windSock = { group: sockGroup, dir: dir };
+
+    // Drifting lake foam/wind streaks
+    for (var j = 0; j < 10; j++) {
+      var streak = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5 + Math.random() * 1.4, 0.02, 0.12),
+        new THREE.MeshBasicMaterial({ color: 0xd8f1ff, transparent: true, opacity: 0.32 })
+      );
+      streak.position.set((Math.random() - 0.5) * 44, -0.09, -12 - Math.random() * 24);
+      scene.add(streak);
+      S.windStreaks.push(streak);
+    }
+  }
+
   function buildLauncher(S) {
-    // 水平旋转组
     var yawG = new THREE.Group();
     yawG.position.set(0, 0.25, 0.4);
     scene.add(yawG);
     S.yawGroup = yawG;
 
-    // 俯仰组
     var headG = new THREE.Group();
     headG.position.set(0, 1.15, 0);
     yawG.add(headG);
@@ -568,8 +919,6 @@
 
     var rubber = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9, metalness: 0.0 });
     var motorMat = metal(0x6b727a, 0.35);
-
-    // 中间通道：上下两块板
     var chuteMat = metal(0x4d545b, 0.5);
     var chuteGeo = new THREE.BoxGeometry(0.62, 0.06, 1.4);
     var chuteTop = new THREE.Mesh(chuteGeo, chuteMat);
@@ -577,7 +926,7 @@
     var chuteBot = new THREE.Mesh(chuteGeo, chuteMat);
     chuteBot.position.set(0, -0.3, -0.5);
     headG.add(chuteTop); headG.add(chuteBot);
-    // 侧板
+
     var sideGeo = new THREE.BoxGeometry(0.06, 0.6, 1.4);
     var sideL = new THREE.Mesh(sideGeo, chuteMat);
     sideL.position.set(-0.31, 0, -0.5);
@@ -585,7 +934,6 @@
     sideR.position.set(0.31, 0, -0.5);
     headG.add(sideL); headG.add(sideR);
 
-    // 上下胶轮
     var wheelGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.5, 20);
     var wheelT = new THREE.Mesh(wheelGeo, rubber);
     wheelT.rotation.z = Math.PI / 2;
@@ -596,7 +944,6 @@
     headG.add(wheelT); headG.add(wheelB);
     S.wheels = [wheelT, wheelB];
 
-    // 左右电机
     var motorGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.55, 16);
     var mL = new THREE.Mesh(motorGeo, motorMat);
     mL.rotation.x = Math.PI / 2;
@@ -605,7 +952,6 @@
     mR.rotation.x = Math.PI / 2;
     mR.position.set(0.42, 0.05, 0.05);
     headG.add(mL); headG.add(mR);
-    // 电机散热片
     for (var i = 0; i < 5; i++) {
       var fin = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.34, 0.03), metal(0x889099, 0.3));
       fin.position.set(0, 0.05, -0.22 + i * 0.11);
@@ -614,7 +960,6 @@
       headG.add(finL); headG.add(finR);
     }
 
-    // 弹药：通道内 3 个救生圈
     S.ammoRings = [];
     for (var k = 0; k < 3; k++) {
       var r = new THREE.Mesh(
@@ -626,7 +971,6 @@
       S.ammoRings.push(r);
     }
 
-    // 支架
     var legGeo = new THREE.BoxGeometry(0.1, 1.0, 0.1);
     [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]].forEach(function (p) {
       var leg = new THREE.Mesh(legGeo, metal(0x2f3439, 0.6));
@@ -640,7 +984,20 @@
 
   function buildTargets(S) {
     var cfg = S.cfg;
+    var placed = [];
     for (var i = 0; i < cfg.targets; i++) {
+      var dist = 24, x = 0;
+      for (var tries = 0; tries < 40; tries++) {
+        dist = cfg.rangeMin + Math.random() * (cfg.rangeMax - cfg.rangeMin);
+        var maxX = Math.min(cfg.spread, dist * 0.52);
+        x = (Math.random() - 0.5) * 2 * maxX;
+        var ok = placed.every(function (pt) {
+          return Math.hypot(x - pt.x, -dist - pt.z) >= 3.0;
+        });
+        if (ok || tries === 39) break;
+      }
+      placed.push({ x: x, z: -dist });
+
       var g = new THREE.Group();
       var skin = new THREE.MeshStandardMaterial({ color: 0xe6b48f, roughness: 0.7 });
       var vestMat = new THREE.MeshStandardMaterial({ color: 0xff6a00, roughness: 0.55 });
@@ -681,8 +1038,6 @@
       ring.position.y = 0.04;
 
       g.add(torso); g.add(stripe); g.add(head); g.add(cap); g.add(neck); g.add(armL); g.add(armPivot); g.add(ring);
-      var dist = cfg.rangeMin + Math.random() * (cfg.rangeMax - cfg.rangeMin);
-      var x = (Math.random() - 0.5) * 2 * cfg.spread;
       g.position.set(x, 0, -dist);
       g.scale.setScalar(1.25);
       g.userData = {
@@ -695,199 +1050,47 @@
     }
   }
 
-  var flightStep = 0.012;
-  var launchZ = -0.7;
-  var impactHeight = 0.25;
-  var peakPitch;
-
-  function launchVelocity(yaw, pitch) {
-    return new THREE.Vector3(0, Math.sin(pitch), -Math.cos(pitch))
-      .applyEuler(new THREE.Euler(0, yaw, 0)).multiplyScalar(PHYS.v0);
-  }
-
-  function advanceRing(pos, vel) {
-    var x = pos.x, y = pos.y, z = pos.z;
-    vel.multiplyScalar(1 - PHYS.k * vel.length() * flightStep);
-    vel.y -= G * flightStep;
-    pos.addScaledVector(vel, flightStep);
-    if (pos.y > impactHeight) return false;
-    var fraction = (y - impactHeight) / (y - pos.y);
-    pos.set(x + (pos.x - x) * fraction, impactHeight, z + (pos.z - z) * fraction);
-    return true;
-  }
-
-  // Match the simulation's step size and impact height at every display frame rate.
-  function predictLanding(yaw, pitch) {
-    var pos = new THREE.Vector3(0, 1.4, launchZ);
-    var vel = launchVelocity(yaw, pitch);
-    while (!advanceRing(pos, vel)) { /* Continue until impact. */ }
-    return pos;
-  }
-
-  function clampAim(S) {
-    S.yaw = Math.max(-0.7, Math.min(0.7, S.yaw));
-    S.pitch = Math.max(0.17, Math.min(58 * Math.PI / 180, S.pitch));
-  }
-
-  function aquaPlanScale() {
-    return Math.max(0.01, Math.min((gameWidth - 24) / 50, (gameHeight - 24) / 39));
-  }
-
-  function aimOnPlan(S, x, y) {
-    var scale = aquaPlanScale();
-    var east = (x - gameWidth / 2) / scale;
-    var north = Math.max(0, (gameHeight - 12 - y) / scale + launchZ);
-    var range = Math.hypot(east, north);
-    var low = 0.17;
-    if (peakPitch === undefined) {
-      var left = low, right = 58 * Math.PI / 180;
-      for (var i = 0; i < 18; i++) {
-        var first = (2 * left + right) / 3, second = (left + 2 * right) / 3;
-        if (predictLanding(0, first).z < predictLanding(0, second).z) right = second;
-        else left = first;
-      }
-      peakPitch = (left + right) / 2;
-    }
-    var high = peakPitch;
-    for (var j = 0; j < 15; j++) {
-      var pitch = (low + high) / 2;
-      if (launchZ - predictLanding(0, pitch).z < range) low = pitch;
-      else high = pitch;
-    }
-    S.yaw = -Math.atan2(east, north);
-    S.pitch = (low + high) / 2;
-    clampAim(S);
-  }
-
   function fireAqua(S) {
-    if (S.over || S.cooldown > 0) { return; }
+    if (!S || S.over || S.cooldown > 0 || isPaused()) return;
     clampAim(S);
     var ring = new THREE.Mesh(
       new THREE.TorusGeometry(0.24, 0.09, 10, 18),
       new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.45 })
     );
     ring.castShadow = true;
-    var start = new THREE.Vector3(0, 1.4, launchZ);
-    ring.position.copy(start);
+    var start = { x: 0, y: 1.4, z: launchZ };
+    ring.position.set(start.x, start.y, start.z);
     scene.add(ring);
     S.rings.push({
-      mesh: ring, pos: start,
-      vel: launchVelocity(S.yaw, S.pitch),
-      remainder: 0, dead: false
+      mesh: ring,
+      pos: start,
+      vel: launchVelocityMath(S.yaw, S.pitch),
+      remainder: 0,
+      dead: false
     });
     S.shots++;
     S.cooldown = S.cooldownMax;
-    // 轮子转动
     S.wheels.forEach(function (w) { w.userData.spin = 6; });
+    playSound('launch');
   }
 
-  function stepAqua(S, dt) {
-    if (S.over) { return; }
-    S.timeLeft -= dt;
-    S.cooldown -= dt;
-    if (S.waterTex) { S.waterTex.offset.x += dt * 0.02; S.waterTex.offset.y += dt * 0.012; }
-    if (S.timeLeft <= 0) {
-      S.timeLeft = 0; S.over = true;
-      showAquaTimeout(S);
-      return;
-    }
-    // 键盘调角度
-    var turn = 0.7 * dt, lift = 0.55 * dt;
-    if (S.input.l) S.yaw += turn;
-    if (S.input.r) S.yaw -= turn;
-    if (S.input.u) S.pitch += lift;
-    if (S.input.d) S.pitch -= lift;
-    clampAim(S);
-    S.yawGroup.rotation.y = S.yaw;
-    S.headGroup.rotation.x = S.pitch;
-    // 轮子动画
-    S.wheels.forEach(function (w) {
-      if (w.userData.spin > 0) { w.userData.spin -= dt; w.rotation.y += 0.5; }
-    });
-
-    // 落点预测
-    if (!S.landing || S.aimYaw !== S.yaw || S.aimPitch !== S.pitch) {
-      S.landing = predictLanding(S.yaw, S.pitch);
-      S.aimYaw = S.yaw;
-      S.aimPitch = S.pitch;
-    }
-    S.marker.position.set(S.landing.x, 0.05, S.landing.z);
-    // 落点是否在某个目标的命中范围内（锁定提示）
-    var locked = false;
-    S.targets.forEach(function (tg) {
-      if (!tg.userData.saved && S.landing.distanceTo(tg.position) < 2.2) { locked = true; }
-    });
-    S.marker.material.color.set(locked ? 0x2dff6a : 0xffe600);
-    S.marker.scale.setScalar(locked ? 1.4 : 1.0);
-    S.locked = locked;
-    // 弹道预测虚线不显示（按要求隐藏）
-    S.trajDots.forEach(function (dot) { dot.visible = false; });
-
-    // 落水者浮动
-    S.targets.forEach(function (tg) {
-      if (tg.userData.saved) {
-        tg.position.y += dt * 0.8; // 被救上浮
-        tg.rotation.z += dt * 2;
-        return;
-      }
-      tg.userData.bob += dt * 4;
-      tg.position.x = tg.userData.home.x + Math.sin(tg.userData.bob * 0.8) * 0.5;
-      tg.position.y = Math.sin(tg.userData.bob) * 0.08;
-      tg.userData.arm.rotation.z = tg.userData.armBase + Math.sin(tg.userData.bob * 2) * 0.6;
-    });
-
-    // 救生圈飞行
-    for (var i = 0; i < S.rings.length; i++) {
-      var r = S.rings[i];
-      if (r.dead) { continue; }
-      r.remainder += dt;
-      var impact = false;
-      while (r.remainder >= flightStep && !impact) {
-        r.remainder -= flightStep;
-        impact = advanceRing(r.pos, r.vel);
-      }
-      r.mesh.position.copy(r.pos);
-      r.mesh.rotation.x += dt * 6;
-      r.mesh.rotation.y += dt * 3;
-      if (impact) {
-        // 命中判定
-        var hit = false;
-        S.targets.forEach(function (tg) {
-          if (tg.userData.saved) { return; }
-          if (r.pos.distanceTo(tg.position) < 2.2) {
-            tg.userData.saved = true;
-            tg.traverse(function (c) {
-              if (c.material && c.material.color) {
-                if (c === tg.userData.arm) return;
-                c.material.color.set(0x43e8cf);
-              }
-            });
-            S.hits++; S.saved++;
-            hit = true;
-          }
-        });
-        r.dead = true;
-        // 水花
-        splash(r.pos.x, r.pos.z);
-      }
-    }
-    S.rings = S.rings.filter(function (r) {
-      if (r.dead) { scene.remove(r.mesh); return false; }
-      return true;
-    });
-
-    if (S.saved >= S.cfg.targets) {
-      S.over = true;
-      showAquaWin(S);
-    }
+  function addRipple(x, z, color) {
+    var mesh = new THREE.Mesh(
+      new THREE.RingGeometry(0.45, 0.65, 28),
+      new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false })
+    );
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, 0.06, z);
+    scene.add(mesh);
+    ripples.push({ mesh: mesh, x: x, z: z, age: 0, life: 0.85, color: color });
   }
 
-  var splashes = [];
-  function splash(x, z) {
-    for (var i = 0; i < 10; i++) {
+  function splash(x, z, count, color) {
+    var total = isReducedMotion() ? Math.min(4, count || 10) : (count || 10);
+    for (var i = 0; i < total; i++) {
       var p = new THREE.Mesh(
         new THREE.SphereGeometry(0.06, 5, 5),
-        new THREE.MeshBasicMaterial({ color: 0x9fd8ff })
+        new THREE.MeshBasicMaterial({ color: color || 0x9fd8ff })
       );
       p.position.set(x, 0.1, z);
       p.userData.v = new THREE.Vector3((Math.random() - 0.5) * 3, 2 + Math.random() * 2, (Math.random() - 0.5) * 3);
@@ -896,26 +1099,209 @@
       splashes.push(p);
     }
   }
+
   function stepSplashes(dt) {
+    if (!dt) return;
     splashes.forEach(function (p) {
       p.userData.life -= dt;
       p.userData.v.y -= G * dt;
       p.position.addScaledVector(p.userData.v, dt);
-      if (p.position.y < 0.02) { p.position.y = 0.02; }
+      if (p.position.y < 0.02) p.position.y = 0.02;
     });
     splashes = splashes.filter(function (p) {
-      if (p.userData.life <= 0) { scene.remove(p); return false; }
+      if (p.userData.life <= 0) {
+        scene.remove(p);
+        p.geometry.dispose();
+        p.material.dispose();
+        return false;
+      }
+      return true;
+    });
+    ripples = ripples.filter(function (rp) {
+      rp.age += dt;
+      var k = rp.age / rp.life;
+      if (k >= 1) {
+        scene.remove(rp.mesh);
+        rp.mesh.geometry.dispose();
+        rp.mesh.material.dispose();
+        return false;
+      }
+      rp.mesh.scale.setScalar(1 + k * 2.6);
+      rp.mesh.material.opacity = (1 - k) * 0.85;
       return true;
     });
   }
 
+  function stepAqua(S, dt) {
+    if (S.over) return;
+    S.t = (S.t || 0) + dt;
+    if (dt > 0) {
+      S.timeLeft -= dt;
+      S.elapsed += dt;
+      S.cooldown -= dt;
+      if (S.waterTex) { S.waterTex.offset.x += dt * 0.02 + dt * S.cfg.windX * 0.008; S.waterTex.offset.y += dt * 0.012; }
+    }
+    if (S.timeLeft <= 0) {
+      S.timeLeft = 0; S.over = true;
+      releaseAllInputs();
+      playSound('fail');
+      showAquaTimeout(S);
+      return;
+    }
+
+    if (S.windSock && dt > 0) {
+      S.windSock.group.rotation.y = Math.sin(S.t * (4 + Math.abs(S.cfg.windX))) * 0.16;
+    }
+    if (S.windStreaks.length && dt > 0) {
+      for (var ws = 0; ws < S.windStreaks.length; ws++) {
+        var st = S.windStreaks[ws];
+        st.position.x += S.cfg.windX * dt * 1.45;
+        if (st.position.x > 25) st.position.x = -25;
+        if (st.position.x < -25) st.position.x = 25;
+      }
+    }
+
+    if (dt > 0) {
+      var turn = 0.72 * dt, lift = 0.58 * dt;
+      if (S.input.l) S.yaw += turn;
+      if (S.input.r) S.yaw -= turn;
+      if (S.input.u) S.pitch += lift;
+      if (S.input.d) S.pitch -= lift;
+      clampAim(S);
+    }
+
+    S.yawGroup.rotation.y = S.yaw;
+    S.headGroup.rotation.x = S.pitch;
+    if (dt > 0) {
+      S.wheels.forEach(function (w) {
+        if (w.userData.spin > 0) { w.userData.spin -= dt; w.rotation.y += 0.5; }
+      });
+    }
+
+    // Still-air aim marker + optional Level 1 tutorial dots
+    if (!S.landing || S.aimYaw !== S.yaw || S.aimPitch !== S.pitch) {
+      if (S.level === 1) {
+        var sim = predictLandingMath(S.yaw, S.pitch, 0, true);
+        S.landing = new THREE.Vector3(sim.landing.x, sim.landing.y, sim.landing.z);
+        S.traj2d = [];
+        var stepIdx = Math.max(1, Math.floor((sim.points.length - 1) / (S.trajDots.length + 1)));
+        for (var di = 0; di < S.trajDots.length; di++) {
+          var sample = sim.points[Math.min(sim.points.length - 1, (di + 1) * stepIdx)];
+          S.trajDots[di].position.set(sample.x, sample.y, sample.z);
+          S.trajDots[di].visible = true;
+          S.traj2d.push(sample);
+        }
+      } else {
+        S.landing = predictLanding(S.yaw, S.pitch);
+        S.traj2d = [];
+        S.trajDots.forEach(function (dot) { dot.visible = false; });
+      }
+      S.aimYaw = S.yaw;
+      S.aimPitch = S.pitch;
+    }
+    S.marker.position.set(S.landing.x, 0.05, S.landing.z);
+
+    var showLock = S.cfg.windX === 0;
+    var locked = false;
+    if (showLock) {
+      S.targets.forEach(function (tg) {
+        if (!tg.userData.saved && S.landing.distanceTo(tg.position) < 2.2) locked = true;
+      });
+    }
+    S.marker.material.color.set(locked ? 0x2dff6a : 0xffe600);
+    S.marker.scale.setScalar(locked ? 1.4 : 1.0);
+    S.locked = locked;
+
+    var reduced = isReducedMotion();
+    if (dt > 0) {
+      S.targets.forEach(function (tg) {
+        if (tg.userData.saved) {
+          tg.position.y += dt * 0.8;
+          tg.rotation.z += dt * 2;
+          return;
+        }
+        tg.userData.bob += dt * (reduced ? 1.5 : 4);
+        var amp = reduced ? 0.18 : 0.5;
+        tg.position.x = tg.userData.home.x + Math.sin(tg.userData.bob * 0.8) * amp;
+        tg.position.y = Math.sin(tg.userData.bob) * (reduced ? 0.03 : 0.08);
+        tg.userData.arm.rotation.z = tg.userData.armBase + Math.sin(tg.userData.bob * 2) * (reduced ? 0.25 : 0.6);
+      });
+    }
+
+    if (dt > 0) {
+      for (var i = 0; i < S.rings.length; i++) {
+        var r = S.rings[i];
+        if (r.dead) continue;
+        r.remainder += dt;
+        var impact = false;
+        while (r.remainder >= flightStep && !impact) {
+          r.remainder -= flightStep;
+          impact = stepPhysics(r.pos, r.vel, S.cfg.windX);
+        }
+        r.mesh.position.set(r.pos.x, r.pos.y, r.pos.z);
+        r.mesh.rotation.x += dt * 6;
+        r.mesh.rotation.y += dt * 3;
+        if (impact) {
+          var hitAny = false;
+          S.targets.forEach(function (tg) {
+            if (tg.userData.saved) return;
+            var dist = Math.hypot(r.pos.x - tg.position.x, r.pos.z - tg.position.z);
+            if (dist < 2.2) {
+              tg.userData.saved = true;
+              tg.traverse(function (c) {
+                if (c.material && c.material.color && c !== tg.userData.arm) {
+                  c.material.color.set(0x43e8cf);
+                }
+              });
+              S.hits++; S.saved++;
+              hitAny = true;
+            }
+          });
+          r.dead = true;
+          if (hitAny) {
+            addRipple(r.pos.x, r.pos.z, 0x43e8cf);
+            splash(r.pos.x, r.pos.z, 12, 0x65f3c9);
+            playSound('rescue');
+          } else {
+            splash(r.pos.x, r.pos.z, 9, 0x9fd8ff);
+            playSound('splash');
+          }
+        }
+      }
+      S.rings = S.rings.filter(function (r) {
+        if (r.dead) {
+          scene.remove(r.mesh);
+          r.mesh.geometry.dispose();
+          r.mesh.material.dispose();
+          return false;
+        }
+        return true;
+      });
+    }
+
+    if (S.saved >= S.cfg.targets) {
+      S.over = true;
+      releaseAllInputs();
+      playSound('clear');
+      showAquaWin(S);
+    }
+  }
+
+  /* ================================================================
+   * Run & Score Accounting
+   * ================================================================ */
   function beginRun(init) {
+    pauseReasons.clear();
     run = { time: 0, budget: 0, saved: 0, targets: 0, steps: 0, bestSteps: 0, retries: 0 };
     state = init(1);
+    notifyUi();
   }
 
   function recordAttempt(S, cleared) {
-    run.time += S.cfg.time - Math.max(0, S.timeLeft);
+    var attemptTime = S.type === 'pyro'
+      ? Math.max(0.1, S.elapsed - (S.emberBonusEarned || 0))
+      : Math.min(S.cfg.time, Math.max(0.1, S.elapsed));
+    run.time += attemptTime;
     if (cleared) run.budget += S.cfg.time;
     else run.retries++;
     if (S.type === 'aqua') {
@@ -936,8 +1322,8 @@
     var complete = S.level === FINAL_LEVEL;
     if (complete) {
       var aqua = S.type === 'aqua';
-      var efficiency = aqua ? run.saved / run.targets : Math.min(1, run.bestSteps / run.steps);
-      var timeBonus = Math.max(0, 1 - run.time / run.budget);
+      var efficiency = aqua ? run.saved / run.targets : Math.min(1, run.bestSteps / Math.max(1, run.steps));
+      var timeBonus = Math.max(0, 1 - run.time / Math.max(0.1, run.budget));
       var points = Math.round(700 * efficiency + 300 * timeBonus * (aqua ? efficiency : 1));
       var taskPoints = Math.round(700 * efficiency);
       var measure = aqua ? Math.round(efficiency * 100) : run.steps;
@@ -950,6 +1336,7 @@
         resultRow(L.gamePoints, points + '/1000') +
         (best ? resultRow(best.newBest ? L.gameNewBest : L.gamePersonalBest, best.points) : '');
     }
+    notifyUi();
     var panel = showPanel(
       '<div class="gp-icon">✓</div>' +
       '<div class="gp-title">' + (complete ? L.gameComplete : L.levelClear + ' ' + S.level) + '</div>' +
@@ -959,24 +1346,30 @@
     );
     panel.querySelector('button').addEventListener('click', function () {
       hidePanel();
-      container.focus({ preventScroll: true });
+      container?.focus({ preventScroll: true });
       if (complete) beginRun(init);
-      else state = init(S.level + 1);
+      else {
+        state = init(S.level + 1);
+        notifyUi();
+      }
+      syncInitialFrame();
     });
   }
 
   function showAquaWin(S) {
     var acc = S.shots > 0 ? Math.round(S.hits / S.shots * 100) : 0;
-    showLevelClear(S, resultRow(L.timeUsed, (S.cfg.time - S.timeLeft).toFixed(1) + 's') +
+    showLevelClear(S, resultRow(L.timeUsed, S.elapsed.toFixed(1) + 's') +
       resultRow(L.accuracy, acc + '% (' + S.hits + '/' + S.shots + ')'), initAqua);
   }
 
   function showAquaTimeout(S) {
+    notifyUi();
     showRetry(S, resultRow(L.progress, S.saved + '/' + S.cfg.targets), initAqua);
   }
 
   function showRetry(S, rows, init) {
     recordAttempt(S, false);
+    notifyUi();
     var p = showPanel(
       '<div class="gp-icon" style="color:#ff5a5a">✕</div>' +
       '<div class="gp-title">' + L.failed + '</div>' +
@@ -985,34 +1378,40 @@
     );
     p.querySelector('[data-gp=retry]').addEventListener('click', function () {
       hidePanel();
-      container.focus({ preventScroll: true });
+      container?.focus({ preventScroll: true });
       state = init(S.level);
+      notifyUi();
+      syncInitialFrame();
     });
   }
 
   /* ================================================================
-   * PyroGuard v3 — 网格解谜
+   * PyroGuard v4 — Held-Karp exact TSP + Priority Ember Piles
    * ================================================================ */
   function pyroConfig(level) {
     return {
-      n: 4 + level,              // 网格边长 L1=5 … L7=11
+      n: 4 + level,
       piles: Math.min(level + 1, 8),
       obstacle: 0.13 + level * 0.018,
-      time: Math.max(18, 34 - (level - 1) * 2)   // L1=34s … L7=22s
+      time: Math.max(18, 34 - (level - 1) * 2)
     };
   }
-  var CELL = 2; // 每格 2 米
+  var CELL = 2;
+  var PYRO_STEP_DUR = 0.24;
 
   function initPyro(level) {
+    disposeScene(scene);
     var cfg = pyroConfig(level);
     var S = {
       type: 'pyro', level: level, cfg: cfg,
       n: cfg.n, cell: CELL,
       grid: [], start: null, piles: [],
       tank: null, moving: null, queuedMove: null,
+      holdKeyDir: null, holdBtnDir: null, swipeStart: null,
       userSteps: 0, visited: [],
       cleared: 0,
-      timeLeft: cfg.time,
+      timeLeft: cfg.time, elapsed: 0,
+      emberTimeLeft: 0, emberBonusEarned: 0, bonusFlash: 0,
       over: false,
       bestPath: null, bestLen: null,
       userPathCells: [],
@@ -1026,14 +1425,13 @@
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0c1a12);
     scene.fog = new THREE.Fog(0x0c1a12, 30, 70);
-    camera = new THREE.PerspectiveCamera(50, gameWidth / gameHeight, 0.1, 200);
+    camera = new THREE.PerspectiveCamera(50, (gameWidth || 640) / (gameHeight || 420), 0.1, 200);
     var n = S.n, c = S.cell;
     var span = n * c;
     camera.position.set(span * 0.55, span * 0.85, span * 0.62 + 4);
     camera.lookAt(0, 0, 0);
     makeLights(12, 25, 10);
 
-    // 地面（程序化草地纹理）
     var ground = new THREE.Mesh(
       new THREE.BoxGeometry(span + 2, 0.4, span + 2),
       new THREE.MeshStandardMaterial({ color: 0x2f9a3f, roughness: 0.95 })
@@ -1041,9 +1439,7 @@
     ground.position.y = -0.25;
     ground.receiveShadow = true;
     scene.add(ground);
-    // （已按反馈移除地面上的小碎石/草簇，保持场地干净）
 
-    // 网格线
     var pts = [];
     for (var i = 0; i <= n; i++) {
       var o = -span / 2 + i * c;
@@ -1054,7 +1450,6 @@
     var gridLines = new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: 0x0e2b1c, transparent: true, opacity: 0.85 }));
     scene.add(gridLines);
 
-    // 物体
     var cellToWorld = S.cellToWorld = function (r, cc) {
       return new THREE.Vector3(
         (cc - (n - 1) / 2) * c, 0,
@@ -1071,10 +1466,9 @@
       }
     }
     S.piles.forEach(function (p) {
-      p.mesh = addLeafPile(cellToWorld(p.r, p.c));
+      p.mesh = addLeafPile(cellToWorld(p.r, p.c), p.ember);
     });
 
-    // 起点标记
     var sp = cellToWorld(S.start.r, S.start.c);
     var ring = new THREE.Mesh(
       new THREE.RingGeometry(0.55, 0.75, 24),
@@ -1084,7 +1478,6 @@
     ring.position.set(sp.x, 0.05, sp.z);
     scene.add(ring);
 
-    // 坦克
     S.tank = buildTank();
     S.tank.position.copy(sp);
     S.tank.position.y = 0;
@@ -1125,7 +1518,6 @@
   }
   function addPit(wp, c) {
     var g = new THREE.Group();
-    // 向下凹陷的坑壁（开口圆台）+ 坑底，形成真正的 3D 坑
     var wall = new THREE.Mesh(
       new THREE.CylinderGeometry(c * 0.44, c * 0.3, 0.7, 12, 1, true),
       new THREE.MeshStandardMaterial({ color: 0x111a1c, roughness: 1, side: THREE.DoubleSide })
@@ -1139,7 +1531,6 @@
     bottom.rotation.x = -Math.PI / 2;
     bottom.position.y = -0.71;
     g.add(bottom);
-    // 坑口碎石
     for (var i = 0; i < 8; i++) {
       var a = (i / 8) * Math.PI * 2 + Math.random() * 0.3;
       var rock = new THREE.Mesh(
@@ -1155,40 +1546,111 @@
     g.traverse(function (m) { if (m.isMesh) m.castShadow = true; });
     scene.add(g);
   }
-  function addLeafPile(wp) {
+  function addLeafPile(wp, isEmber) {
     var g = new THREE.Group();
-    var colors = [0xff7a00, 0xe65100, 0xffa000];
+    var regularColors = [0xff7a00, 0xe65100, 0xffa000];
+    var emberColors = [0xff2e00, 0xff5a1f, 0xff9f1a];
+    var colors = isEmber ? emberColors : regularColors;
+    var leaves = [];
     for (var i = 0; i < 7; i++) {
       var leaf = new THREE.Mesh(
         new THREE.IcosahedronGeometry(0.16 + Math.random() * 0.1, 0),
-        new THREE.MeshStandardMaterial({ color: colors[i % 3], emissive: 0x2a0d00, roughness: 0.65, flatShading: true })
+        new THREE.MeshStandardMaterial({
+          color: colors[i % 3],
+          emissive: isEmber ? 0x6b1800 : 0x2a0d00,
+          roughness: 0.6,
+          flatShading: true
+        })
       );
       leaf.position.set((Math.random() - 0.5) * 0.7, 0.15 + Math.random() * 0.25, (Math.random() - 0.5) * 0.7);
       g.add(leaf);
+      leaves.push(leaf);
     }
-    // 高亮：脉动光环 + 头顶旋转标记
     var halo = new THREE.Mesh(
       new THREE.RingGeometry(0.55, 0.78, 28),
       new THREE.MeshBasicMaterial({
-        color: 0xff7a00, transparent: true, opacity: 0.8,
-        side: THREE.DoubleSide, blending: THREE.NormalBlending, depthWrite: false
+        color: isEmber ? 0xff4518 : 0xff7a00, transparent: true, opacity: 0.85,
+        side: THREE.DoubleSide, depthWrite: false
       })
     );
     halo.rotation.x = -Math.PI / 2;
     halo.position.y = 0.05;
     g.add(halo);
     var marker = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.16),
-      new THREE.MeshBasicMaterial({ color: 0xffd166 })
+      new THREE.OctahedronGeometry(isEmber ? 0.2 : 0.16),
+      new THREE.MeshBasicMaterial({ color: isEmber ? 0xff6230 : 0xffd166 })
     );
     marker.position.y = 1.3;
     g.add(marker);
-    g.userData = { halo: halo, marker: marker };
+    var sparks = [];
+    if (isEmber) {
+      for (var sp = 0; sp < 4; sp++) {
+        var spark = new THREE.Mesh(
+          new THREE.BoxGeometry(0.08, 0.08, 0.08),
+          new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.9 })
+        );
+        spark.position.set((Math.random() - 0.5) * 0.55, 0.35 + sp * 0.22, (Math.random() - 0.5) * 0.55);
+        g.add(spark);
+        sparks.push(spark);
+      }
+    }
+    g.userData = { halo: halo, marker: marker, leaves: leaves, sparks: sparks };
     g.position.set(wp.x, 0, wp.z);
     g.traverse(function (m) { if (m.isMesh) m.castShadow = true; });
     scene.add(g);
     return g;
   }
+
+  function coolEmberPile(pile) {
+    pile.ember = false;
+    if (!pile.mesh || pile.got) return;
+    var ud = pile.mesh.userData;
+    var regularColors = [0xff7a00, 0xe65100, 0xffa000];
+    (ud.leaves || []).forEach(function (leaf, idx) {
+      leaf.material.color.set(regularColors[idx % 3]);
+      leaf.material.emissive.set(0x2a0d00);
+    });
+    if (ud.halo) ud.halo.material.color.set(0xff7a00);
+    if (ud.marker) {
+      ud.marker.material.color.set(0xffd166);
+      ud.marker.scale.setScalar(0.8);
+    }
+    (ud.sparks || []).forEach(function (sp) { sp.visible = false; });
+  }
+
+  function spawnBurst(wp, color) {
+    var count = isReducedMotion() ? 3 : 8;
+    for (var i = 0; i < count; i++) {
+      var p = new THREE.Mesh(
+        new THREE.BoxGeometry(0.11, 0.11, 0.11),
+        new THREE.MeshBasicMaterial({ color: color })
+      );
+      p.position.set(wp.x, 0.45, wp.z);
+      p.userData.v = new THREE.Vector3((Math.random() - 0.5) * 3.5, 2.2 + Math.random() * 2.5, (Math.random() - 0.5) * 3.5);
+      p.userData.life = 0.55;
+      scene.add(p);
+      burstParticles.push(p);
+    }
+  }
+
+  function stepBurstParticles(dt) {
+    if (!dt || !burstParticles.length) return;
+    burstParticles = burstParticles.filter(function (p) {
+      p.userData.life -= dt;
+      if (p.userData.life <= 0) {
+        scene.remove(p);
+        p.geometry.dispose();
+        p.material.dispose();
+        return false;
+      }
+      p.userData.v.y -= G * dt;
+      p.position.addScaledVector(p.userData.v, dt);
+      p.rotation.x += dt * 4;
+      p.rotation.y += dt * 5;
+      return true;
+    });
+  }
+
   function buildTank() {
     var g = new THREE.Group();
     var white = new THREE.MeshStandardMaterial({ color: 0xe9e9e6, roughness: 0.55, metalness: 0.2 });
@@ -1196,7 +1658,6 @@
     var purple = new THREE.MeshStandardMaterial({ color: 0x6a3fb5, roughness: 0.45, metalness: 0.25 });
     var gray = new THREE.MeshStandardMaterial({ color: 0x9a9a98, roughness: 0.6, metalness: 0.3 });
 
-    // 两侧履带 + 路轮 + 履带齿
     [-0.62, 0.62].forEach(function (x) {
       var track = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 1.75), dark);
       track.position.set(x, 0.3, 0);
@@ -1214,7 +1675,6 @@
       }
     });
 
-    // 白色车体 + 紫色饰带
     var hull = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.44, 1.55), white);
     hull.position.y = 0.62;
     g.add(hull);
@@ -1222,12 +1682,10 @@
     band.position.y = 0.55;
     g.add(band);
 
-    // 顶部平台
     var top = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.16, 1.0), white);
     top.position.y = 0.92;
     g.add(top);
 
-    // 桅杆 + 传感器云台
     var mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.5, 8), gray);
     mast.position.set(0, 1.2, -0.32);
     g.add(mast);
@@ -1239,7 +1697,6 @@
     lens.position.set(0, 1.48, -0.2);
     g.add(lens);
 
-    // 前灯
     [-0.34, 0.34].forEach(function (x) {
       var lamp = new THREE.Mesh(
         new THREE.BoxGeometry(0.14, 0.1, 0.06),
@@ -1261,7 +1718,6 @@
       for (var r = 0; r < n; r++) {
         grid[r] = [];
         for (var c = 0; c < n; c++) {
-          // 出生点（左下角）周围 3×3 区域清空，保证不会被障碍物包围
           var safe = r >= n - 3 && c <= 2;
           grid[r][c] = (!safe && Math.random() < S.cfg.obstacle)
             ? [1, 2, 3][Math.floor(Math.random() * 3)]
@@ -1270,15 +1726,13 @@
       }
       start = { r: n - 1, c: 0 };
       grid[start.r][start.c] = 0;
-      // 至少保留一个障碍物，避免生成空场关卡
       var obstacleCount = 0;
       for (var oi = 0; oi < n; oi++) {
         for (var oj = 0; oj < n; oj++) {
-          if (grid[oi][oj] !== 0) { obstacleCount++; }
+          if (grid[oi][oj] !== 0) obstacleCount++;
         }
       }
-      if (obstacleCount === 0) { continue; }
-      // 目标格
+      if (obstacleCount === 0) continue;
       var chosen = {};
       chosen[start.r + ',' + start.c] = true;
       piles = [];
@@ -1288,22 +1742,28 @@
         while (attempts++ < 60) {
           var rr = Math.floor(Math.random() * n), cc2 = Math.floor(Math.random() * n);
           var key = rr + ',' + cc2;
-          // 出生点 3×3 安全区不放树叶堆
-          if (rr >= n - 3 && cc2 <= 2) { continue; }
+          if (rr >= n - 3 && cc2 <= 2) continue;
           if (grid[rr][cc2] === 0 && !chosen[key]) {
             chosen[key] = true;
-            piles.push({ r: rr, c: cc2 });
+            piles.push({ r: rr, c: cc2, ember: false });
             placed = true;
             break;
           }
         }
         if (!placed) { ok = false; break; }
       }
-      if (!ok) { continue; }
-      // 连通性 + 两两可达
+      if (!ok) continue;
       var reachable = bfs(grid, start, n);
       var allReach = piles.every(function (p) { return reachable[p.r][p.c] !== Infinity; });
       if (allReach) {
+        if (S.level >= 3 && piles.length) {
+          var emberCount = Math.min(piles.length, S.level >= 6 ? 2 : 1);
+          var sorted = piles.slice().sort(function (a, b) {
+            return reachable[a.r][a.c] - reachable[b.r][b.c];
+          });
+          for (var ei = 0; ei < emberCount; ei++) sorted[ei].ember = true;
+          S.emberTimeLeft = Math.round(S.cfg.time * 0.55);
+        }
         S.grid = grid; S.start = start; S.piles = piles;
         S.userPathCells = [start];
         computeBestPath(S);
@@ -1315,17 +1775,20 @@
 
   function bfs(grid, st, n) {
     var dist = [];
-    for (var r = 0; r < n; r++) { dist[r] = []; for (var c = 0; c < n; c++) dist[r][c] = Infinity; }
+    for (var r = 0; r < n; r++) {
+      dist[r] = [];
+      for (var c = 0; c < n; c++) dist[r][c] = Infinity;
+    }
     dist[st.r][st.c] = 0;
     var q = [st];
     var head = 0;
+    var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
     while (head < q.length) {
       var cur = q[head++];
-      var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
       for (var i = 0; i < 4; i++) {
         var nr = cur.r + dirs[i][0], nc = cur.c + dirs[i][1];
-        if (nr < 0 || nc < 0 || nr >= n || nc >= n) { continue; }
-        if (grid[nr][nc] !== 0) { continue; }
+        if (nr < 0 || nc < 0 || nr >= n || nc >= n) continue;
+        if (grid[nr][nc] !== 0) continue;
         if (dist[nr][nc] > dist[cur.r][cur.c] + 1) {
           dist[nr][nc] = dist[cur.r][cur.c] + 1;
           q.push({ r: nr, c: nc });
@@ -1335,49 +1798,13 @@
     return dist;
   }
 
-  // 全排列枚举最短访问顺序（TSP，起点固定）
-  function computeBestPath(S) {
-    var pts = [S.start].concat(S.piles);
-    var m = pts.length;
-    var dist = [];
-    for (var i = 0; i < m; i++) {
-      var d = bfs(S.grid, pts[i], S.n);
-      dist[i] = [];
-      for (var j = 0; j < m; j++) {
-        dist[i][j] = d[pts[j].r][pts[j].c];
-      }
-    }
-    var order = [];
-    for (var k = 1; k < m; k++) order.push(k);
-    var best = { len: Infinity, order: null };
-    var perms = permute(order);
-    perms.forEach(function (p) {
-      var seq = [0].concat(p);
-      var total = 0;
-      for (var q = 0; q < seq.length - 1; q++) {
-        var v = dist[seq[q]][seq[q + 1]];
-        if (v === Infinity) { total = Infinity; break; }
-        total += v;
-      }
-      if (total < best.len) { best.len = total; best.order = seq; }
-    });
-    // 重建最优路径格子（需要 BFS 父节点）
-    var pathCells = [];
-    for (var a = 0; a < best.order.length - 1; a++) {
-      var seg = bfsPath(S.grid, pts[best.order[a]], pts[best.order[a + 1]], S.n);
-      if (a > 0) { seg = seg.slice(1); }
-      pathCells = pathCells.concat(seg);
-    }
-    S.bestPath = pathCells;
-    S.bestLen = best.len;
-  }
-
   function bfsPath(grid, st, goal, n) {
     var prev = {};
     var seen = {};
     var q = [st];
     seen[st.r + ',' + st.c] = true;
     var head = 0;
+    var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
     while (head < q.length) {
       var cur = q[head++];
       if (cur.r === goal.r && cur.c === goal.c) {
@@ -1388,11 +1815,10 @@
         }
         return path.reverse();
       }
-      var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
       for (var i = 0; i < 4; i++) {
         var nr = cur.r + dirs[i][0], nc = cur.c + dirs[i][1];
-        if (nr < 0 || nc < 0 || nr >= n || nc >= n) { continue; }
-        if (grid[nr][nc] !== 0) { continue; }
+        if (nr < 0 || nc < 0 || nr >= n || nc >= n) continue;
+        if (grid[nr][nc] !== 0) continue;
         var key = nr + ',' + nc;
         if (!seen[key]) {
           seen[key] = true;
@@ -1404,89 +1830,196 @@
     return [];
   }
 
-  function permute(arr) {
-    if (arr.length <= 1) { return [arr]; }
-    var res = [];
-    for (var i = 0; i < arr.length; i++) {
-      var rest = arr.slice(0, i).concat(arr.slice(i + 1));
-      permute(rest).forEach(function (p) { res.push([arr[i]].concat(p)); });
+  // Exact bitmask Held-Karp DP over k targets (O(2^k * k^2))
+  function solveShortestTour(grid, start, piles) {
+    var n = grid.length;
+    var k = piles.length;
+    if (!k) return { len: 0, order: [0], pathCells: [start] };
+    var pts = [start].concat(piles);
+    var m = pts.length;
+    var dist = [];
+    for (var i = 0; i < m; i++) {
+      var d = bfs(grid, pts[i], n);
+      dist[i] = [];
+      for (var j = 0; j < m; j++) dist[i][j] = d[pts[j].r][pts[j].c];
     }
-    return res;
+    var states = 1 << k;
+    var dp = new Float64Array(states * k);
+    var parent = new Int16Array(states * k);
+    dp.fill(Infinity);
+    parent.fill(-1);
+    for (var b = 0; b < k; b++) {
+      dp[(1 << b) * k + b] = dist[0][b + 1];
+    }
+    for (var mask = 1; mask < states; mask++) {
+      for (var last = 0; last < k; last++) {
+        if (!(mask & (1 << last))) continue;
+        var cur = dp[mask * k + last];
+        if (!Number.isFinite(cur)) continue;
+        for (var nxt = 0; nxt < k; nxt++) {
+          if (mask & (1 << nxt)) continue;
+          var cand = cur + dist[last + 1][nxt + 1];
+          var nMask = mask | (1 << nxt);
+          var slot = nMask * k + nxt;
+          if (cand < dp[slot]) {
+            dp[slot] = cand;
+            parent[slot] = last;
+          }
+        }
+      }
+    }
+    var full = states - 1;
+    var bestLen = Infinity, bestLast = -1;
+    for (var lastIdx = 0; lastIdx < k; lastIdx++) {
+      if (dp[full * k + lastIdx] < bestLen) {
+        bestLen = dp[full * k + lastIdx];
+        bestLast = lastIdx;
+      }
+    }
+    var revOrder = [];
+    var curMask = full, curIdx = bestLast;
+    while (curIdx !== -1) {
+      revOrder.push(curIdx + 1);
+      var prevIdx = parent[curMask * k + curIdx];
+      curMask ^= (1 << curIdx);
+      curIdx = prevIdx;
+    }
+    var order = [0].concat(revOrder.reverse());
+    var pathCells = [];
+    for (var a = 0; a < order.length - 1; a++) {
+      var seg = bfsPath(grid, pts[order[a]], pts[order[a + 1]], n);
+      if (a > 0) seg = seg.slice(1);
+      pathCells = pathCells.concat(seg);
+    }
+    return { len: bestLen, order: order, pathCells: pathCells };
+  }
+
+  function computeBestPath(S) {
+    var sol = solveShortestTour(S.grid, S.start, S.piles);
+    S.bestPath = sol.pathCells;
+    S.bestLen = sol.len;
   }
 
   var pyroMoves = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
-  var pyroKeys = { arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down',
-    arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right' };
+  var pyroKeys = {
+    arrowup: 'up', w: 'up', arrowdown: 'down', s: 'down',
+    arrowleft: 'left', a: 'left', arrowright: 'right', d: 'right'
+  };
 
   function tryMovePyro(S, direction) {
-    if (S.over || S.moving) { return; }
-    var [dr, dc] = pyroMoves[direction];
+    if (!S || S.over || isPaused()) return;
+    if (S.moving) {
+      S.queuedMove = direction;
+      return;
+    }
+    var step = pyroMoves[direction];
+    if (!step) return;
     var last = S.userPathCells[S.userPathCells.length - 1];
-    var nr = last.r + dr, nc = last.c + dc;
-    if (nr < 0 || nc < 0 || nr >= S.n || nc >= S.n) { return; }
-    if (S.grid[nr][nc] !== 0) { return; }
+    var nr = last.r + step[0], nc = last.c + step[1];
+    if (nr < 0 || nc < 0 || nr >= S.n || nc >= S.n) return;
+    if (S.grid[nr][nc] !== 0) return;
     var from = S.cellToWorld(last.r, last.c);
     var to = S.cellToWorld(nr, nc);
-    S.moving = { from: from, to: to, cell: { r: nr, c: nc }, t: 0, dur: 0.42 };
-    S.tank.rotation.y = Math.atan2(-dc, -dr);
+    S.moving = { from: from, to: to, cell: { r: nr, c: nc }, t: 0, dur: PYRO_STEP_DUR };
+    S.tank.rotation.y = Math.atan2(-step[1], -step[0]);
+    playSound('step');
   }
 
   function stepPyro(S, dt) {
-    if (S.over) { return; }
-    S.timeLeft -= dt;
+    if (S.over) return;
     S.t = (S.t || 0) + dt;
-    S.piles.forEach(function (p2) {
-      if (!p2.mesh || p2.got) { return; }
-      var ud = p2.mesh.userData;
-      if (ud.halo) {
-        var k = 0.9 + Math.sin(S.t * 4 + p2.r) * 0.22;
-        ud.halo.scale.setScalar(k);
-        ud.halo.material.opacity = 0.5 + Math.sin(S.t * 4 + p2.r) * 0.25;
+    if (dt > 0) {
+      S.timeLeft -= dt;
+      S.elapsed += dt;
+      if (S.bonusFlash > 0) S.bonusFlash = Math.max(0, S.bonusFlash - dt);
+      if (S.emberTimeLeft > 0) {
+        var hasEmber = S.piles.some(function (p) { return p.ember && !p.got; });
+        if (hasEmber) {
+          S.emberTimeLeft = Math.max(0, S.emberTimeLeft - dt);
+          if (S.emberTimeLeft === 0) S.piles.forEach(coolEmberPile);
+        }
       }
-      if (ud.marker) {
-        ud.marker.rotation.y += dt * 2;
-        ud.marker.position.y = 1.3 + Math.sin(S.t * 3 + p2.c) * 0.12;
-      }
-    });
+    }
+
+    var reduced = isReducedMotion();
+    if (dt > 0) {
+      S.piles.forEach(function (p2) {
+        if (!p2.mesh || p2.got) return;
+        var ud = p2.mesh.userData;
+        var rate = p2.ember ? 6.5 : 4;
+        if (ud.halo) {
+          var k = 0.9 + Math.sin(S.t * rate + p2.r) * (reduced ? 0.08 : 0.22);
+          ud.halo.scale.setScalar(k);
+          ud.halo.material.opacity = 0.5 + Math.sin(S.t * rate + p2.r) * 0.25;
+        }
+        if (ud.marker) {
+          ud.marker.rotation.y += dt * (p2.ember ? 3.5 : 2);
+          ud.marker.position.y = 1.3 + Math.sin(S.t * 3 + p2.c) * (reduced ? 0.04 : 0.12);
+        }
+        if (p2.ember && ud.sparks && !reduced) {
+          ud.sparks.forEach(function (sp, idx) {
+            sp.position.y = 0.35 + ((S.t * 0.9 + idx * 0.25) % 1) * 0.95;
+            sp.material.opacity = Math.max(0, 0.95 - (sp.position.y - 0.35));
+          });
+        }
+      });
+    }
+
     if (S.timeLeft <= 0) {
       S.timeLeft = 0;
       S.over = true;
+      releaseAllInputs();
+      playSound('fail');
       showRetry(S, '<div><span>' + L.progress + '</span><b>' + S.cleared + '/' + S.piles.length + '</b></div>', initPyro);
       return;
     }
-    if (S.moving) {
+
+    if (S.moving && dt > 0) {
       var m = S.moving;
       m.t += dt;
       var p = Math.min(1, m.t / m.dur);
       var ease = p * (2 - p);
       S.tank.position.x = m.from.x + (m.to.x - m.from.x) * ease;
       S.tank.position.z = m.from.z + (m.to.z - m.from.z) * ease;
-      S.tank.position.y = Math.sin(p * Math.PI) * 0.06;
+      S.tank.position.y = reduced ? 0 : Math.sin(p * Math.PI) * 0.05;
       if (p >= 1) {
         S.moving = null;
         S.userSteps++;
         S.userPathCells.push(m.cell);
         paintUserStep(S, m.cell);
-        // 收集树叶
         S.piles.forEach(function (pl) {
           if (!pl.got && pl.r === m.cell.r && pl.c === m.cell.c) {
             pl.got = true;
             S.cleared++;
+            var wp = S.cellToWorld(pl.r, pl.c);
+            if (pl.ember && S.emberTimeLeft > 0) {
+              S.timeLeft += 3;
+              S.emberBonusEarned += 3;
+              S.bonusFlash = 2.2;
+              playSound('ember');
+              spawnBurst(wp, 0xff5a1f);
+            } else {
+              playSound('leaf');
+              spawnBurst(wp, 0xffa500);
+            }
             if (pl.mesh) {
               pl.mesh.traverse(function (x) { if (x.material && x.material.color) x.material.color.set(0x43e8cf); });
               pl.mesh.scale.setScalar(0.2);
-              if (pl.mesh.userData.halo) { pl.mesh.userData.halo.visible = false; }
-              if (pl.mesh.userData.marker) { pl.mesh.userData.marker.visible = false; }
+              if (pl.mesh.userData.halo) pl.mesh.userData.halo.visible = false;
+              if (pl.mesh.userData.marker) pl.mesh.userData.marker.visible = false;
+              (pl.mesh.userData.sparks || []).forEach(function (sp) { sp.visible = false; });
             }
           }
         });
         if (S.cleared >= S.piles.length) {
           S.over = true;
+          releaseAllInputs();
+          playSound('clear');
           showPyroWin(S);
-        } else if (S.queuedMove) {
-          var direction = S.queuedMove;
+        } else {
+          var nextDir = S.queuedMove || S.holdKeyDir || S.holdBtnDir;
           S.queuedMove = null;
-          tryMovePyro(S, direction);
+          if (nextDir) tryMovePyro(S, nextDir);
         }
       }
     }
@@ -1537,100 +2070,257 @@
     showLevelClear(S, rows, initPyro);
   }
 
-  /* ---------------- 输入 ---------------- */
-  function onGameControl(e) {
-    if (!running || state.over) return;
+  /* ---------------- Inputs ---------------- */
+  function raycastPlane(clientX, clientY, planeY) {
+    if (!_raycaster) _raycaster = new THREE.Raycaster();
+    if (!_groundPlane) _groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    if (!_hitVec) _hitVec = new THREE.Vector3();
+    var r = container.getBoundingClientRect();
+    var nx = ((clientX - r.left) / r.width) * 2 - 1;
+    var ny = -((clientY - r.top) / r.height) * 2 + 1;
+    _groundPlane.constant = -planeY;
+    _raycaster.setFromCamera({ x: nx, y: ny }, camera);
+    return _raycaster.ray.intersectPlane(_groundPlane, _hitVec) ? _hitVec : null;
+  }
+
+  function applyAquaScreenAim(clientX, clientY) {
+    var r = container.getBoundingClientRect();
+    if (fallbackContext) {
+      aimOnPlan(state, (clientX - r.left) / r.width * gameWidth, (clientY - r.top) / r.height * gameHeight);
+      return;
+    }
+    var hit = raycastPlane(clientX, clientY, impactHeight);
+    if (hit && hit.z < launchZ - 2) {
+      aimAtWorldCoords(state, hit.x, launchZ - hit.z);
+    } else {
+      var nx = ((clientX - r.left) / r.width) * 2 - 1;
+      var ny = -((clientY - r.top) / r.height) * 2 + 1;
+      state.yaw = -nx * MAX_YAW;
+      state.pitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, (8 + (ny + 1) / 2 * 36) * Math.PI / 180));
+    }
+  }
+
+  function stepPyroToTap(clientX, clientY) {
+    var r = container.getBoundingClientRect();
+    var row = -1, col = -1;
+    if (fallbackContext) {
+      var lx = (clientX - r.left) / r.width * gameWidth;
+      var ly = (clientY - r.top) / r.height * gameHeight;
+      var size = Math.floor(Math.min(gameWidth - 16, gameHeight - 16) / state.n);
+      var left = (gameWidth - size * state.n) / 2, top = (gameHeight - size * state.n) / 2;
+      col = Math.floor((lx - left) / size);
+      row = Math.floor((ly - top) / size);
+    } else {
+      var hit = raycastPlane(clientX, clientY, 0);
+      if (hit) {
+        col = Math.round(hit.x / state.cell + (state.n - 1) / 2);
+        row = Math.round(hit.z / state.cell + (state.n - 1) / 2);
+      }
+    }
+    if (row < 0 || col < 0 || row >= state.n || col >= state.n) return;
+    var cur = state.moving ? state.moving.cell : state.userPathCells[state.userPathCells.length - 1];
+    var dr = row - cur.r, dc = col - cur.c;
+    if ((dr === 0 && dc === 0) || (dr !== 0 && dc !== 0) || Math.abs(dr) + Math.abs(dc) > 2) return;
+    var dir = dr < 0 ? 'up' : dr > 0 ? 'down' : dc < 0 ? 'left' : 'right';
+    tryMovePyro(state, dir);
+  }
+
+  function onControlPointerDown(e) {
+    if (!running || !state || state.over || isPaused()) return;
     var button = e.target.closest('[data-pyro-move], [data-aqua-control]');
     if (!button) return;
     if (state.type === 'aqua') {
       var action = button.dataset.aquaControl;
-      if (action === 'fire') fireAqua(state);
-      else if (action === 'left') state.yaw += 2 * Math.PI / 180;
-      else if (action === 'right') state.yaw -= 2 * Math.PI / 180;
-      else if (action === 'up') state.pitch += 2 * Math.PI / 180;
-      else if (action === 'down') state.pitch -= 2 * Math.PI / 180;
+      if (action === 'left' || action === 'right' || action === 'up' || action === 'down') {
+        var mapKey = action === 'left' ? 'l' : action === 'right' ? 'r' : action === 'up' ? 'u' : 'd';
+        state.input[mapKey] = true;
+        var nudge = 1.2 * Math.PI / 180;
+        if (action === 'left') state.yaw += nudge;
+        else if (action === 'right') state.yaw -= nudge;
+        else if (action === 'up') state.pitch += nudge;
+        else if (action === 'down') state.pitch -= nudge;
+        clampAim(state);
+      }
       return;
     }
-    var direction = button.dataset.pyroMove;
-    if (!Object.hasOwn(pyroMoves, direction)) return;
-    if (state.moving) state.queuedMove = direction;
-    else tryMovePyro(state, direction);
+    var dir = button.dataset.pyroMove;
+    if (!Object.hasOwn(pyroMoves, dir)) return;
+    state.holdBtnDir = dir;
+    tryMovePyro(state, dir);
+  }
+
+  function onControlPointerEnd() {
+    if (!state) return;
+    if (state.type === 'aqua') {
+      state.input.l = state.input.r = state.input.u = state.input.d = false;
+    } else if (state.type === 'pyro') {
+      state.holdBtnDir = null;
+    }
+  }
+
+  function onGameControl(e) {
+    if (!running || !state || state.over || isPaused()) return;
+    var button = e.target.closest('[data-pyro-move], [data-aqua-control]');
+    if (!button) return;
+    if (state.type === 'aqua') {
+      var action = button.dataset.aquaControl;
+      if (action === 'fire') { fireAqua(state); return; }
+      if (e.detail === 0) {
+        var step = 2 * Math.PI / 180;
+        if (action === 'left') state.yaw += step;
+        else if (action === 'right') state.yaw -= step;
+        else if (action === 'up') state.pitch += step;
+        else if (action === 'down') state.pitch -= step;
+        clampAim(state);
+      }
+      return;
+    }
+    if (e.detail === 0) {
+      var direction = button.dataset.pyroMove;
+      if (Object.hasOwn(pyroMoves, direction)) tryMovePyro(state, direction);
+    }
   }
 
   function onKey(e, down) {
-    if (!running || !state) { return; }
-    if (down && e.target instanceof Element && e.target.closest('button:not([data-pyro-move]):not([data-aqua-control]), a, select, input, textarea, summary')) { return; }
+    if (!running || !state) return;
+    if (down && e.target instanceof Element && e.target.closest('button:not([data-pyro-move]):not([data-aqua-control]), a, select, input, textarea, summary')) return;
     var k = e.key;
+    if (down && (k === 'p' || k === 'P' || k === 'Escape') && !state.over) {
+      var helpPanel = document.getElementById('gameHelpPanel');
+      if (helpPanel && !helpPanel.hidden) {
+        if (k === 'Escape') document.getElementById('gameHelpClose')?.click();
+        return;
+      }
+      e.preventDefault();
+      togglePause();
+      return;
+    }
+    if (isPaused() || state.over) return;
     if (state.type === 'aqua') {
-      if (e.key === 'a' || e.key === 'A' || k === 'ArrowLeft') { state.input.l = down; e.preventDefault(); }
-      if (e.key === 'd' || e.key === 'D' || k === 'ArrowRight') { state.input.r = down; e.preventDefault(); }
-      if (e.key === 'w' || e.key === 'W' || k === 'ArrowUp') { state.input.u = down; e.preventDefault(); }
-      if (e.key === 's' || e.key === 'S' || k === 'ArrowDown') { state.input.d = down; e.preventDefault(); }
-      if (down && k === ' ' && !e.target.closest('[data-aqua-control]')) { fireAqua(state); e.preventDefault(); }
-    } else if (state.type === 'pyro') {
-      if (!down) { return; }
-      var key = k.toLowerCase();
-      if (Object.hasOwn(pyroKeys, key)) {
-        tryMovePyro(state, pyroKeys[key]);
+      if (k === 'a' || k === 'A' || k === 'ArrowLeft') { state.input.l = down; e.preventDefault(); }
+      if (k === 'd' || k === 'D' || k === 'ArrowRight') { state.input.r = down; e.preventDefault(); }
+      if (k === 'w' || k === 'W' || k === 'ArrowUp') { state.input.u = down; e.preventDefault(); }
+      if (k === 's' || k === 'S' || k === 'ArrowDown') { state.input.d = down; e.preventDefault(); }
+      if (down && k === ' ' && !(e.target instanceof Element && e.target.closest('[data-aqua-control]'))) {
+        fireAqua(state);
         e.preventDefault();
       }
+    } else if (state.type === 'pyro') {
+      var key = k.toLowerCase();
+      if (!Object.hasOwn(pyroKeys, key)) return;
+      var dir = pyroKeys[key];
+      e.preventDefault();
+      if (!down) {
+        if (state.holdKeyDir === dir) state.holdKeyDir = null;
+        return;
+      }
+      if (e.repeat && state.holdKeyDir === dir) return;
+      state.holdKeyDir = dir;
+      tryMovePyro(state, dir);
     }
   }
   function onKeyDn(e) { onKey(e, true); }
   function onKeyUp(e) { onKey(e, false); }
 
-  function releaseAimKeys() {
-    if (state?.type === 'aqua') state.input.l = state.input.r = state.input.u = state.input.d = false;
-  }
-
   function onGameFocusOut(event) {
-    if (!(event.relatedTarget instanceof Node) || !frameEl.contains(event.relatedTarget)) releaseAimKeys();
+    if (!(event.relatedTarget instanceof Node) || !frameEl.contains(event.relatedTarget)) releaseAllInputs();
   }
 
-  function trackAimPointer(e) {
-    if (e.target === container) touchAim = e.pointerType === 'touch';
-  }
-  function onPointer(e) {
-    if (!running || !state || state.type !== 'aqua' || state.over) { return; }
-    if (e.target !== container || (e.type === 'pointermove' && e.pointerType === 'touch')) return;
-    var r = container.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) { return; }
-    if (fallbackContext) {
-      if (e.type === 'click' && e.detail) {
-        aimOnPlan(state, (e.clientX - r.left) / r.width * gameWidth, (e.clientY - r.top) / r.height * gameHeight);
-        if (!touchAim && e.pointerType !== 'touch') fireAqua(state);
+  function onCanvasPointerDown(e) {
+    if (!running || !state || state.over || isPaused()) return;
+    if (e.target !== container) return;
+    touchAim = e.pointerType === 'touch';
+    if (state.type === 'aqua') {
+      if (touchAim) {
+        state.touchDragging = true;
+        applyAquaScreenAim(e.clientX, e.clientY);
       }
+    } else if (state.type === 'pyro') {
+      state.swipeStart = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+    }
+  }
+
+  function onCanvasPointerMove(e) {
+    if (!running || !state || state.over || isPaused()) return;
+    if (e.target !== container) return;
+    if (state.type !== 'aqua') return;
+    if (e.pointerType === 'touch') {
+      if (!state.touchDragging) return;
+      e.preventDefault();
+      applyAquaScreenAim(e.clientX, e.clientY);
       return;
     }
-    var nx = ((e.clientX - r.left) / r.width) * 2 - 1;
-    var ny = -((e.clientY - r.top) / r.height) * 2 + 1;
-    state.yaw = -nx * 0.7;
-    // 纵向映射到 10°–58°，保证所有可用角度都低于 60°
-    state.pitch = (10 + (ny + 1) / 2 * 48) * Math.PI / 180;
-    state.pitch = Math.max(0.17, Math.min(58 * Math.PI / 180, state.pitch));
-    if (e.type === 'click' && e.detail && !touchAim && e.pointerType !== 'touch') fireAqua(state);
+    touchAim = false;
+    applyAquaScreenAim(e.clientX, e.clientY);
+  }
+
+  function onWindowPointerUp(e) {
+    onControlPointerEnd();
+    if (!running || !state) return;
+    if (state.type === 'aqua') {
+      state.touchDragging = false;
+    } else if (state.type === 'pyro' && state.swipeStart && state.swipeStart.pointerId === e.pointerId) {
+      var start = state.swipeStart;
+      state.swipeStart = null;
+      if (!state.over && !isPaused()) {
+        var dx = e.clientX - start.x;
+        var dy = e.clientY - start.y;
+        if (Math.hypot(dx, dy) >= 26) {
+          var dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+          tryMovePyro(state, dir);
+        } else if (e.target === container) {
+          stepPyroToTap(e.clientX, e.clientY);
+        }
+      }
+    }
+  }
+
+  function onCanvasClick(e) {
+    if (!running || !state || state.type !== 'aqua' || state.over || isPaused()) return;
+    if (e.target !== container) return;
+    if (e.detail && !touchAim && e.pointerType !== 'touch') {
+      applyAquaScreenAim(e.clientX, e.clientY);
+      fireAqua(state);
+    }
+  }
+
+  function onVisibilityChange() {
+    if (!running) return;
+    setPaused('hidden', Boolean(document.hidden));
   }
 
   /* ---------------- HUD ---------------- */
   function updateHUD() {
     var el = document.getElementById('gameHUD');
-    if (!el || !state) { return; }
+    if (!el || !state) return;
     var html;
     if (state.type === 'aqua') {
       var yawDeg = Math.round(-state.yaw * 180 / Math.PI);
       var pitDeg = Math.round(state.pitch * 180 / Math.PI);
+      var windLabel = state.cfg.windX
+        ? (state.cfg.windX > 0 ? '→ ' : '← ') + Math.abs(state.cfg.windX).toFixed(1) + ' m/s'
+        : (L.gameWindCalm || 'Calm');
+      var statusText = state.cooldown > 0
+        ? '● ' + state.cooldown.toFixed(1) + 's'
+        : (state.locked ? '◉ ' + (L.lock || 'LOCK') : '● ' + (L.ready || 'Ready'));
       html =
         '<span>' + L.level + ' <b>' + state.level + '</b>/' + FINAL_LEVEL + '</span>' +
         '<span>' + L.target + ' <b>' + state.saved + '/' + state.cfg.targets + '</b></span>' +
         '<span>⏱ <b>' + Math.ceil(state.timeLeft) + '</b>s</span>' +
+        '<span class="hud-wind">' + (L.gameWind || 'Wind') + ' <b>' + windLabel + '</b></span>' +
         '<span>' + L.angle + ' <b>' + (yawDeg >= 0 ? '+' : '') + yawDeg + '°/' + pitDeg + '°</b></span>' +
-        '<span>' + (state.cooldown > 0 ? '● ' + state.cooldown.toFixed(1) + 's' : (state.locked ? '◉ ' + (L.lock || 'LOCK') : '● ' + L.ready));
+        '<span>' + statusText + '</span>';
     } else {
+      var activeEmbers = state.emberTimeLeft > 0
+        ? state.piles.filter(function (p) { return p.ember && !p.got; }).length
+        : 0;
       html =
         '<span>' + L.level + ' <b>' + state.level + '</b>/' + FINAL_LEVEL + '</span>' +
         '<span>🍂 <b>' + state.cleared + '/' + state.piles.length + '</b></span>' +
-        '<span>' + L.steps + ' <b>' + state.userSteps + '</b></span>' +
-        '<span>⏱ <b>' + Math.ceil(state.timeLeft) + '</b>s</span>';
+        (activeEmbers ? '<span class="hud-ember">🔥 <b>' + activeEmbers + '</b> (' + Math.ceil(state.emberTimeLeft) + 's)</span>' : '') +
+        '<span>' + L.steps + ' <b>' + state.userSteps + '</b> / ' + (L.gamePar || 'Par') + ' <b>' + state.bestLen + '</b></span>' +
+        '<span>⏱ <b>' + Math.ceil(state.timeLeft) + '</b>s</span>' +
+        (state.bonusFlash > 0 ? '<span class="hud-bonus">' + (L.gameEmberBonus || '+3s') + '</span>' : '');
     }
     if (html !== lastHud) {
       el.innerHTML = html;
@@ -1638,6 +2328,7 @@
     }
   }
 
+  /* ---------------- 2D Fallback Renderer ---------------- */
   function drawFallback(S) {
     var context = fallbackContext;
     var width = gameWidth, height = gameHeight;
@@ -1655,13 +2346,64 @@
     }
 
     if (S.type === 'aqua') {
-      function point(position, radius, color, outline) {
-        var scale = aquaPlanScale();
-        circle(width / 2 + position.x * scale, height - 12 + position.z * scale, radius, color, outline);
+      var scale = aquaPlanScale();
+      function px(x) { return width / 2 + x * scale; }
+      function py(z) { return height - 12 + z * scale; }
+
+      // Shoreline & deck
+      context.fillStyle = '#1f5938';
+      context.fillRect(0, 0, 12, height);
+      context.fillRect(width - 12, 0, 12, height);
+      context.fillStyle = '#3a3f44';
+      context.fillRect(width / 2 - 22, height - 18, 44, 14);
+      // Launcher barrel pointing along S.yaw
+      context.strokeStyle = '#ffd166';
+      context.lineWidth = 3;
+      context.beginPath();
+      context.moveTo(width / 2, height - 12);
+      context.lineTo(width / 2 - Math.sin(S.yaw) * 18, height - 12 - Math.cos(S.yaw) * 18);
+      context.stroke();
+
+      // Wind banner in top-left of 2D canvas
+      if (S.cfg.windX) {
+        context.fillStyle = '#ffd166';
+        context.font = 'bold 12px system-ui, sans-serif';
+        context.fillText((S.cfg.windX > 0 ? '→ ' : '← ') + Math.abs(S.cfg.windX).toFixed(1) + ' m/s', 18, 22);
       }
-      for (var target of S.targets) point(target.position, 6, target.userData.saved ? '#65f3c9' : '#ffab66');
-      for (var ring of S.rings) point(ring.pos, 4, '#fff4ad', true);
-      point(S.marker.position, 8, S.locked ? '#65f3c9' : '#fff4ad', true);
+
+      // Level-1 tutorial arc dots
+      if (S.level === 1 && S.traj2d) {
+        for (var td = 0; td < S.traj2d.length; td++) {
+          circle(px(S.traj2d[td].x), py(S.traj2d[td].z), 2.5, 'rgba(67,232,207,0.75)');
+        }
+      }
+
+      for (var ti = 0; ti < S.targets.length; ti++) {
+        var tg = S.targets[ti];
+        circle(px(tg.position.x), py(tg.position.z), 6, tg.userData.saved ? '#65f3c9' : '#ffab66');
+      }
+      for (var ri = 0; ri < ripples.length; ri++) {
+        var rp = ripples[ri];
+        circle(px(rp.x), py(rp.z), 6 + (rp.age / rp.life) * 14, '#65f3c9', true);
+      }
+      for (var rg = 0; rg < S.rings.length; rg++) {
+        circle(px(S.rings[rg].pos.x), py(S.rings[rg].pos.z), 4, '#fff4ad', true);
+      }
+
+      var mx = px(S.landing.x), my = py(S.landing.z);
+      circle(mx, my, 8, S.locked ? '#65f3c9' : '#fff4ad', true);
+      if (S.cfg.windX) {
+        var sgn = S.cfg.windX > 0 ? 1 : -1;
+        context.strokeStyle = '#ff9a52';
+        context.lineWidth = 2;
+        context.beginPath();
+        context.moveTo(mx + sgn * 10, my);
+        context.lineTo(mx + sgn * 20, my);
+        context.lineTo(mx + sgn * 15, my - 4);
+        context.moveTo(mx + sgn * 20, my);
+        context.lineTo(mx + sgn * 15, my + 4);
+        context.stroke();
+      }
       return;
     }
 
@@ -1673,25 +2415,49 @@
         context.fillRect(left + c * size, top + r * size, size - 1, size - 1);
       }
     }
-    for (var cell of S.userPathCells) {
+    for (var ci = 0; ci < S.userPathCells.length; ci++) {
+      var cell = S.userPathCells[ci];
       context.fillStyle = '#61a695';
       context.fillRect(left + cell.c * size + 2, top + cell.r * size + 2, size - 5, size - 5);
     }
-    for (var pile of S.piles) {
-      if (!pile.got) circle(left + (pile.c + 0.5) * size, top + (pile.r + 0.5) * size, size * 0.23, '#ffbf62');
+    if (S.over && S.cleared >= S.piles.length && S.bestPath && S.bestPath.length) {
+      context.strokeStyle = '#76b900';
+      context.lineWidth = Math.max(2, size * 0.14);
+      context.beginPath();
+      for (var bi = 0; bi < S.bestPath.length; bi++) {
+        var bp = S.bestPath[bi];
+        var bx = left + (bp.c + 0.5) * size, by = top + (bp.r + 0.5) * size;
+        if (bi === 0) context.moveTo(bx, by);
+        else context.lineTo(bx, by);
+      }
+      context.stroke();
+    }
+    for (var pi = 0; pi < S.piles.length; pi++) {
+      var pile = S.piles[pi];
+      if (!pile.got) {
+        var cx = left + (pile.c + 0.5) * size, cy = top + (pile.r + 0.5) * size;
+        if (pile.ember) {
+          circle(cx, cy, size * 0.34, '#ff5a1f', true);
+          circle(cx, cy, size * 0.23, '#ff7744');
+        } else {
+          circle(cx, cy, size * 0.23, '#ffbf62');
+        }
+      }
     }
     circle(left + (S.tank.position.x / S.cell + S.n / 2) * size,
       top + (S.tank.position.z / S.cell + S.n / 2) * size, size * 0.32, '#e2fffa');
   }
 
   function loop() {
-    if (!running) { return; }
-    var dt = Math.min(0.05, clock.getDelta());
+    if (!running) return;
+    var rawDt = clock.getDelta();
+    var dt = isPaused() ? 0 : Math.min(0.05, rawDt);
     if (state.type === 'aqua') {
       stepAqua(state, dt);
       stepSplashes(dt);
     } else {
       stepPyro(state, dt);
+      stepBurstParticles(dt);
     }
     if (fallbackContext) drawFallback(state);
     else renderer.render(scene, camera);
@@ -1699,13 +2465,43 @@
     rafId = requestAnimationFrame(loop);
   }
 
-  window.NDGames = {
-    start: function (canvas, type, labels, reportResult) {
+  function syncInitialFrame() {
+    if (!state) return;
+    if (state.type === 'aqua') stepAqua(state, 0);
+    if (fallbackContext) drawFallback(state);
+    updateHUD();
+  }
+
+  function restartGame() {
+    if (!running || !state) return;
+    var kind = state.type;
+    hidePanel();
+    releaseAllInputs();
+    lastHud = '';
+    beginRun(kind === 'aqua' ? initAqua : initPyro);
+    syncInitialFrame();
+    container?.focus({ preventScroll: true });
+  }
+
+  function setMuted(flag) {
+    muted = Boolean(flag);
+    try {
+      if (root.localStorage) root.localStorage.setItem('ndw-game-muted', muted ? '1' : '0');
+    } catch (_) { /* Storage may be unavailable. */ }
+    if (muted && audioCtx && audioCtx.state === 'running') {
+      audioCtx.suspend().catch(function () {});
+    }
+    notifyUi();
+  }
+
+  var api = {
+    start: function (canvas, type, labels, reportResult, uiCallback) {
       this.stop();
-      onResult = reportResult;
+      onResult = reportResult || null;
+      onUiState = uiCallback || null;
       ENV_TEX = null;
       L = labels || {};
-      if (!window.THREE) {
+      if (!root.THREE) {
         cv = canvas;
         frameEl = cv.parentElement;
         showUnavailable();
@@ -1715,47 +2511,70 @@
       clock = new THREE.Clock();
       beginRun(type === 'aqua' ? initAqua : initPyro);
       running = true;
+      frameEl.addEventListener('pointerdown', onControlPointerDown);
+      frameEl.addEventListener('pointerdown', onCanvasPointerDown);
+      frameEl.addEventListener('pointermove', onCanvasPointerMove);
+      frameEl.addEventListener('click', onCanvasClick);
       frameEl.addEventListener('click', onGameControl);
       frameEl.addEventListener('keydown', onKeyDn);
       frameEl.addEventListener('focusout', onGameFocusOut);
-      window.addEventListener('keyup', onKeyUp);
-      window.addEventListener('blur', releaseAimKeys);
-      frameEl.addEventListener('pointerdown', trackAimPointer);
-      frameEl.addEventListener('pointermove', onPointer);
-      frameEl.addEventListener('click', onPointer);
-      window.addEventListener('resize', resizeGame);
-      if (window.ResizeObserver) {
+      root.addEventListener('keyup', onKeyUp);
+      root.addEventListener('blur', releaseAllInputs);
+      root.addEventListener('pointerup', onWindowPointerUp);
+      root.addEventListener('pointercancel', onWindowPointerUp);
+      root.addEventListener('resize', resizeGame);
+      if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibilityChange);
+      if (root.ResizeObserver) {
         gameResizeObserver = new ResizeObserver(resizeGame);
         gameResizeObserver.observe(frameEl);
       }
+      syncInitialFrame();
       container.focus({ preventScroll: true });
+      notifyUi();
       rafId = requestAnimationFrame(loop);
     },
     stop: function () {
       running = false;
       onResult = null;
+      onUiState = null;
+      pauseReasons.clear();
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      frameEl?.removeEventListener('pointerdown', onControlPointerDown);
+      frameEl?.removeEventListener('pointerdown', onCanvasPointerDown);
+      frameEl?.removeEventListener('pointermove', onCanvasPointerMove);
+      frameEl?.removeEventListener('click', onCanvasClick);
+      frameEl?.removeEventListener('click', onGameControl);
       frameEl?.removeEventListener('keydown', onKeyDn);
       frameEl?.removeEventListener('focusout', onGameFocusOut);
-      window.removeEventListener('keyup', onKeyUp);
-      window.removeEventListener('blur', releaseAimKeys);
-      frameEl?.removeEventListener('pointerdown', trackAimPointer);
-      frameEl?.removeEventListener('pointermove', onPointer);
-      frameEl?.removeEventListener('click', onPointer);
-      frameEl?.removeEventListener('click', onGameControl);
-      window.removeEventListener('resize', resizeGame);
+      root.removeEventListener('keyup', onKeyUp);
+      root.removeEventListener('blur', releaseAllInputs);
+      root.removeEventListener('pointerup', onWindowPointerUp);
+      root.removeEventListener('pointercancel', onWindowPointerUp);
+      root.removeEventListener('resize', resizeGame);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibilityChange);
       gameResizeObserver?.disconnect();
       gameResizeObserver = null;
       hidePanel();
-      if (state && state.cubeRT) { try { state.cubeRT.dispose(); } catch (e) { /* ignore */ } }
-      if (ENV_TEX) { try { ENV_TEX.dispose(); } catch (e) { /* ignore */ } ENV_TEX = null; }
+      disposeScene(scene);
+      if (ENV_TEX) { try { ENV_TEX.dispose(); } catch (_) {} ENV_TEX = null; }
+      disposeTextureCache();
       disposeRenderer();
       if (cv) cv.hidden = false;
-      container = null; fallbackContext = null; scene = null; camera = null; state = null; cv = null; frameEl = null;
+      container = null; fallbackContext = null; camera = null; state = null; cv = null; frameEl = null;
       gameWidth = gameHeight = gamePixelRatio = 0;
       touchAim = false;
       lastHud = '';
-      splashes.length = 0;
-    }
+    },
+    togglePause: togglePause,
+    setPaused: setPaused,
+    isPaused: isPaused,
+    restart: restartGame,
+    setMuted: setMuted,
+    isMuted: function () { return muted; },
+    solveShortestTour: solveShortestTour,
+    simulateAquaLanding: predictLandingMath
   };
-})();
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.NDGames = api;
+})(typeof window !== 'undefined' ? window : globalThis);

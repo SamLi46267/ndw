@@ -227,3 +227,111 @@ test('GDACS analysis catalogs preserve latest datemodified distinct from earlies
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('all five locales define required mini-game upgrade keys', () => {
+  const ctx = {
+    window: { __modules: {} },
+    localStorage: { getItem: () => null },
+    navigator: { language: 'en' }
+  };
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(new URL('../js/i18n.js', import.meta.url), 'utf8'), ctx);
+  const i18n = ctx.window.__modules.i18n;
+  const required = [
+    'gameAquaHow', 'gamePyroHow', 'gamePause', 'gameResume', 'gamePaused',
+    'gameRestart', 'gameSoundOn', 'gameSoundOff', 'gameWind', 'gameWindCalm',
+    'gamePar', 'gameEmberBonus'
+  ];
+  for (const lang of ['zh', 'en', 'es', 'fr', 'it']) {
+    const pack = i18n.pack(lang).t;
+    for (const key of required) {
+      assert.equal(typeof pack[key], 'string', `${lang}.${key} should be a string`);
+      assert.ok(pack[key].trim().length > 0, `${lang}.${key} should be non-empty`);
+    }
+  }
+});
+
+test('PyroGuard Held-Karp solver matches brute force and AquaSentry wind drifts downwind', () => {
+  const ctx = {
+    window: null,
+    localStorage: { getItem: () => null },
+    Math, Infinity, Number, Boolean, String, Array, Object, Set, Map, Float64Array, Int16Array, Error
+  };
+  ctx.window = ctx;
+  ctx.globalThis = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(new URL('../js/games.js', import.meta.url), 'utf8'), ctx);
+  const games = ctx.window.NDGames;
+
+  const grid = [
+    [0, 0, 1, 0, 0, 0, 0],
+    [0, 2, 1, 0, 3, 2, 0],
+    [0, 0, 0, 0, 0, 0, 0],
+    [1, 3, 0, 1, 2, 0, 0],
+    [0, 0, 0, 0, 0, 0, 0],
+    [0, 1, 2, 0, 3, 1, 0],
+    [0, 0, 0, 0, 0, 0, 0]
+  ];
+  const start = { r: 6, c: 0 };
+  const piles = [
+    { r: 0, c: 0 }, { r: 0, c: 6 }, { r: 2, c: 3 },
+    { r: 4, c: 2 }, { r: 4, c: 6 }, { r: 6, c: 6 }, { r: 1, c: 3 }
+  ];
+
+  function bfsDist(st) {
+    const n = grid.length;
+    const d = Array.from({ length: n }, () => Array(n).fill(Infinity));
+    d[st.r][st.c] = 0;
+    const q = [st];
+    for (let h = 0; h < q.length; h++) {
+      const cur = q[h];
+      for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nr = cur.r + dr, nc = cur.c + dc;
+        if (nr >= 0 && nc >= 0 && nr < n && nc < n && grid[nr][nc] === 0 && d[nr][nc] > d[cur.r][cur.c] + 1) {
+          d[nr][nc] = d[cur.r][cur.c] + 1;
+          q.push({ r: nr, c: nc });
+        }
+      }
+    }
+    return d;
+  }
+
+  const pts = [start, ...piles];
+  const dist = pts.map(p => {
+    const d = bfsDist(p);
+    return pts.map(q => d[q.r][q.c]);
+  });
+  let bruteLen = Infinity;
+  function search(cur, mask, acc) {
+    if (acc >= bruteLen) return;
+    if (mask === (1 << piles.length) - 1) { bruteLen = acc; return; }
+    for (let i = 0; i < piles.length; i++) {
+      if (!(mask & (1 << i))) search(i + 1, mask | (1 << i), acc + dist[cur][i + 1]);
+    }
+  }
+  search(0, 0, 0);
+
+  const sol = games.solveShortestTour(grid, start, piles);
+  assert.equal(sol.len, bruteLen);
+  assert.equal(sol.pathCells.length, bruteLen + 1);
+  assert.deepEqual(sol.pathCells[0], start);
+  for (let i = 1; i < sol.pathCells.length; i++) {
+    const prev = sol.pathCells[i - 1], curr = sol.pathCells[i];
+    assert.equal(grid[curr.r][curr.c], 0);
+    assert.equal(Math.abs(curr.r - prev.r) + Math.abs(curr.c - prev.c), 1);
+  }
+  for (const pile of piles) {
+    assert.ok(sol.pathCells.some(c => c.r === pile.r && c.c === pile.c));
+  }
+
+  const pitch = 30 * Math.PI / 180;
+  const calm = games.simulateAquaLanding(0, pitch, 0);
+  const windEast = games.simulateAquaLanding(0, pitch, 4.0);
+  const windWest = games.simulateAquaLanding(0, pitch, -4.0);
+  assert.ok(Math.abs(calm.x) < 1e-6);
+  assert.ok(-0.7 - calm.z > 30 && -0.7 - calm.z < 35);
+  assert.ok(windEast.x > 2.0, `Expected +X downwind drift, got ${windEast.x}`);
+  assert.ok(windWest.x < -2.0, `Expected -X downwind drift, got ${windWest.x}`);
+});
+

@@ -105,11 +105,18 @@
         '<section class="section"><div class="container">' +
           '<a class="btn btn-outline" href="#/products">' + esc(t.backToProducts) + '</a>' +
           '<div class="game-frame">' +
-            '<div class="game-title"><h1>' + esc(name) + '</h1><p>' + esc(how) + '</p></div>' +
+            '<div class="game-head">' +
+              '<div class="game-title"><h1>' + esc(name) + '</h1><p>' + esc(how) + '</p></div>' +
+              '<div class="game-toolbar" role="group" aria-label="' + esc(name) + '">' +
+                '<button type="button" class="game-tool-btn" id="gamePauseBtn" data-game-action="pause" aria-pressed="false">' + esc(t.gamePause) + '</button>' +
+                '<button type="button" class="game-tool-btn" id="gameRestartBtn" data-game-action="restart">' + esc(t.gameRestart) + '</button>' +
+                '<button type="button" class="game-tool-btn" id="gameMuteBtn" data-game-action="mute" aria-pressed="false">' + esc(t.gameSoundOn) + '</button>' +
+                '<button class="game-help-btn" id="gameHelpBtn" type="button" aria-expanded="false" aria-label="' + esc(how) + '">?</button>' +
+              '</div>' +
+            '</div>' +
             '<div class="game-hud" id="gameHUD"></div>' +
             '<canvas id="gameCanvas" class="game-canvas"></canvas>' +
             (g === 'pyro' ? pyroControls(t) : aquaControls(t)) +
-            '<button class="game-help-btn" id="gameHelpBtn" type="button" aria-label="' + esc(how) + '">?</button>' +
             '<div class="game-help-panel" id="gameHelpPanel" hidden>' +
               '<button class="game-help-close" id="gameHelpClose" type="button" aria-label="' + esc(t.close) + '">×</button>' +
               '<div class="game-help-body">' + esc(how) + '</div>' +
@@ -121,32 +128,70 @@
       var helpBtn = document.getElementById('gameHelpBtn');
       var helpPanel = document.getElementById('gameHelpPanel');
       var helpClose = document.getElementById('gameHelpClose');
+      var pauseBtn = document.getElementById('gamePauseBtn');
+      var restartBtn = document.getElementById('gameRestartBtn');
+      var muteBtn = document.getElementById('gameMuteBtn');
+      function syncToolbar(ui) {
+        var paused = ui ? ui.paused : Boolean(window.NDGames && window.NDGames.isPaused && window.NDGames.isPaused());
+        var muted = ui ? ui.muted : Boolean(window.NDGames && window.NDGames.isMuted && window.NDGames.isMuted());
+        var over = Boolean(ui && ui.over);
+        if (pauseBtn) {
+          pauseBtn.textContent = paused ? t.gameResume : t.gamePause;
+          pauseBtn.setAttribute('aria-pressed', String(paused));
+          pauseBtn.disabled = over;
+        }
+        if (muteBtn) {
+          muteBtn.textContent = muted ? t.gameSoundOff : t.gameSoundOn;
+          muteBtn.setAttribute('aria-pressed', String(muted));
+        }
+      }
+      function setHelpOpen(open) {
+        if (!helpPanel || !helpBtn) return;
+        helpPanel.hidden = !open;
+        helpBtn.setAttribute('aria-expanded', String(open));
+        if (window.NDGames && window.NDGames.setPaused) window.NDGames.setPaused('help', open);
+        syncToolbar();
+      }
       if (helpBtn && helpPanel) {
         helpBtn.addEventListener('click', function (e) {
           e.stopPropagation();
-          helpPanel.hidden = !helpPanel.hidden;
+          setHelpOpen(helpPanel.hidden);
         });
         helpPanel.addEventListener('click', function (e) { e.stopPropagation(); });
       }
       if (helpClose && helpPanel) {
         helpClose.addEventListener('click', function (e) {
           e.stopPropagation();
-          helpPanel.hidden = true;
+          setHelpOpen(false);
+          helpBtn?.focus({ preventScroll: true });
         });
       }
+      pauseBtn?.addEventListener('click', function () {
+        if (helpPanel && !helpPanel.hidden) setHelpOpen(false);
+        window.NDGames?.togglePause?.();
+      });
+      restartBtn?.addEventListener('click', function () {
+        if (helpPanel && !helpPanel.hidden) setHelpOpen(false);
+        window.NDGames?.restart?.();
+      });
+      muteBtn?.addEventListener('click', function () {
+        if (!window.NDGames?.setMuted) return;
+        window.NDGames.setMuted(!window.NDGames.isMuted());
+      });
       var cv = document.getElementById('gameCanvas');
       if (cv) {
         var board = leaderboard(g, t);
         cv.parentElement.after(board.element);
         var bootGame = function () {
           if (!cv.isConnected || state.game !== g || !window.NDGames) return;
-          window.NDGames.start(cv, g, t, board.record);
+          window.NDGames.start(cv, g, t, board.record, syncToolbar);
+          syncToolbar();
         };
         if (window.THREE && window.NDGames) {
           bootGame();
         } else if (window.NDCore && window.NDCore.loadScript) {
           (window.THREE ? Promise.resolve() : window.NDCore.loadScript('js/three.min.js?v=20261114n', { check: function () { return Boolean(window.THREE); }, timeout: 15000 }))
-            .then(function () { return window.NDGames ? Promise.resolve() : window.NDCore.loadScript('js/games.js?v=d74a8407e403', { check: function () { return Boolean(window.NDGames); }, timeout: 15000 }); })
+            .then(function () { return window.NDGames ? Promise.resolve() : window.NDCore.loadScript('js/games.js?v=games-v4', { check: function () { return Boolean(window.NDGames); }, timeout: 15000 }); })
             .then(bootGame)
             .catch(function () {
               if (cv.isConnected && state.game === g) {
