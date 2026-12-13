@@ -2515,6 +2515,8 @@ dialog.db-modal-card::backdrop { background: transparent; }
 .hist-month-meter i { display: block; height: 100%; border-radius: inherit; background: var(--holo); }
 .hist-month-cards article:first-child .hist-month-meter i { background: var(--text-mid); }
 .hist-hazard-overview button[aria-pressed="true"] { background: var(--holo-soft); }
+.hist-overview > .hist-overview-chart { grid-column: 1 / -1; }
+.hist-overview-chart .hist-plot-scroll { margin-top: .5rem; }
 
 .hist-region-filter label { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .hist-region-filter select { max-width: min(100%, 20rem); }
@@ -2533,7 +2535,7 @@ dialog.db-modal-card::backdrop { background: transparent; }
 }
 .hist-chart-tooltip[hidden] { display: none; }
 
-#mainHistory { margin-top: 32px; min-height: 120px; scroll-margin-top: 78px; }
+#mainHistory { margin-top: 32px; min-height: 220px; scroll-margin-top: 78px; }
 #mainHistory .hist-panel { font-size: 1rem; }
 .main-history-placeholder { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; border: 1px solid var(--border); border-radius: 9.6px; background: var(--card-solid); }
 .main-history-placeholder h2 { margin: 0; font-size: 1.08rem; font-weight: 500; }

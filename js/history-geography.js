@@ -35,11 +35,16 @@
     // Use the same localized place for reports with ISO codes and name-only reports.
     const locales = languages.map(l=>new Intl.DisplayNames([l],{type:'region'}));
     const countries = new Map(), aliases = new Map();
+    const allCountries = allLanguages ? new Map() : null;
     for (const {properties:p} of world?.features || []) {
       const label = country(p.iso2,p.name);
+      const allLabels = allCountries ? JSON.stringify(languages.map((_,idx)=>/^[A-Z]{2}$/.test(p.iso2) ? locales[idx].of(p.iso2) || p.name : p.name)) : null;
       const names = [p.name];
       if (/^[A-Z]{2}$/.test(p.iso2)) names.push(...locales.map(d=>d.of(p.iso2)));
-      for (const name of names) countries.set(placeKey(name),label);
+      for (const name of names) {
+        countries.set(placeKey(name),label);
+        if (allCountries) allCountries.set(placeKey(name),allLabels);
+      }
       aliases.set(label,[...names,p.iso2,p.iso3].join(' '));
     }
     function shapes(features, name) {
@@ -86,7 +91,13 @@
     }
     return {
       aliases, countries: new Set(countries.values()),
-      reported: (name,iso2) => country(iso2,countries.get(placeKey(name)) || name),
+      reported: (name,iso2) => {
+        const safe = String(name || '');
+        if (!allLanguages) return country(iso2,countries.get(placeKey(safe)) || name);
+        if (/^[A-Z]{2}$/.test(iso2 || '')) return JSON.stringify(languages.map((_,idx)=>locales[idx].of(iso2) || safe));
+        if (allCountries.has(placeKey(safe))) return allCountries.get(placeKey(safe));
+        return JSON.stringify(languages.map(()=>safe));
+      },
       places: (xy,reported = []) => {
         if (!xy) return reported.length ? [...new Set(reported)] : [fallback('noPlace')];
         if (!lands) indexShapes();

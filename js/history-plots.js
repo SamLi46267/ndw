@@ -49,8 +49,42 @@
   }
 
   function aggregate(rows, x, y, label) {
-    const precision = x === 'time' ? timePrecision([rows]) : 10;
     const frequenciesX = new Map(), frequenciesY = new Map(), cells = new Map(), sources = new Map();
+    if (x === 'time' && y === 'value') {
+      let first = '', last = '';
+      for (let i = 0; i < rows.length; i++) {
+        const day = rows[i].day;
+        if (!day) continue;
+        if (!first || day < first) first = day;
+        if (!last || day > last) last = day;
+      }
+      const precision = first && Date.parse(last) - Date.parse(first) > 62 * 86400000 ? 7 : 10;
+      let prevDay = '', prevKey = '', prevCell = null, prevSrc = null;
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i], day = row.day;
+        if (!day) continue;
+        if (day !== prevDay) {
+          prevDay = day;
+          const nextKey = precision === 7 ? day.slice(0, 7) : day;
+          if (nextKey !== prevKey) {
+            prevKey = nextKey;
+            prevCell = cells.get(prevKey);
+            if (!prevCell) {
+              cells.set(prevKey, prevCell = new Map());
+              sources.set(prevKey, prevSrc = new Map());
+            } else {
+              prevSrc = sources.get(prevKey);
+            }
+          }
+        }
+        const n = (prevCell.get('value') || 0) + 1;
+        prevCell.set('value', n);
+        frequenciesX.set(prevKey, n);
+        if (row.feed) prevSrc.set(row.feed, (prevSrc.get(row.feed) || 0) + 1);
+      }
+      return { xs: [...frequenciesX.keys()].sort(), ys: ['value'], cells, sources, precision, limited: false };
+    }
+    const precision = x === 'time' ? timePrecision([rows]) : 10;
     const add = (map, key) => map.set(key,(map.get(key) || 0)+1);
     for (const row of rows) {
       const xKeys = keysFor(row,x,precision);
@@ -258,20 +292,30 @@
   function monthlyChange(rows, now = new Date()) {
     const year = now.getUTCFullYear(), month = now.getUTCMonth();
     const days = Math.min(now.getUTCDate()-1,new Date(Date.UTC(year,month,0)).getUTCDate());
-    function period(offset) {
-      if (days===0) return {first:'',last:'',count:0,bySource:new Map()};
-      const first = new Date(Date.UTC(year, month+offset, 1)).toISOString().slice(0,10);
-      const last = new Date(Date.UTC(year, month+offset, days)).toISOString().slice(0,10);
-      let count = 0;
-      const bySource = new Map();
-      for (const row of rows) {
-        if (!(row.day>=first && row.day<=last)) continue;
-        count++;
-        bySource.set(row.feed,(bySource.get(row.feed) || 0)+1);
-      }
-      return {first,last,count,bySource};
+    if (days===0) {
+      return {
+        current:{first:'',last:'',count:0,bySource:new Map()},
+        previous:{first:'',last:'',count:0,bySource:new Map()},
+        change:null
+      };
     }
-    const current = period(0), previous = period(-1);
+    const cFirst = new Date(Date.UTC(year, month, 1)).toISOString().slice(0,10);
+    const cLast = new Date(Date.UTC(year, month, days)).toISOString().slice(0,10);
+    const pFirst = new Date(Date.UTC(year, month-1, 1)).toISOString().slice(0,10);
+    const pLast = new Date(Date.UTC(year, month-1, days)).toISOString().slice(0,10);
+    const current = {first:cFirst,last:cLast,count:0,bySource:new Map()};
+    const previous = {first:pFirst,last:pLast,count:0,bySource:new Map()};
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i], d = row.day;
+      if (!d) continue;
+      if (d >= cFirst && d <= cLast) {
+        current.count++;
+        current.bySource.set(row.feed,(current.bySource.get(row.feed) || 0)+1);
+      } else if (d >= pFirst && d <= pLast) {
+        previous.count++;
+        previous.bySource.set(row.feed,(previous.bySource.get(row.feed) || 0)+1);
+      }
+    }
     const sameSources = current.bySource.size === previous.bySource.size &&
       [...current.bySource.keys()].every(feed=>previous.bySource.has(feed));
     return {current,previous,change: current.count && previous.count && sameSources ? current.count-previous.count : null};
