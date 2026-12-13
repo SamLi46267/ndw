@@ -478,6 +478,140 @@ def test_historical_analytics_speedup_and_full_csv(browser):
     print("PASS Historical Analytics immediate preload, overview chart placement, and full-detail CSV export preserved")
 
 
+def test_mini_games_upgrade(p, browser, browser_args):
+    def assert_layout(page):
+        box = page.evaluate("""() => {
+          const title = document.querySelector('.game-head .game-title')?.getBoundingClientRect();
+          const bar = document.querySelector('.game-toolbar')?.getBoundingClientRect();
+          return {
+            overflow: document.documentElement.scrollWidth > window.innerWidth,
+            title: title ? title.toJSON() : null,
+            bar: bar ? bar.toJSON() : null,
+          };
+        }""")
+        assert not box["overflow"], f"Horizontal overflow on game page: {box}"
+        t, b = box["title"], box["bar"]
+        assert t and b, f"Missing title/toolbar geometry: {box}"
+        overlap = not (b["x"] >= t["x"] + t["width"] - 1 or t["x"] >= b["x"] + b["width"] - 1 or
+                       b["y"] >= t["y"] + t["height"] - 1 or t["y"] >= b["y"] + b["height"] - 1)
+        assert not overlap, f"Toolbar overlaps game title: title={t}, bar={b}"
+
+    # 1. Verify controls, pause/help/restart/sound, Par, queueing, and 2D fallback parity
+    context = browser.new_context(service_workers="block", viewport={"width": 1280, "height": 800})
+    errors = []
+    page = context.new_page()
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    page.add_init_script("localStorage.setItem('app_lang', JSON.stringify('en'));")
+    page.goto(BASE + "/#/products")
+    decline_analytics_if_open(page)
+    page.locator('a[href="#/products?game=aqua"]').click()
+
+    hud = page.locator("#gameHUD")
+    expect(hud).to_be_visible()
+    expect(hud).to_contain_text("Wind Calm", timeout=15000)
+    expect(hud).to_contain_text("Ready")
+    assert page.evaluate("() => document.querySelectorAll('#gameHUD > span').length === 6")
+    assert_layout(page)
+
+    # Sound toggle
+    mute_btn = page.locator("#gameMuteBtn")
+    expect(mute_btn).to_have_attribute("aria-pressed", "false")
+    mute_btn.click()
+    expect(mute_btn).to_have_attribute("aria-pressed", "true")
+    expect(mute_btn).to_have_text("Sound: Off")
+    mute_btn.click()
+    expect(mute_btn).to_have_attribute("aria-pressed", "false")
+
+    # Help pauses timer
+    page.locator("#gameHelpBtn").click()
+    expect(page.locator("#gameHelpPanel")).to_be_visible()
+    t_help_1 = page.locator("#gameHUD span:nth-child(3) b").inner_text()
+    page.wait_for_timeout(1100)
+    t_help_2 = page.locator("#gameHUD span:nth-child(3) b").inner_text()
+    assert t_help_1 == t_help_2, f"Timer ticked while Help was open: {t_help_1} -> {t_help_2}"
+    page.locator("#gameHelpClose").click()
+    expect(page.locator("#gameHelpPanel")).to_be_hidden()
+
+    # Manual pause freezes timer; resume unfreezes
+    page.locator("#gamePauseBtn").click()
+    expect(page.locator(".game-panel")).to_contain_text("Game Paused")
+    t_pause_1 = page.locator("#gameHUD span:nth-child(3) b").inner_text()
+    page.wait_for_timeout(1100)
+    t_pause_2 = page.locator("#gameHUD span:nth-child(3) b").inner_text()
+    assert t_pause_1 == t_pause_2, f"Timer ticked while paused: {t_pause_1} -> {t_pause_2}"
+    page.locator('[data-gp="resume"]').click()
+    expect(page.locator(".game-panel")).to_have_count(0)
+
+    # Press-and-hold directional aim + launch + restart
+    right_btn = page.locator('[data-aqua-control="right"]')
+    right_btn.scroll_into_view_if_needed()
+    box_r = right_btn.bounding_box()
+    page.mouse.move(box_r["x"] + box_r["width"] / 2, box_r["y"] + box_r["height"] / 2)
+    page.mouse.down()
+    page.wait_for_timeout(350)
+    page.mouse.up()
+    angle_after_hold = page.locator("#gameHUD span:nth-child(5) b").inner_text()
+    assert not angle_after_hold.startswith("+0°/"), f"Hold aim did not change yaw: {angle_after_hold}"
+
+    page.locator('[data-aqua-control="fire"]').click()
+    page.locator("#gameRestartBtn").click()
+    expect(hud).to_contain_text("Targets 0/1")
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert_layout(page)
+    page.set_viewport_size({"width": 1280, "height": 800})
+
+    # PyroGuard checks
+    page.goto(BASE + "/#/products?game=pyro")
+    expect(hud).to_be_visible()
+    expect(hud).to_contain_text("Par", timeout=15000)
+    expect(hud).to_contain_text("Steps 0 / Par")
+    assert_layout(page)
+
+    surface = page.locator(".game-surface")
+    surface.focus()
+    page.keyboard.press("ArrowUp")
+    page.wait_for_timeout(40)
+    page.keyboard.press("ArrowUp")
+    page.wait_for_function("() => document.querySelector('#gameHUD')?.textContent?.includes('Steps 2 / Par')", timeout=4000)
+
+    page.locator('[data-pyro-move="right"]').click()
+    page.wait_for_function("() => document.querySelector('#gameHUD')?.textContent?.includes('Steps 3 / Par')", timeout=4000)
+
+    page.locator("#gameRestartBtn").click()
+    expect(hud).to_contain_text("Steps 0 / Par")
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert_layout(page)
+    assert not errors, errors
+    context.close()
+
+    # 2. Verify 3D WebGL mode + direct surface raycast aiming
+    gl_browser = p.chromium.launch(executable_path=os.environ.get("CHROME_BIN", "/usr/bin/chromium"), args=browser_args)
+    try:
+        ctx3d = gl_browser.new_context(service_workers="block", viewport={"width": 1280, "height": 800})
+        err3d = []
+        pg = ctx3d.new_page()
+        pg.on("pageerror", lambda err: err3d.append(str(err)))
+        pg.add_init_script("localStorage.setItem('app_lang', JSON.stringify('en'));")
+        pg.goto(BASE + "/#/products?game=aqua")
+        surf3d = pg.locator("canvas.game-surface:not([data-render-mode='2d'])")
+        expect(surf3d).to_be_visible()
+        surf3d.scroll_into_view_if_needed()
+        surf_box = surf3d.bounding_box()
+        pg.mouse.click(surf_box["x"] + surf_box["width"] * 0.72, surf_box["y"] + surf_box["height"] * 0.58)
+        expect(pg.locator("#gameHUD span:nth-child(5) b")).not_to_have_text("+0°/20°")
+        expect(pg.locator("#gameHUD span:nth-child(6)")).to_contain_text("● 0.")
+        pg.goto(BASE + "/#/products?game=pyro")
+        expect(pg.locator("canvas.game-surface:not([data-render-mode='2d'])")).to_be_visible()
+        pg.locator(".game-surface").focus()
+        pg.keyboard.press("ArrowUp")
+        pg.wait_for_function("() => document.querySelector('#gameHUD')?.textContent?.includes('Steps 1 / Par')", timeout=4000)
+        assert not err3d, err3d
+        ctx3d.close()
+    finally:
+        gl_browser.close()
+    print("PASS Mini-games controls, Par/Ember/Wind upgrades, 2D fallback, and 3D raycast verified")
+
+
 def main():
     browser_args = ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader"]
     with sync_playwright() as p:
@@ -491,6 +625,12 @@ def main():
         finally:
             browser.close()
     test_globe_load_modes(browser_args)
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=os.environ.get("CHROME_BIN", "/usr/bin/chromium"))
+        try:
+            test_mini_games_upgrade(p, browser, browser_args)
+        finally:
+            browser.close()
 
 
 if __name__ == "__main__":
