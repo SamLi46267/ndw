@@ -37,6 +37,8 @@ jobs:
         id: save
         if: "!cancelled()"
         run: |
+          node backend/analysis-catalogs.mjs
+          git add public-data/history-catalog/
           if [ -d public-data/global-history ]; then git add public-data/global-history/; fi
           git add public-data/global-quakes-recent.json
           git add public-data/global-quakes-history.json

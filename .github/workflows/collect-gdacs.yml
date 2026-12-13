@@ -62,6 +62,8 @@ jobs:
         run: node backend/collect-global.mjs
       - name: Publish snapshot
         run: |
+          node backend/analysis-catalogs.mjs
+          git add public-data/history-catalog/
           git add public-data/gdacs-events.json public-data/gdacs-disaster-history.json public-data/alert-observations/global.json \
             public-data/global-earthquakes.json public-data/global-quakes-history.json
           if [ -f public-data/gdacs-history.json ]; then git add public-data/gdacs-history.json; fi

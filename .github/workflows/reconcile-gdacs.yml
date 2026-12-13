@@ -32,6 +32,8 @@ jobs:
           node backend/alert-observations.mjs global
       - name: Publish reconciliation
         run: |
+          node backend/analysis-catalogs.mjs gdacs
+          git add public-data/history-catalog/gdacs.json
           git add public-data/gdacs-events.json public-data/gdacs-disaster-history.json public-data/alert-observations/global.json
           if [ -f public-data/gdacs-history.json ]; then git add public-data/gdacs-history.json; fi
           if git diff --cached --quiet; then

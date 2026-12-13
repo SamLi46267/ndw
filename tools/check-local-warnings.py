@@ -42,8 +42,8 @@ def open_home(browser, respond, *, desktop=False, hold_snapshot=False):
     context.route("**/public-data/warnings.json?*", respond)
     # Keep any homepage prefetches independent of the production archive and clock.
     context.route("**/public-data/global-history/index.json", lambda route: route.fulfill(json={"quake": [], "gdacs": []}))
-    context.route("**/public-data/analysis/quake.json", lambda route: route.fulfill(json={"months": [], "rows": []}))
-    context.route("**/public-data/analysis/gdacs.json", lambda route: route.fulfill(json={"months": [], "features": []}))
+    context.route("**/public-data/history-catalog/quake.json", lambda route: route.fulfill(json={"version": 1, "months": [], "rows": [], "places": [], "titles": []}))
+    context.route("**/public-data/history-catalog/gdacs.json", lambda route: route.fulfill(json={"version": 1, "months": [], "rows": []}))
     context.route("**/public-data/source-health.json", lambda route: route.fulfill(status=503))
 
     if hold_snapshot:

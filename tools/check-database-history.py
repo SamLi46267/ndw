@@ -63,7 +63,7 @@ with sync_playwright() as pw:
             if url.netloc != urlsplit(base).netloc:
                 return route.abort()
             key = url.path.removeprefix('/public-data/').removesuffix('.json')
-            if key.startswith('analysis/'):
+            if key.startswith(('analysis/', 'history-catalog/')):
                 return route.fulfill(status=404,body='')
             if key in failures:
                 return route.fulfill(status=503,body='')

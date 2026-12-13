@@ -175,7 +175,7 @@
     };
     const lines = rows.map(r=>[
       r.day ? new Date(r.time).toISOString() : '', sourceNames[r.feed],
-      r.type, r.places.map(labels).join(' | '), r.severity, r.detail?.magnitude,
+      r.type, r.places.map(labels).join(' | '), r.severity, r.origin?.magnitude ?? r.detail?.magnitude,
       r.xy?.[1], r.xy?.[0], r.title
     ].map(field).join(','));
     lines.unshift('time_utc,source,hazard,places,severity,magnitude,latitude,longitude,title');
