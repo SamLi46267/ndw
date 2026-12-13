@@ -1,5 +1,5 @@
 /* Cache safety knowledge and application assets, never live warning snapshots. */
-const CACHE = 'ndw-shell-history3';
+const CACHE = 'ndw-shell-history20261213a';
 const ASSETS = [
   './public-data/rescue-contacts.json',
   './css/hazard-globe.css', './css/hazard-monitor.css', './css/local-outlook.css', './css/source-health.css', './css/offline-guide.css', './css/archive-insights.css', './css/map-playback.css',
