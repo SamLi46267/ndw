@@ -4,7 +4,7 @@ import sys
 from playwright.sync_api import expect, sync_playwright
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:4383").rstrip("/")
-VIEWPORTS = ((320, 568), (390, 844), (667, 375), (768, 1024), (980, 900), (1440, 900))
+VIEWPORTS = ((320, 568), (390, 844), (667, 375), (768, 1024), (980, 900), (981, 720), (1440, 900))
 
 
 def check_navigation(page, width, height):
@@ -15,32 +15,70 @@ def check_navigation(page, width, height):
     header = page.locator("#navbar .site-topbar")
     expect(header).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    menu = page.locator("#navbar .nav-toggle")
+    desktop = width > 980
+    menu = page.locator("#navbar .nav-toggle:visible")
     drawer = page.locator("#navDrawer")
-    menu.click()
-    settings = drawer.locator('a[href="#/settings"]')
+    utility = page.locator("#site-dropdown-utility") if desktop else drawer
+    core = page.locator(".site-desktop-nav" if desktop else ".site-bottom-nav")
+    if desktop:
+        menu.hover()
+        expect(menu).to_have_attribute("aria-expanded", "true")
+        anchor = menu.bounding_box()
+        bounds = utility.bounding_box()
+        assert abs(bounds["y"] - anchor["y"] - anchor["height"]) <= 1
+        assert abs(bounds["x"] + bounds["width"] - anchor["x"] - anchor["width"]) <= 1
+        assert bounds["x"] >= 0 and bounds["x"] + bounds["width"] <= width
+        utility.locator('a[href="#/settings"]').hover()
+        expect(utility).to_be_visible()
+        page.mouse.move(4, height - 4)
+        expect(utility).not_to_be_visible()
+        menu.focus()
+        page.keyboard.press("Enter")
+        page.keyboard.press("Tab")
+        assert utility.evaluate("(panel) => panel.contains(document.activeElement)")
+    else:
+        menu.tap()
+    settings = utility.locator('a[href="#/settings"]')
     expect(settings).to_be_visible()
     for href in ("#/map", "#/settings?section=sources", "#/settings?section=analytics"):
-        expect(drawer.locator(f'a[href="{href}"]')).to_have_count(0)
-    expect(drawer.locator('[data-action="show-disclaimer"]')).to_have_count(0)
+        expect(utility.locator(f'a[href="{href}"]')).to_have_count(0)
+    expect(utility.locator('[data-action="show-disclaimer"]')).to_have_count(0)
     page.keyboard.press("Escape")
-    expect(drawer).not_to_be_visible()
+    expect(utility).not_to_be_visible()
     expect(menu).to_be_focused()
+    if desktop:
+        menu.click()
+        expect(utility).to_be_visible()
+        page.mouse.click(8, height - 8)
+        expect(utility).not_to_be_visible()
     menu.click()
     settings.click()
-    expect(drawer).not_to_be_visible()
+    expect(utility).not_to_be_visible()
     expect(page.locator("#source-guide")).to_be_visible()
     expect(page.locator('#view [data-action="show-disclaimer"]')).to_be_visible()
     page.locator(".site-wordmark").click()
     expect(page.locator(".main-copy h1")).to_be_visible()
-    core = page.locator(".site-bottom-nav" if width < 981 else ".site-desktop-nav")
-    core.locator('[data-panel="alerts"]').click()
+    if desktop:
+        core.locator('[aria-controls="site-dropdown-alerts"]').hover()
+        alerts_panel = page.locator("#site-dropdown-alerts")
+        emergency = page.locator('[aria-controls="site-dropdown-emergency"]')
+        emergency_panel = page.locator("#site-dropdown-emergency")
+    else:
+        core.locator('[data-panel="alerts"]').click()
+        alerts_panel = drawer
+        emergency = page.locator('[data-panel="emergency"]:visible')
+        emergency_panel = drawer
     for href in ("#/china?section=alerts", "#/bulletins", "#/disasters?mode=live"):
-        expect(drawer.locator(f'a[href="{href}"]')).to_be_visible()
+        expect(alerts_panel.locator(f'a[href="{href}"]')).to_be_visible()
+    if desktop:
+        emergency.hover()
+        expect(alerts_panel).not_to_be_visible()
+    else:
+        page.keyboard.press("Escape")
+        emergency.click()
+    expect(emergency_panel.locator('a[href="#/tools?section=first-aid"]')).to_be_visible()
     page.keyboard.press("Escape")
-    page.locator('[data-panel="emergency"]').click()
-    expect(drawer.locator('a[href="#/tools?section=first-aid"]')).to_be_visible()
-    page.keyboard.press("Escape")
+    expect(emergency_panel).not_to_be_visible()
     page.locator(".nav-lang-select").select_option("en")
     expect(page.locator(".main-copy h1")).to_have_text("See risk before it arrives.")
     page.evaluate("window.scrollTo(0,400)")

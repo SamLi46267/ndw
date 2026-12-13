@@ -42,6 +42,18 @@ html { scroll-padding-block: calc(var(--site-header-height) + env(safe-area-inse
 #view, #siteFooter { margin-inline: 0; }
 #view { padding-top: 0; }
 #connectionNotice:not([hidden]) { margin-top: 0; }
+.site-dropdown { position: relative; }
+#navbar .site-top-controls > [data-panel] { display: none; }
+.site-dropdown-panel {
+  position: absolute; inset: 100% auto auto 0;
+  z-index: 1; width: max-content; min-width: max(100%, 200px); max-width: 300px;
+  max-height: calc(100dvh - var(--site-header-height) - env(safe-area-inset-top) - 12px);
+  overflow-y: auto; padding: 6px; border: 1px solid var(--border); border-radius: 9px;
+  background: var(--card-solid); box-shadow: 0 8px 24px rgb(0 0 0 / .22);
+}
+.site-top-controls .site-dropdown-panel { inset-inline: auto 0; }
+.site-dropdown-panel:not([hidden]) { display: grid; gap: 4px; }
+#navbar .site-dropdown-panel .site-nav-link { justify-content: flex-start; white-space: normal; }
 .site-drawer {
   position: fixed; inset: calc(var(--site-header-height) + env(safe-area-inset-top) + 6px) max(10px, env(safe-area-inset-right)) auto auto;
   width: min(360px, calc(100% - 20px)); max-height: calc(100dvh - 80px);
@@ -59,7 +71,9 @@ body.playing-game #connectionNotice { display: none; }
 @media (max-width: 980px) {
   :root { --site-header-height: 53px; --site-dock-height: calc(58px + env(safe-area-inset-bottom)); }
   #navbar .site-topbar .site-desktop-nav { display: none; }
-  #navbar .site-top-controls .site-icon-button > span { display: none; }
+  #navbar .site-top-controls .site-icon-button > span,
+  #navbar .site-top-controls > .site-dropdown { display: none; }
+  #navbar .site-top-controls > [data-panel] { display: inline-flex; }
   #navbar .site-bottom-nav {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px;
     position: fixed; inset: auto 0 0; height: var(--site-dock-height);

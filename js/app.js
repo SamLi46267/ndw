@@ -200,10 +200,17 @@
         '" aria-haspopup="dialog" aria-controls="navDrawer" aria-expanded="false" aria-label="' + esc(label) + '"' +
         (current ? ' aria-current="page"' : '') + '>' + icon + '<span>' + esc(label) + '</span></button>';
     }
+    function dropdown(panel, label, icon, extraClass, current, content) {
+      var id = 'site-dropdown-' + panel;
+      return '<div class="site-dropdown">' +
+        '<button type="button" class="' + extraClass + '" data-dropdown-trigger aria-controls="' + id +
+        '" aria-expanded="false" aria-label="' + esc(label) + '"' +
+        (current ? ' aria-current="page"' : '') + '>' + icon + '<span>' + esc(label) + '</span></button>' +
+        '<div id="' + id + '" class="site-dropdown-panel" hidden>' + content + '</div></div>';
+    }
     var alertsActive = ['/china','/detail','/bulletins','/bulletins/all','/disasters'].includes(activePath);
     var core = link('/home', l === 'en' ? 'Home' : web('mainTab'), SVG.iHome, activePath === '/home') +
-      link('/global', labels[0], SVG.iGlobe, ['/global','/map'].includes(activePath)) +
-      panelButton('alerts', labels[1], SVG.iBell, 'site-nav-link', alertsActive);
+      link('/global', labels[0], SVG.iGlobe, ['/global','/map'].includes(activePath));
     function rescueLink(label) {
       return link('/rescue', label, SVG.iPin, activePath === '/rescue', 'site-nav-link emergency-action');
     }
@@ -222,7 +229,8 @@
     navEl.innerHTML =
       '<button type="button" class="skip-content" data-action="skip-content">' + esc(web('skipContent')) + '</button>' +
       '<div class="site-topbar"><a class="brand site-wordmark" href="#/home" aria-label="GeoWarning">' + SVG.brand +
-      '<span>GeoWarning</span></a><nav class="nav-links site-desktop-nav" aria-label="' + esc(labels[4]) + '">' + core + rescueLink(web('rescueNav')) + '</nav>' +
+      '<span>GeoWarning</span></a><nav class="nav-links site-desktop-nav" aria-label="' + esc(labels[4]) + '">' + core +
+      dropdown('alerts', labels[1], SVG.iBell, 'site-nav-link', alertsActive, alerts) + rescueLink(web('rescueNav')) + '</nav>' +
       '<div class="site-top-controls"><button type="button" class="nav-search-btn site-icon-button" data-action="open-search" aria-label="' +
       esc(web('searchTitle')) + '">' + SVG.iSearch + '<span>' + esc(web('searchTitle')) + '</span></button>' +
       '<label class="site-language"><span aria-hidden="true">' + esc(l === 'zh' ? '中文' : l.toUpperCase()) + '</span>' +
@@ -230,15 +238,54 @@
       i18n.LANGUAGES.map(function (lg) {
         return '<option value="' + esc(lg.code) + '"' + (lg.code === l ? ' selected' : '') + '>' + esc(lg.name) + '</option>';
       }).join('') + '</select></label>' +
+      dropdown('emergency', labels[2], SVG.iWarn, 'site-icon-button emergency-action', false, emergency) +
+      dropdown('utility', labels[3], SVG.menu, 'site-icon-button nav-toggle', false, utility) +
       panelButton('emergency', labels[2], SVG.iWarn, 'site-icon-button emergency-action', false) +
       panelButton('utility', labels[3], SVG.menu, 'site-icon-button nav-toggle', false) + '</div></div>' +
-      '<nav class="site-bottom-nav" aria-label="' + esc(labels[4]) + '">' + core + rescueLink(labels[5]) + '</nav>' +
+      '<nav class="site-bottom-nav" aria-label="' + esc(labels[4]) + '">' + core +
+      panelButton('alerts', labels[1], SVG.iBell, 'site-nav-link', alertsActive) + rescueLink(labels[5]) + '</nav>' +
       '<dialog id="navDrawer" class="site-drawer" aria-labelledby="siteDrawerTitle">' +
       '<header><h2 id="siteDrawerTitle"></h2><button type="button" class="site-icon-button" autofocus data-action="close-drawer" aria-label="' +
       esc(t.close) + '">×</button></header>' +
       [['utility', labels[3], utility], ['alerts', labels[1], alerts], ['emergency', labels[2], emergency]].map(function (entry) {
         return '<div hidden data-nav-panel="' + entry[0] + '" data-title="' + esc(entry[1]) + '">' + entry[2] + '</div>';
       }).join('') + '</dialog>';
+    navEl.querySelectorAll('.site-dropdown').forEach(function (menu) {
+      var trigger = menu.querySelector('[data-dropdown-trigger]');
+      var panel = menu.querySelector('.site-dropdown-panel');
+      var closeTimer;
+      function open(mode) {
+        closeDropdown();
+        panel.hidden = false;
+        menu.dataset.open = mode;
+        trigger.setAttribute('aria-expanded', 'true');
+      }
+      menu.addEventListener('pointerenter', function (event) {
+        if (event.pointerType !== 'mouse') return;
+        clearTimeout(closeTimer);
+        if (!menu.dataset.open) open('hover');
+      });
+      menu.addEventListener('pointerleave', function (event) {
+        if (event.pointerType !== 'mouse') return;
+        closeTimer = setTimeout(function () {
+          if (menu.dataset.open === 'hover' && !panel.contains(document.activeElement)) closeDropdown(menu);
+        }, 150);
+      });
+      trigger.addEventListener('click', function (event) {
+        clearTimeout(closeTimer);
+        if (!menu.dataset.open || (menu.dataset.open === 'hover' && event.detail > 0)) {
+          open('click');
+        } else {
+          closeDropdown(menu);
+        }
+      });
+      menu.addEventListener('focusout', function (event) {
+        if (!menu.contains(event.relatedTarget)) closeDropdown(menu);
+      });
+      panel.addEventListener('click', function (event) {
+        if (event.target.closest('a[href]')) closeDropdown(menu);
+      });
+    });
     var drawer = document.getElementById('navDrawer');
     drawer.addEventListener('close', function () {
       navEl.querySelectorAll('[data-panel][aria-expanded="true"]').forEach(function (button) {
@@ -249,6 +296,33 @@
       if (event.target === drawer || event.target.closest('a[href]')) closeDrawer();
     });
   }
+
+  function closeDropdown(menu = navEl.querySelector('.site-dropdown[data-open]')) {
+    if (!menu) return;
+    delete menu.dataset.open;
+    menu.querySelector('.site-dropdown-panel').hidden = true;
+    menu.querySelector('[data-dropdown-trigger]').setAttribute('aria-expanded', 'false');
+  }
+
+  document.addEventListener('pointerdown', function (event) {
+    var menu = navEl.querySelector('.site-dropdown[data-open]');
+    if (menu && !menu.contains(event.target)) closeDropdown(menu);
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key !== 'Escape') return;
+    var menu = navEl.querySelector('.site-dropdown[data-open]');
+    if (!menu) return;
+    if (menu.contains(document.activeElement)) menu.querySelector('[data-dropdown-trigger]').focus();
+    closeDropdown(menu);
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+
+  matchMedia('(max-width: 980px)').addEventListener('change', function () {
+    closeDropdown();
+    closeDrawer();
+  });
 
   function toggleDrawer(button) {
     var drawer = document.getElementById('navDrawer');
