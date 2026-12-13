@@ -81,6 +81,19 @@ def verify_fallback(panel, label="查看当地官方预警"):
     expect(panel.get_by_role("link", name=re.compile("中国气象局实时预警"))).to_have_attribute("href", CMA_URL)
 
 
+def select_language(page, code):
+    toggle = page.locator("#navbar .nav-toggle")
+    if toggle.is_visible():
+        if toggle.get_attribute("aria-expanded") != "true":
+            toggle.click()
+        picker = page.locator("#navDrawer .nav-lang-select")
+    else:
+        picker = page.locator("#navbar .nav-inner .nav-lang-select")
+    picker.select_option(code)
+    if toggle.is_visible() and toggle.get_attribute("aria-expanded") == "true":
+        toggle.click()
+
+
 def select_place(page, city, district):
     page.locator(".main-local [data-action=open-picker]").click()
     page.locator('[data-action=select-province][data-name="广东省"]').click()
@@ -103,7 +116,7 @@ def main(browser):
         "it": "API WeatherCN (autorizzata dall’AMC)",
         "zh": "华风爱科天气API（中国气象局授权）",
     }.items():
-        page.locator(f'.home-lang [data-code="{code}"]').click()
+        select_language(page, code)
         assert source.text_content() == label
     expect(page.locator(".main-overview")).to_have_count(0)
     expect(page.locator(".saved-places[data-saved-panel]")).to_be_visible()
@@ -243,7 +256,7 @@ def main(browser):
     expect(panel.locator(".local-status strong")).to_have_text("暂无生效预警")
     expect(page.locator("#navbar .nav-links")).to_be_visible()
     expect(page.locator(".main-overview")).to_have_count(0)
-    page.locator('.home-lang [data-code="en"]').click()
+    select_language(page, "en")
     expect(panel.locator(".local-status strong")).to_have_text("No active warnings")
     assert not errors, errors
     context.close()
@@ -277,7 +290,7 @@ def verify_real_time_data(browser, *, desktop=False):
         assert all(segments == frames[0][1] for _, segments in frames)
         assert '33.3333%' in frames[0][1] and '66.6667%' in frames[0][1], frames[0][1]
 
-    page.locator('.home-lang [data-code="en"]').click()
+    select_language(page, "en")
     at = NOW.isoformat()
     good_gdacs = []
     for event_type in ("WF", "FL", "TC"):
@@ -413,7 +426,7 @@ def verify_china_coverage(browser):
     })
     for desktop in (False, True):
         context, page, _, errors = open_home(browser, lambda route: route.fulfill(json=fixture), desktop=desktop)
-        page.locator('.home-lang [data-code="en"]').click()
+        select_language(page, "en")
         page.goto(BASE + '/#/china')
         card = page.locator('.real-time-coverage')
         expect(card.locator('summary')).to_have_text('China warning data coverage')
@@ -459,7 +472,7 @@ def verify_selected_city_card(browser):
             browser, lambda route: route.fulfill(json=snapshot(NOW_MS - elapsed, [SYNTHETIC_NOTICE])),
             desktop=True,
         )
-        page.locator('.home-lang [data-code="en"]').click()
+        select_language(page, "en")
         page.goto(BASE + "/#/china")
         city = page.locator('.ch-city[data-city="440100"]')
         expect(city).to_be_visible()
@@ -580,7 +593,7 @@ def verify_weather_illustrations(browser):
             expect(card.locator(".weather-text")).to_have_text("晴间多云")
             # Keep the illustration tied to the raw condition after translation.
             page.goto(BASE + "/#/home")
-            page.locator('.home-lang [data-code="en"]').click()
+            select_language(page, "en")
             page.goto(BASE + "/#/china")
             expect(card.locator(".weather-text")).to_have_text("Partly Cloudy")
             expect(art).to_have_attribute("data-weather-scene", "partly-cloudy")

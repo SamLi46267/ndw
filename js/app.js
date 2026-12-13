@@ -1109,11 +1109,6 @@
               return '<span class="eyebrow">' + esc(source) + '</span>';
             }).join('') + '</div>' +
             '<div class="home-lang">' +
-              i18n.LANGUAGES.map(function (lg) {
-                var shortName = lg.code === 'zh' ? '中文' : lg.code.toUpperCase();
-                return '<button class="home-lang-btn' + (lg.code === l ? ' active' : '') +
-                  '" data-action="select-lang" data-code="' + lg.code + '" aria-pressed="' + (lg.code === l) + '">' + esc(shortName) + '</button>';
-              }).join('') +
               '<button type="button" class="theme-toggle" data-action="toggle-theme">' + themeButtonContent() + '</button>' +
             '</div>' +
           '<h1>' + esc(web('mainTitle')) + '</h1>' +
