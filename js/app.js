@@ -212,11 +212,8 @@
     }).map(function (item) {
       return link(item.path, item.label, item.icon, item.path === activePath);
     }).join('');
-    var utility = secondary + link('/map', web('expandMap'), SVG.iGlobe, activePath === '/map') +
-      link('/settings?section=sources', web('sourcesNav'), null, false) +
-      link('/settings?section=analytics', window.NDAnalytics.text(l).title, null, false) +
-      '<button type="button" class="site-nav-link" data-action="toggle-theme">' + themeButtonContent() + '</button>' +
-      '<button type="button" class="site-nav-link" data-action="show-disclaimer">' + esc(t.disclaimerTitle) + '</button>';
+    var utility = secondary +
+      '<button type="button" class="site-nav-link" data-action="toggle-theme">' + themeButtonContent() + '</button>';
     var emergency = link('/rescue', web('rescueNav'), SVG.iPin, false, 'site-nav-link emergency-action') +
       link('/tools?section=first-aid', t.firstAid, SVG.iTools, false, 'site-nav-link emergency-action');
     var alerts = link('/china?section=alerts', web('mainChinaCta'), SVG.iPin, ['/china','/detail'].includes(activePath)) +
@@ -249,7 +246,7 @@
       });
     });
     drawer.addEventListener('click', function (event) {
-      if (event.target === drawer || event.target.closest('a[href], [data-action="show-disclaimer"]')) closeDrawer();
+      if (event.target === drawer || event.target.closest('a[href]')) closeDrawer();
     });
   }
 
