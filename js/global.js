@@ -38,23 +38,6 @@
     disposeMonitor = disposePlayback = null;
   }
 
-  function skyScale() {
-    if (projection !== '3d') return '';
-    const description = {
-      en:'Illustrative sky. Positions are schematic, distances compressed and planets enlarged. Earth has its own map scale.',
-      zh:'星空为示意图。行星位置仅示意，距离已压缩，星体已放大。地球使用独立地图比例。',
-      es:'Cielo ilustrativo. Posiciones esquemáticas, distancias comprimidas y planetas ampliados. La Tierra tiene su propia escala.',
-      fr:'Ciel illustratif. Positions schématiques, distances comprimées et planètes agrandies. La Terre a sa propre échelle.',
-      it:'Cielo illustrativo. Posizioni schematiche, distanze compresse e pianeti ingranditi. La Terra ha una scala propria.'
-    };
-    const note = esc(description[lang()] || description.en) +
-      ' <a href="https://ssd.jpl.nasa.gov/planets/phys_par.html" target="_blank" rel="noopener noreferrer">NASA/JPL ↗</a>';
-    const short = {zh:'星空示意 · 非等比例',en:'Illustrative sky · not to scale',es:'Cielo ilustrativo · sin escala',
-      fr:'Ciel illustratif · hors échelle',it:'Cielo illustrativo · fuori scala'};
-    return state.fullscreen ? '<details class="sky-scale"><summary>'+esc(short[lang()] || short.en)+'</summary>'+note+'</details>' :
-      '<div class="sky-scale">'+note+'</div>';
-  }
-
   function projectionControls() {
     const index = Math.max(0, ['zh', 'en', 'es', 'fr', 'it'].indexOf(lang()));
     const country = state.country || (projection === '3d' && highlighted);
@@ -1277,8 +1260,8 @@
           return '<span style="color:' + window.NDCore.magnitudeColor(index + 3, true) + '">' + label + '</span>';
         }).join('') + '</div>' : '') +
         ((state.layers.gdacs && state.gdacsType !== 'EQ') ? '<div class="gdacs-legend"><span class="wf">WF</span><span class="fl">FL</span><span class="tc">TC</span><span class="dr">DR</span></div>' : '') +
-        (state.fullscreen ? skyScale() + window.NDAlertTools.mapList(lang()) : '') +
-      '</div>' + (state.fullscreen ? '' : skyScale() + window.NDAlertTools.mapList(lang())) + '<aside class="global-side"><nav class="disaster-list-actions" aria-label="' + (window.NDLocale.phrase('灾害列表','Disaster lists',lang())) + '"><a class="btn btn-green" href="#/disasters?mode=' + state.mode + '">' + (state.mode === 'live' ? (window.NDLocale.phrase('查看全部当前灾害','View all live disasters',lang())) : (window.NDLocale.phrase('查看灾害历史','Browse disaster history',lang()))) + ' →</a></nav>' + sideHtml(quakes) + '</aside></div>' +
+        (state.fullscreen ? window.NDAlertTools.mapList(lang()) : '') +
+      '</div>' + (state.fullscreen ? '' : window.NDAlertTools.mapList(lang())) + '<aside class="global-side"><nav class="disaster-list-actions" aria-label="' + (window.NDLocale.phrase('灾害列表','Disaster lists',lang())) + '"><a class="btn btn-green" href="#/disasters?mode=' + state.mode + '">' + (state.mode === 'live' ? (window.NDLocale.phrase('查看全部当前灾害','View all live disasters',lang())) : (window.NDLocale.phrase('查看灾害历史','Browse disaster history',lang()))) + ' →</a></nav>' + sideHtml(quakes) + '</aside></div>' +
       '<p class="global-foot global-credits">' + esc(web('credits')) + ': ' +
         '<a href="https://www.gdacs.org" target="_blank" rel="noopener noreferrer">GDACS</a> (EU JRC / UN OCHA) · ' +
         '<a href="https://apizero.cn" target="_blank" rel="noopener noreferrer">极数本源 apizero.cn</a> · ' +

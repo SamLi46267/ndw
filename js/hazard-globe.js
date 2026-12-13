@@ -13,7 +13,7 @@
   };
 
   // Illustrative sky, kept separate from geographic markers and redrawn only on resize.
-  function drawSpace(sky, width, height, ratio, inset) {
+  function drawSpace(sky, width, height, ratio) {
     const ctx = sky.getContext('2d');
     if (!ctx) return;
     sky.width = Math.round(width * ratio);
@@ -51,125 +51,6 @@
       ctx.fill();
     }
     ctx.globalAlpha = 1;
-
-    // JPL equatorial radii (km) and J2000 semimajor axes (AU).
-    // https://ssd.jpl.nasa.gov/planets/phys_par.html
-    // https://ssd.jpl.nasa.gov/planets/approx_pos.html
-    // Schematic azimuths, compressed radial distances and depth. Earth has
-    // an independent map scale. Render far-to-near with one light direction.
-    const planets = [
-      { name: 'neptune', km: 24764, au: 30.06992, axis: -.32, flatten: .983, angle: -30 },
-      { name: 'saturn', km: 60268, au: 9.53668, axis: -.39, flatten: .91, angle: -162 },
-      { name: 'jupiter', km: 71492, au: 5.20289, axis: .055, flatten: .935, angle: 17 },
-      { name: 'mars', km: 3396, au: 1.52371, axis: .42, flatten: .994, angle: 148 }
-    ];
-    const span = height - 2 * inset;
-    const aspect = width / span;
-    const unit = Math.min(width, span);
-    const room = clamp((aspect - 1.1) / .55, 0, 1);
-    const base = Math.min(72, unit * (.060 + .034 * room));
-    const jupiterDepth = 1 + .25 * Math.log(5.20289 / 1.52371);
-    for (const body of planets) {
-      const depth = Math.log(body.au / 1.52371);
-      const perspective = 1 / (1 + .25 * depth);
-      const radius = Math.max(body.name === 'mars' ? Math.max(4, base * .115) : 0,
-        base * (body.km / 71492) * perspective * jupiterDepth);
-      const distance = unit * (.58 + .087 * depth * perspective);
-      // Fit the projected centers to the corners outside the map and tools.
-      const saturn = body.name === 'saturn';
-      const left = Math.cos(body.angle * rad) < 0, top = body.angle < 0;
-      const margin = body.name === 'mars' ? .1 * width : saturn ? 7 : 14;
-      const edgeX = Math.max(0, width / 2 - (saturn ? 2.2 : 1) * radius - margin);
-      const edgeY = Math.max(0, span / 2 - radius - (top ? 53 : inset ? 12 : 40));
-      let dx = Math.min(edgeX, Math.abs(distance * Math.cos(body.angle * rad)));
-      const dy = Math.min(edgeY, Math.sqrt(Math.max(0, distance * distance - dx * dx)));
-      dx = Math.min(edgeX, Math.sqrt(Math.max(0, distance * distance - dy * dy)));
-      if (body.name === 'neptune') {
-        // Clear the zoom controls even on portrait phones.
-        dx = Math.min(dx, width / 2 - 53 - radius);
-        if (Math.hypot(dx, dy) < unit * .47 + radius) continue;
-      }
-      paintPlanet(body, width / 2 + (left ? -dx : dx), height / 2 + (top ? -dy : dy), radius);
-    }
-
-    // Render small supersampled sprites once per resize. Shading uses the
-    // visible surface normal, keeping the terminators aligned across tilts.
-    function paintPlanet({ name, axis, flatten, au }, cx, cy, radius) {
-      const saturn = name === 'saturn';
-      const extent = saturn ? 2.3 : 1;
-      const pixels = Math.min(130, Math.ceil(radius * ratio * 1.65));
-      const tile = document.createElement('canvas');
-      const half = Math.ceil(pixels * extent);
-      const halfHeight = saturn ? Math.ceil(pixels * 1.16) : half;
-      tile.width = half * 2;
-      tile.height = halfHeight * 2;
-      const surface = tile.getContext('2d');
-      const image = surface.createImageData(tile.width, tile.height);
-      const data = image.data;
-      const c = Math.cos(axis), s = Math.sin(axis);
-      const lx = -.58 * c - .42 * s, ly = .58 * s - .42 * c;
-      const lz = Math.sqrt(1 - lx * lx - ly * ly);
-      const opening = .32;
-      // Solar irradiance falls as 1/r². Compress exposure for visibility.
-      const exposure = (5.20289 / au) ** .10;
-      function ring(r) {
-        if (r < 1.24 || r > 2.27 || (r > 1.95 && r < 2.03)) return 0;
-        return (r < 1.52 ? .33 : r < 1.95 ? .99 : .79) *
-          (.90 + .067 * Math.sin(91 * r) + .032 * Math.sin(235 * r));
-      }
-      for (let row = 0; row < tile.height; ++row) {
-        for (let col = 0; col < tile.width; ++col) {
-          const u = (col + .5 - half) / pixels, v = (row + .5 - halfHeight) / pixels;
-          const x = u * c + v * s, y = v * c - u * s;
-          const z2 = 1 - x * x - (y / flatten) ** 2;
-          const z = Math.sqrt(Math.max(0, z2));
-          const ringZ = y / Math.tan(opening);
-          const ringStrength = saturn && (z2 < 0 || ringZ > z) && ring(Math.hypot(x, y, ringZ));
-          let rgb, light, alpha = 1;
-          if (ringStrength) {
-            // Test the ray from the ring toward the Sun for Saturn's shadow.
-            const t = -(x * lx + y * ly + ringZ * lz);
-            const dark = t > 0 && (x+t*lx)**2 + ((y+t*ly)/flatten)**2 + (ringZ+t*lz)**2 < 1;
-            rgb = [218,206,181];
-            light = dark ? .11 : ringStrength;
-            alpha = Math.min(1, ringStrength * 1.7);
-          } else if (z2 >= 0) {
-            const normalY = y / (flatten ** 2);
-            const diffuse = (x * lx + normalY * ly + z * lz) / Math.hypot(x,normalY,z);
-            light = .055 + .96 * Math.pow(Math.max(0, diffuse), .52);
-            const lat = saturn ? y * Math.cos(opening) - z * Math.sin(opening) : y;
-            if (saturn) {
-              rgb = [243,218,166];
-              light *= .92 + .036*Math.cos(30*lat) - .16*lat*lat + .019*Math.cos(100*lat);
-              const t = (ringZ - z) / (lz - ly / Math.tan(opening));
-              if (t > 0) light *= 1 - .8 * ring(Math.hypot(x+t*lx, y+t*ly, z+t*lz));
-            } else if (name === 'jupiter') {
-              const storm = Math.hypot((x+.27)/.142,(y-.35)/.082);
-              const swirl = Math.sin(24*x + 6*Math.sin(15*y)) + .5*Math.sin(70*x-40*y);
-              const b = Math.abs(lat + .012*swirl - .06*Math.cos(2*storm)*Math.exp(-storm/2));
-              rgb = b < .126 ? [246,224,188] : b < .305 ? [177,109,75] :
-                b < .44 ? [241,216,186] : b < .51 ? [191,145,113] : [198,178,158];
-              light *= 1 - .24*b*b + .07*Math.sin(76*b + swirl) + .04*Math.cos(106*b);
-              if (storm < 1.35) rgb = storm < 1 ? [218,108,66] : [255,234,204];
-            } else if (name === 'mars') {
-              const terrain = Math.sin(7*x + Math.cos(9*y)) + Math.cos(9*y-6*z) + .6*Math.sin(18*x-8*y);
-              rgb = Math.abs(y) > .91 ? [238,223,205] : terrain < -.8 ? [142,85,57] : [221,138,89];
-              light *= 1 + .045*terrain;
-            } else {
-              // Natural-color Neptune is hazy cyan, not Voyager's saturated blue.
-              rgb = [133,197,218];
-              light *= .99 + .03*Math.cos(15*y);
-            }
-          } else continue;
-          const offset = (row * tile.width + col) * 4;
-          for (let channel = 0; channel < 3; channel++) data[offset+channel] = rgb[channel] * light * exposure;
-          data[offset+3] = 255 * alpha;
-        }
-      }
-      surface.putImageData(image, 0, 0);
-      const rx = half * radius / pixels, ry = halfHeight * radius / pixels;
-      ctx.drawImage(tile, cx-rx, cy-ry, 2*rx, 2*ry);
-    }
   }
 
   const motion = root.matchMedia('(prefers-reduced-motion: reduce)');
@@ -577,7 +458,7 @@
       baseRadius = Math.min(width, height - inset * 2) * .455;
       const backdropKey = [width, height, ratio, inset].join('/');
       if (earth.backdropKey !== backdropKey) {
-        drawSpace(sky, width, height, ratio, inset);
+        drawSpace(sky, width, height, ratio);
         earth.backdropKey = backdropKey;
       }
       canvas.width = Math.round(width * ratio);
