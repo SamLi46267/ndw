@@ -121,8 +121,16 @@ def visit(browser, device, scenario):
     page.goto(BASE + "/#/real-time-data")
     page.locator('#analyticsPrompt [data-value="decline"]').click()
     expect(page.get_by_role("heading", name="Real-time Data", exact=True)).to_be_visible()
-    regions = {key: page.locator(f'.real-time-region[data-region="{key}"]') for key in ("global", "china", "us")}
+    regions = {key: page.locator(f'.real-time-region[data-region="{key}"]') for key in ("global", "us")}
+    expect(page.locator(".real-time-china, [data-monitor-jump=china]")).to_have_count(0)
     return context, page, regions, external, errors
+
+
+def visit_china(page):
+    page.goto(BASE + "/#/china")
+    china = page.locator(".china-map-panel .real-time-china")
+    expect(china).to_be_visible()
+    return china
 
 
 def count_summary(region, state, count=None):
@@ -154,7 +162,7 @@ def rows(region, entries):
 
 def check_current(browser, device):
     context, page, regions, external, errors = visit(browser, device, "current")
-    global_region, china, us = (regions[name] for name in ("global", "china", "us"))
+    global_region, us = regions["global"], regions["us"]
     global_card = global_region.locator('[data-category-group="gdacs"]')
     count_summary(global_card, "current", 2)
     expect(global_card.locator("time")).to_have_attribute("datetime", "2026-07-10T03:54:00.000Z")
@@ -174,6 +182,10 @@ def check_current(browser, device):
     rows(global_region, [(2.25, 0), (1.75, 5), (0.1, 2)])
     set_range(us, 168)
     rows(us, [(72, 1), (5, 3), (0.1, 1)])
+    page.locator('[data-monitor-jump="us"]').click()
+    expect(us.get_by_role("heading", name="United States", exact=True)).to_be_focused()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    china = visit_china(page)
     set_range(china, 168)
     rows(china, [(72, 7), (5, 2), (0.1, 1)])
     china.locator('[data-action="open-picker"]').click()
@@ -183,8 +195,6 @@ def check_current(browser, device):
     rows(china, [(72, 8), (0.1, 0)])
     expect(china.locator('.real-time-china-location strong')).to_contain_text('Beijing')
 
-    page.locator('[data-monitor-jump="us"]').click()
-    expect(us.get_by_role("heading", name="United States", exact=True)).to_be_focused()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not errors, errors
     assert not any(host and 'weathercn' in host.lower() for host in external), external
@@ -198,9 +208,10 @@ def check_degraded(browser, device):
     set_range(regions["global"], 24)
     rows(regions["global"], [(2.25, 0), (1.75, 5), (0.1, 2)])
     expect(chart(regions["us"]).locator('[data-observation-state="unavailable"]')).to_be_visible()
-    expect(chart(regions["china"]).locator('[data-observation-state="empty"]')).to_be_visible()
-    for region in ("us", "china"):
-        expect(chart(regions[region]).locator('tr[data-observation-count]')).to_have_count(0)
+    expect(chart(regions["us"]).locator('tr[data-observation-count]')).to_have_count(0)
+    china = visit_china(page)
+    expect(chart(china).locator('[data-observation-state="empty"]')).to_be_visible()
+    expect(chart(china).locator('tr[data-observation-count]')).to_have_count(0)
     page.goto(BASE + '/#/guide')
     expect(page.locator('main h1').first).to_be_visible()
     assert not errors, errors
@@ -208,12 +219,15 @@ def check_degraded(browser, device):
 
 
 def check_confirmed_empty(browser, device):
-    context, _, regions, _, errors = visit(browser, device, "empty")
+    context, page, regions, _, errors = visit(browser, device, "empty")
     count_summary(regions["global"].locator('[data-category-group="gdacs"]'), "current", 0)
     count_summary(regions["us"], "current", 0)
     for region in regions.values():
         set_range(region, 24)
         rows(region, [(0.1, 0)])
+    china = visit_china(page)
+    set_range(china, 24)
+    rows(china, [(0.1, 0)])
     assert not errors, errors
     context.close()
 

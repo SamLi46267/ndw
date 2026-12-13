@@ -25,11 +25,48 @@
   let recent;
   let pending;
 
+  // A branch-based Pages rebuild can serve the raw observations without
+  // the generated health summary. Reconstruct only checks we can verify.
+  async function observationStatus() {
+    const until = Math.floor(Date.now()/day)*day;
+    const data = {version:1,until,cities:{}};
+    function summary(points) {
+      const hours = Array.from({length:7},()=>new Set());
+      let at = null;
+      for (const row of Array.isArray(points) ? points : []) {
+        if (!Number.isSafeInteger(row?.at) || row.at<=0 || row.at>Date.now()+300000 ||
+            !Number.isSafeInteger(row.count) || row.count<0) continue;
+        at = Math.max(at || 0,row.at);
+        const index = 7+Math.floor((row.at-until)/day);
+        if (hours[index]) hours[index].add(Math.floor(row.at/3600000));
+      }
+      return {at,hours:hours.map(h=>h.size)};
+    }
+    await Promise.allSettled([['china','WeatherCN'],['global','GDACS'],['us','NWS'],['global-earthquakes']].map(async ([key,source])=>{
+      const name = source ? 'alert-observations/'+key : key;
+      const response = await fetch('public-data/'+name+'.json',{cache:'no-cache',signal:AbortSignal.timeout(8000)});
+      if (!response.ok) return;
+      const archive = await response.json();
+      if (!source) {
+        const checked = root.GdacsStatus.quakeWindow(archive, Date.now());
+        if (checked) data.quakes = {at:checked.checkedAt,source:archive.source};
+      } else if (archive.version===1 && archive.source===source) {
+        if (key==='china') {
+          for (const [code,points] of Object.entries(archive.cities || {})) {
+            if (/^\d{6}$/.test(code)) data.cities[code]=summary(points);
+          }
+        } else data[source] = summary(archive.observations);
+      }
+    }));
+    if (!data.GDACS && !data.NWS && !data.quakes && !Object.keys(data.cities).length) throw Error('Missing observations');
+    return data;
+  }
+
   async function readStatus() {
     const start = performance.now();
     const response = await fetch('public-data/source-health.json', { cache: 'no-cache', signal: AbortSignal.timeout(9000) });
-    if (!response.ok) throw Error('Missing status');
-    const data = await response.json();
+    if (!response.ok && response.status !== 404) throw Error('Missing status');
+    const data = response.ok ? await response.json() : await observationStatus();
     if (data?.version !== 1 || !Number.isSafeInteger(data.until) || data.until <= 0 ||
         data.until > Date.now() + 300000 || !data.cities || typeof data.cities !== 'object') throw Error('Invalid status');
     return { data, elapsed: Math.round(performance.now() - start), loaded: Date.now() };

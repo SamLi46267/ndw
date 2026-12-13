@@ -47,3 +47,57 @@
     aspect-ratio: auto;
   }
 }
+.hazard-globe .hazard-spin {
+  position: absolute;
+  top: 12px;
+  right: 52px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  color: #eafffb;
+  background: #0b1924eb;
+  cursor: pointer;
+}
+.hazard-spin::before {
+  content: '';
+  box-sizing: border-box;
+  width: 11px;
+  height: 13px;
+  border-inline: 4px solid currentColor;
+}
+.hazard-spin[data-rotating=false]::before {
+  border: 7px solid transparent;
+  border-right: 0;
+  border-left: 11px solid currentColor;
+  margin-left: 3px;
+}
+.hazard-spin:is(:hover, :focus-visible) { border-color: #a1e9d8; color: #a1e9d8; }
+.hazard-globe ~ .gmap-help { max-width: min(280px, calc(100% - 106px)); }
+.gfull .hazard-spin {
+  top: calc(var(--watch-height) + 10px);
+  right: calc(max(12px, env(safe-area-inset-right)) + 40px);
+}
+@media (max-height: 475px) {
+  .gfull .hazard-spin { top: calc(var(--watch-height) + 50px); right: max(12px, env(safe-area-inset-right)); }
+}
+@media (max-width: 380px) {
+  .global-map-wrap:has(.hazard-globe) :is(.glegend, .gdacs-legend) {
+    font-size: .63rem;
+    gap: 4px;
+    padding-inline: 5px;
+  }
+}
+
+.sky-scale { color: var(--text-mid); font-size: .77rem; line-height: 1.45; margin: 6px 0; }
+.sky-scale a { white-space: nowrap; text-decoration: underline; }
+.gfull .sky-scale { position: absolute; top: var(--watch-height); left: 0; right: 0; z-index: 4;
+  background: #040e18d9; margin: 0; padding: 4px 12px; color: #bcd1da; text-align: center; font-size: .7rem; }
+.gfull .sky-scale a { color: #b4eadc; }
+
+.gfull .sky-scale summary { cursor: pointer; line-height: 16px; }
+.gfull .sky-scale[open] { z-index: 9; background: #040e18; }
+.global-map-wrap.gfull:has(.sky-scale) :is(.gzoom, .gmap-help, .hazard-spin) { margin-top: 24px; }

@@ -40,6 +40,12 @@ def open_home(browser, respond, *, desktop=False, hold_snapshot=False):
     page.on("pageerror", lambda error: errors.append(str(error)))
     context.route("**/*", lambda route: route.continue_() if route.request.url.startswith(BASE + "/") else route.abort())
     context.route("**/public-data/warnings.json?*", respond)
+    # Keep any homepage prefetches independent of the production archive and clock.
+    context.route("**/public-data/global-history/index.json", lambda route: route.fulfill(json={"quake": [], "gdacs": []}))
+    context.route("**/public-data/analysis/quake.json", lambda route: route.fulfill(json={"months": [], "rows": []}))
+    context.route("**/public-data/analysis/gdacs.json", lambda route: route.fulfill(json={"months": [], "features": []}))
+    context.route("**/public-data/source-health.json", lambda route: route.fulfill(status=503))
+
     if hold_snapshot:
         page.add_init_script("""
           const originalFetch = window.fetch.bind(window);
@@ -118,14 +124,14 @@ def main(browser):
     expect(panel).not_to_contain_text("11:40 北京时间")
     expect(panel).not_to_contain_text("12:00 北京时间")
     page.goto(BASE + "/#/settings?section=data-checks")
-    expect(page.locator('[data-check-source="china"]')).to_contain_text("11:40 北京时间 (UTC+08:00)")
+    expect(page.locator('.health-item').filter(has_text="WeatherCN").locator("time")).to_have_attribute("datetime", "2026-07-10T03:40:00.000Z")
     page.goto(BASE + "/#/china")
     expect(page.locator(".hero .local-status strong")).to_have_text("有生效预警")
     expect(page.locator("#chinaMapWrap svg")).to_have_count(0)
     expect(page.locator(".local-panel")).to_have_count(0)
-    page.goto(BASE + "/#/china?section=alerts")
+    page.goto(BASE + "/#/real-time-data?section=alerts")
     expect(page.locator(".local-panel .local-warning-card")).to_contain_text("合成测试行动")
-    expect(page).to_have_url(re.compile(r"#/real-time-data\?section=alerts$"))
+    expect(page).to_have_url(re.compile(r"#/china\?section=alerts$"))
     assert not errors, errors
     context.close()
     print("PASS active Guangzhou rain, denied geolocation, manual district, China view without map")
@@ -310,7 +316,7 @@ def verify_real_time_data(browser, *, desktop=False):
     if page.locator("#analyticsPrompt").is_visible():
         page.locator('#analyticsPrompt [data-value="decline"]').click()
     expect(page.locator('#navbar .navbar .nav-link[href="#/real-time-data"]')).to_have_attribute("aria-current", "page")
-    expect(page.locator(".real-time-region > header > h2")).to_have_text(["Global Hazards", "China", "United States"])
+    expect(page.locator(".real-time-region > header > h2")).to_have_text(["Global Hazards", "United States"])
     global_panel = page.locator("[data-real-time-global]")
     expect(global_panel.locator(".real-time-bars")).to_have_count(2)
     gdacs = global_panel.locator('[data-chart-key="gdacs"]')
@@ -337,20 +343,16 @@ def verify_real_time_data(browser, *, desktop=False):
     expect(gdacs.locator("table")).to_be_visible()
     expect(gdacs.locator("table tbody td")).to_have_text(["1", "1", "1", "0", "0", "0"])
     expect(global_panel.locator('[data-chart-format="ring"]:visible').get_by_text("5 ≤ M < 6")).to_be_visible()
-    china_ring = page.locator('.real-time-china [data-chart-format="ring"]')
-    expect_reveal(china_ring, china_ring.locator('.real-time-ring'), 'chart-sector-sweep')
-    expect(page.locator(".real-time-china + .real-time-us")).to_have_count(1)
-    expect(page.locator(".real-time-china details.real-time-coverage")).to_have_count(1)
+    expect(page.locator(".real-time-global + .real-time-us")).to_have_count(1)
+    expect(page.locator(".real-time-china, .real-time-coverage, [data-monitor-jump=china]")).to_have_count(0)
     map_masks = page.locator(".real-time-region").evaluate_all(
         "(nodes) => nodes.map(el => getComputedStyle(el, '::before').maskImage)"
     )
-    assert len(map_masks) == 3 and all(name in mask for name, mask in zip(("global", "china", "us"), map_masks))
+    assert len(map_masks) == 2 and all(name in mask for name, mask in zip(("global", "us"), map_masks))
     assert page.locator(".real-time-global").evaluate(
         "(el) => getComputedStyle(el, '::before').animationName"
     ) == "none"
-    expect(page.locator(".real-time-china .local-panel")).to_have_count(0)
-    expect(page.locator(".real-time-china .real-time-china-stats > section")).to_have_count(2)
-    for key, count in {"global": 3, "china": 1, "us": 1}.items():
+    for key, count in {"global": 3, "us": 1}.items():
         trend = page.locator(f'.real-time-{key} .real-time-trend')
         expect(trend.locator('[data-observation-state="ready"]')).to_be_visible()
         expect(trend.locator('tr[data-observation-at]')).to_have_attribute('data-observation-count', str(count))
@@ -364,7 +366,6 @@ def verify_real_time_data(browser, *, desktop=False):
     expect_reveal(us.locator('[data-chart-format="bar"]'), us.locator('.real-time-bars b').first, 'chart-bar-fill')
     page.emulate_media(reduced_motion="reduce")
     assert us.locator('.real-time-bars b').first.evaluate("el => getComputedStyle(el).animationName") == 'none'
-    assert china_ring.locator('.real-time-ring').evaluate("el => getComputedStyle(el, '::before').maskImage") == 'none'
     us_status = page.locator('[data-category-group="us-types"] .monitor-badge')
     expect(us_status).to_have_text("Published snapshot")
     assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
@@ -375,14 +376,28 @@ def verify_real_time_data(browser, *, desktop=False):
     expect(gdacs_picker).to_have_value("table")
     expect(us.locator("select")).to_have_value("bar")
     expect(us_status).to_have_text("Last reported")
-    expect(page.locator(".real-time-china .local-warning-card:not(.local-warning-history)")).to_have_count(0)
+    expect(page.locator(".real-time-china")).to_have_count(0)
     context.set_offline(False)
+    page.emulate_media(reduced_motion="no-preference")
+    page.goto(BASE + "/#/china")
+    china = page.locator(".china-map-panel .real-time-china")
+    expect(china.locator(".local-panel")).to_have_count(0)
+    expect(china.locator(".real-time-china-stats > section")).to_have_count(2)
+    expect(china.locator("details.real-time-coverage")).to_have_count(1)
+    assert 'china' in china.evaluate("el => getComputedStyle(el, '::before').maskImage")
+    trend = china.locator('.real-time-trend')
+    expect(trend.locator('[data-observation-state="ready"]')).to_be_visible()
+    expect(trend.locator('tr[data-observation-at]')).to_have_attribute('data-observation-count', '1')
+    china_ring = china.locator('[data-chart-format="ring"]')
+    expect_reveal(china_ring, china_ring.locator('.real-time-ring'), 'chart-sector-sweep')
+    page.emulate_media(reduced_motion="reduce")
+    assert china_ring.locator('.real-time-ring').evaluate("el => getComputedStyle(el, '::before').maskImage") == 'none'
     page.goto(BASE + "/#/china?city=440100&section=alerts&level=orange")
     expect(page.locator("#localHeading")).to_be_focused()
     expect(page.locator(".local-panel .local-warning-card")).to_have_count(1)
     page.goto(BASE + "/#/china")
     expect(page.locator(".local-panel")).to_have_count(0)
-    expect(page.locator('.china-map-panel a[href="#/real-time-data?section=alerts"]')).to_be_visible()
+    expect(page.locator('.china-map-panel a[href="#/china?section=alerts"]')).to_be_visible()
     assert not errors, errors
     context.close()
     print(f"PASS regional chart animations on {'desktop' if desktop else 'mobile'}, chart choices, reduced motion, and legacy links")
@@ -399,7 +414,7 @@ def verify_china_coverage(browser):
     for desktop in (False, True):
         context, page, _, errors = open_home(browser, lambda route: route.fulfill(json=fixture), desktop=desktop)
         page.locator('.home-lang [data-code="en"]').click()
-        page.goto(BASE + '/#/real-time-data')
+        page.goto(BASE + '/#/china')
         card = page.locator('.real-time-coverage')
         expect(card.locator('summary')).to_have_text('China warning data coverage')
         card.locator('summary').click()
@@ -426,7 +441,7 @@ def verify_china_coverage(browser):
         context.close()
 
     context, page, _, errors = open_home(browser, lambda route: route.abort())
-    page.goto(BASE + '/#/real-time-data')
+    page.goto(BASE + '/#/china')
     card = page.locator('.real-time-coverage')
     card.locator('summary').click()
     expect(card.locator('[role="status"]')).to_have_text('数据暂不可用')
@@ -454,7 +469,7 @@ def verify_selected_city_card(browser):
         assert box.evaluate("(el) => el.getBoundingClientRect().bottom <= document.getElementById('chinaMapWrap').getBoundingClientRect().top")
         if fresh:
             expect(box).to_have_attribute("data-alert-level", "orange")
-            expect(box.locator(".city-inspection-count")).to_have_text("Warnings at last scan: 1")
+            expect(box.locator(".city-inspection-count")).to_have_text("1 alert")
             expect(box.locator(".city-inspection-level")).to_have_text("Orange Alert")
             expect(box.locator(".city-inspection-notices li")).to_have_attribute("data-alert-level", "orange")
             assert box.evaluate("""el => getComputedStyle(el).borderInlineStartColor ===

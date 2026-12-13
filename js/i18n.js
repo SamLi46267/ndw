@@ -1275,6 +1275,10 @@ function t(key, lang) {
 
 // 带占位符的翻译：tpl('providedBy', {source: 'xxx'}, lang)
 function tpl(key, vars, lang) {
+  if (key === 'alertCount' && vars?.n === 1) {
+    const singular = { en: '1 alert', es: '1 alerta', fr: '1 alerte', it: '1 allerta' }[lang || getLang()];
+    if (singular) return singular;
+  }
   var s = t(key, lang);
   Object.keys(vars || {}).forEach(function (k) {
     s = s.split('{' + k + '}').join(vars[k]);

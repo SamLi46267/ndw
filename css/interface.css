@@ -2504,3 +2504,10 @@ dialog.db-modal-card::backdrop { background: transparent; }
   pointer-events: none;
 }
 .hist-chart-tooltip[hidden] { display: none; }
+
+#mainHistory { margin-top: 32px; min-height: 260px; scroll-margin-top: 78px; }
+#mainHistory .hist-panel { font-size: 1rem; }
+[data-city-statistics] { margin-top: 20px; }
+#localHeading { scroll-margin-top: 96px; }
+.real-time-china-stats { display: grid; gap: 12px; margin-top: 14px; grid-template-columns: repeat(auto-fit,minmax(min(100%,370px),1fr)); }
+.real-time-china-stats > * { min-width: 0; }

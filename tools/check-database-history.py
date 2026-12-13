@@ -1,4 +1,4 @@
-"""Exercise the real Database route. Run with NDW_WEBKIT=1 for an iPad WebKit context."""
+"""Exercise the main-page history section, legacy links and the Database route. Run with NDW_WEBKIT=1 for an iPad WebKit context."""
 import os
 import sys
 from datetime import datetime, timezone
@@ -37,8 +37,11 @@ quake_count = len(quakes)-1
 total_count = quake_count+3
 fixtures = {
     'gdacs-disaster-history': {'features':[fire,fire,flood,russia_flood]},
-    'global-quakes-history': {'rows':quakes},
-    'global-history/index': {'quake':['2020-01'], 'gdacs':[]},
+    # One earthquake exists only in the separate month, another overlaps the hot feed.
+    'global-quakes-history': {'rows':[r for r in quakes if r[7] != 'q3']},
+    'global-history/index': {'quake':['2024-01','2020-01'], 'gdacs':['2024-01']},
+    'global-history/quake-2024-01': {'rows':[quakes[0],quakes[3]]},
+    'global-history/gdacs-2024-01': {'features':[fire]},
     'global-history/quake-2020-01': {'rows':[]},
     'nws-history/index': {'months':{'2024-01':1}, 'windows':[]},
     'nws-history/2024-01': {'2024-01-01':[['n1','2024-01-01T03:00:00Z','Synthetic fog','Minor',['NY','PA'],'Alert']]},
@@ -60,6 +63,8 @@ with sync_playwright() as pw:
             if url.netloc != urlsplit(base).netloc:
                 return route.abort()
             key = url.path.removeprefix('/public-data/').removesuffix('.json')
+            if key.startswith('analysis/'):
+                return route.fulfill(status=404,body='')
             if key in failures:
                 return route.fulfill(status=503,body='')
             if key in fixtures:
@@ -73,6 +78,11 @@ with sync_playwright() as pw:
         page.add_init_script("localStorage.setItem('app_lang',JSON.stringify('en'));")
         page.goto(base+'/#/database')
         page.locator('#analyticsPrompt [data-value=decline]').click()
+        expect(page.locator('[data-action=db-cat][data-v=earthquake]')).to_have_attribute('aria-pressed','true')
+        expect(page.locator('[data-action=db-cat][data-v=analytics], .hist-panel')).to_have_count(0)
+        page.goto(base+'/#/home')
+        page.locator('.main-actions [href="#/home?category=analytics"]').click()
+        expect(page.locator('#mainHistory .hist-panel')).to_be_visible()
         total = page.locator('.hist-panel strong[aria-live]').first
         plot = page.locator('.hist-plot')
         records = page.locator('details[data-records]')
@@ -82,6 +92,24 @@ with sync_playwright() as pw:
 
         def select(key,val):
             page.locator(f'select[data-filter="{key}"]').select_option(val)
+
+        def choose_place(column, place, query):
+            trigger = page.locator(f'.hist-place-picker[data-filter="place-{column}"]')
+            trigger.click()
+            dialog = page.locator('dialog.hist-place-list')
+            search = dialog.locator('input')
+            expect(search).to_be_focused()
+            search.fill('nonexistent place')
+            expect(dialog.locator('[role="status"]')).to_be_visible()
+            search.fill(query)
+            expect(dialog.locator('.hist-place-options button:visible')).to_have_text([place])
+            if column == 0:
+                search.press('ArrowDown')
+                dialog.locator('.hist-place-options button:visible').press('Enter')
+            else:
+                dialog.locator('.hist-place-options button:visible').click()
+            expect(trigger).to_contain_text(place)
+            expect(dialog).to_have_count(0)
 
         def radio(key,val):
             page.locator(f'input[data-filter="{key}"][value="{val}"]').locator('..').click()
@@ -193,17 +221,20 @@ with sync_playwright() as pw:
         page.locator('[data-hist=view][value=compare]').click()
         expect(plot).to_have_count(0)
         expect(page.get_by_role('button',name='Compare',exact=True)).to_have_count(0)
-        select('place-0','Russia')
+        choose_place(0,'Russia','rus')
         select('hazard-0','Earthquake')
-        select('place-1','Libya')
+        choose_place(1,'Libya','liby')
         select('hazard-1','Wildfire')
-        expect(page.locator('[data-filter=place-1] option[value=Russia]')).to_have_count(0)
+        page.locator('[data-filter=place-1]').click()
+        expect(page.locator('dialog.hist-place-list .hist-place-options button[value=Russia]')).to_have_count(0)
+        page.keyboard.press('Escape')
+        expect(page.locator('dialog.hist-place-list')).to_have_count(0)
         expect(plot).to_have_attribute('aria-label','Russia · Earthquake / Libya · Wildfire')
         expect(page.locator('.hist-compare-selected strong')).to_have_text(['3','1'])
         expect(plot.locator('polyline')).to_have_count(1)
         expect(page.locator('.hist-compare-highlight').first).to_have_text('4')
         action('add-place')
-        select('place-2','Ukraine')
+        choose_place(2,'Ukraine','UKRAINE')
         expect(page.locator('.hist-compare-table thead th')).to_have_count(4)
         expect(page.locator('.hist-compare-selected strong')).to_have_text(['3','1','1'])
         page.locator('[data-hist=remove-place][value="2"]').click()
@@ -232,7 +263,7 @@ with sync_playwright() as pw:
         expect(page.locator('[data-hist=retry]')).to_be_visible()
         expect(total).to_have_count(0)
         select('source','global')
-        expect(page.get_by_role('status')).to_contain_text('Some archives could not be loaded')
+        expect(page.locator('#mainHistory p[role=status]')).to_contain_text('Some archives could not be loaded')
         count(quake_count)
         failures.clear()
         select('source','us')
@@ -242,9 +273,10 @@ with sync_playwright() as pw:
         records.locator('[data-row] summary').click()
         expect(page.locator('.hist-detail')).to_contain_text('Synthetic source text')
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-        page.locator('[data-action=db-cat][data-v=earthquake]').click()
+        page.goto(base+'/#/database')
         expect(page.locator('.hist-panel')).to_have_count(0)
-        page.locator('[data-action=db-cat][data-v=analytics]').click()
+        page.goto(base+'/#/database?category=analytics')
+        expect(page).to_have_url(base+'/#/home?category=analytics')
         count(total_count)
         next_month = [list(quake(1,38,56,f'feb-{i}')) for i in range(4)]
         for row in next_month:

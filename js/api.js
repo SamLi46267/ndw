@@ -91,10 +91,8 @@ function restoreSnapshotHistory() {
 function applySnapshot(snapshot) {
   if (!snapshot || snapshot.version !== 1 || !snapshot.entries) { throw new Error('Invalid snapshot'); }
   rememberSnapshotEntries(snapshot.entries);
-  snapshotInfo.checked = Object.keys(snapshot.entries).filter(function (key) {
-    return /^\/alerts\/v1\/[^/]+\.json$/.test(key) && validEntry(snapshot.entries[key]) &&
-      window.__modules.reliability.freshness(snapshot.entries[key].checkedAt) === 'available';
-  }).length;
+  const coverage = snapshotCoverage(snapshot);
+  snapshotInfo.checked = coverage?.fresh || 0;
   return snapshot;
 }
 
@@ -146,8 +144,10 @@ function snapshotCoverage(snapshot) {
   const coverage = { total: locationKeys.size, fresh: 0, older: 0, missing: 0,
     cached: cachedSnapshots.has(snapshot), nextExpiry: Infinity };
   for (const key of locationKeys) {
-    const entry = entries['/alerts/v1/' + key + '.json'];
-    const state = validEntry(entry) ? reliability.freshness(entry.checkedAt, now) : 'unavailable';
+    const route = '/alerts/v1/' + key + '.json';
+    const entry = entries[route];
+    const regressed = entry?.checkedAt < snapshotEntries[route]?.checkedAt;
+    const state = !regressed && validEntry(entry) ? reliability.freshness(entry.checkedAt, now) : 'unavailable';
     if (state === 'available') {
       coverage.fresh++;
       coverage.nextExpiry = Math.min(coverage.nextExpiry, entry.checkedAt + reliability.maxAge);
@@ -598,6 +598,29 @@ function lastKnownCityWarnings(region) {
     .sort((a, b) => b.checkedAt - a.checkedAt)[0] || null;
 }
 
+// A successful scan can outlive individual warning periods. Retain the
+// complete scan for history, but use only valid notices to color a city.
+function activeCityWarnings(alerts, checkedAt, now = Date.now()) {
+  const policy = window.__modules.reliability;
+  return alerts.filter(alert => {
+    const periods = alert.areaPeriods?.length ? alert.areaPeriods :
+      [{ ...(alert.noticePeriod || policy.warningPeriod(alert)), cancelled: alert.cancelled }];
+    return periods.some(area => policy.warningValidity({
+      title: alert.title, checkedAt, startsAt: area.start, endsAt: area.end, cancelled: area.cancelled
+    }, now) === 'active');
+  });
+}
+
+function cityMapStatus(alerts, checkedAt, now = Date.now()) {
+  const policy = window.__modules.reliability;
+  const active = activeCityWarnings(alerts, checkedAt, now);
+  // When only expired or unconfirmed notices remain, we cannot infer an
+  // all-clear. A genuine empty response is the only green marker.
+  const unavailable = policy.freshness(checkedAt, now) !== 'available' || (alerts.length > 0 && !active.length);
+  return { checkedAt, count: unavailable ? alerts.length : active.length,
+    level: policy.highestAlertLevel(active), unavailable };
+}
+
 function lastKnownCityStatus(region) {
   const latest = lastKnownCityWarnings(region);
   return latest ? { checkedAt: latest.checkedAt, count: latest.alerts.length, level: window.__modules.reliability.highestAlertLevel(latest.alerts) } : null;
@@ -921,9 +944,9 @@ function fetchCitiesStatus(cities, options) {
         if (list === null) {
           results.push({ name: c.name, adcode: c.adcode || '', status: 'unknown', count: 0 });
         } else {
-          const level = window.__modules.reliability.highestAlertLevel(list);
-          const status = level === 'red' ? 'high' : list.length > 0 ? 'normal' : 'none';
-          results.push({ name: c.name, adcode: c.adcode || '', status: status, count: list.length, level: level });
+          const map = cityMapStatus(list, list.fetchedAt);
+          const status = map.unavailable ? 'unknown' : map.level === 'red' ? 'high' : map.count ? 'normal' : 'none';
+          results.push({ name: c.name, adcode: c.adcode || '', status, count: map.unavailable ? null : map.count, level: map.level });
         }
         return next(i + 1);
       });
@@ -982,6 +1005,7 @@ function getCacheInfo() {
 module.exports = {
   officialInstructions: officialInstructions,
   loadWarningChanges: loadWarningChanges,
+  activeCityWarnings, cityMapStatus,
   getLastKnownCityWarnings: lastKnownCityWarnings,
   getLastKnownCityStatus: lastKnownCityStatus,
   getCityFreshness: cityFreshness,

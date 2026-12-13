@@ -60,11 +60,10 @@
       help.open = openExplanations.has(help.dataset.help);
     });
     var rules = {
-      '#/real-time-data': [
+      '#/china': [
         ['.local-panel .section-head', 'alerts'],
-        ['.real-time-china-stats > :first-child .panel-card-title', 'distribution']
-      ],
-      '#/china': [['.hero-location', 'location'], ['.home-freshness', 'refresh'], ['.stat-row', 'levels']],
+        ['.real-time-china-stats > :first-child .panel-card-title', 'distribution'],
+        ['.hero-location', 'location'], ['.home-freshness', 'refresh'], ['.stat-row', 'levels']],
       '#/map': [],
       '#/detail': [
         ['.detail-overview', 'detail'], ['.priority-actions .dcard-title', 'actions'],
@@ -420,7 +419,7 @@
 
   /* ---------- 全国态势扫描（打开网站即给所有城市上色） ---------- */
   var NATIONAL_STATUS_KEY = 'national_status';
-  var NATIONAL_SWEEP_TTL = 60 * 60 * 1000;   /* 全国扫描节流 60 分钟，节省每日配额 */
+  var lastMapSweep = 0;
   var nationalSweeping = false;
 
   /* 先读取上次扫描快照，让所有城市立即显示颜色 */
@@ -429,8 +428,8 @@
     if (snap && snap.value && typeof snap.value === 'object') {
       Object.keys(snap.value).forEach(function (ad) {
         var entry = snap.value[ad];
-        if (entry.checkedAt && (!sessionStatus[ad] || entry.checkedAt > sessionStatus[ad].checkedAt)) {
-          sessionStatus[ad] = entry;
+        if (entry?.checkedAt && (!sessionStatus[ad] || entry.checkedAt > sessionStatus[ad].checkedAt)) {
+          sessionStatus[ad] = Object.assign({}, entry, { unavailable: true });
         }
       });
       refreshMaps();
@@ -473,27 +472,22 @@
   function sweepNationalStatus(force) {
     if (nationalSweep) return nationalSweep;
     var all = districts.allCityGeo();
-    var snap = wx.getStorageSync(NATIONAL_STATUS_KEY);
-    if (!force && snap && snap.time && (Date.now() - snap.time) < NATIONAL_SWEEP_TTL &&
-        snap.value && all.every(function (city) { var s = snap.value[city.adcode]; return s && (s.count === 0 || typeof s.level === 'string') && !s.unavailable && reliability.freshness(s.checkedAt) === 'available'; })) {
-      return;
-    }
+    // A cached summary from a previous visit is historical until verified.
+    // The published snapshot is shared for one minute across all city reads.
+    if (!force && Date.now() - lastMapSweep < 60000) return;
     nationalSweeping = true;
     setScanButtonState(true);
     nationalSweep = (async function () {
       for (var c of all) {
         var list = await api.fetchAlertsOnly({ province: c.province, city: c.name, adcode: c.adcode }, { requirePublished: true });
         if (list) {
-          sessionStatus[c.adcode] = {
-            level: reliability.highestAlertLevel(list),
-            count: list.length,
-            checkedAt: list.fetchedAt
-          };
+          sessionStatus[c.adcode] = api.cityMapStatus(list, list.fetchedAt);
         } else {
           retainCityStatus({ city: c.name, adcode: c.adcode });
         }
       }
     })().finally(function () {
+      lastMapSweep = Date.now();
       nationalSweeping = false;
       nationalSweep = null;
       saveNationalStatus();
@@ -540,7 +534,7 @@
   function setScanButtonState(loading) {
     var coverage = document.getElementById('mapCoverage');
     var info = api.getSnapshotInfo();
-    if (coverage) { coverage.textContent = web('coverage') + ': ' + info.checked + ' / ' + info.total; }
+    if (coverage) { coverage.textContent = web('coverage') + ': ' + (navigator.onLine === false ? '—' : info.checked) + ' / ' + info.total; }
     viewEl.querySelectorAll('.warning-refresh-status').forEach(function (node) {
       node.textContent = warningRefreshText();
     });
@@ -554,12 +548,22 @@
     });
   }
 
+  // A suspended mobile tab may return after the warnings have expired.
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) return;
+    var path = (location.hash || '').split('?')[0];
+    if (path === '#/map' || path === '#/china') {
+      refreshMaps();
+      sweepNationalStatus(true);
+    }
+  });
+
   // Read shared snapshots periodically; these reads never call the provider.
   setInterval(function () {
     if (document.hidden) return;
     var path = (location.hash || '#/home').split('?')[0];
     if (path === '#/map' || path === '#/china') sweepNationalStatus(true);
-    if (['#/home', '#/china', '#/real-time-data'].includes(path)) loadHomeData();
+    if (['#/home', '#/china'].includes(path)) loadHomeData();
   }, 60000);
 
   /* ---------- 数据加载 ---------- */
@@ -690,18 +694,14 @@
       scheduleLocalStatus();
 
       if (res.ok) {
-        sessionStatus[region.adcode] = {
-          level: reliability.highestAlertLevel(raw),
-          count: raw.length,
-          checkedAt: res.fetchedAt || api.getCityFreshness(region).checkedAt
-        };
+        sessionStatus[region.adcode] = api.cityMapStatus(raw, res.fetchedAt || api.getCityFreshness(region).checkedAt);
       } else {
         retainCityStatus(region);
       }
       refreshMaps();
 
       var homePath = (location.hash || '#/home').split('?')[0];
-      if (['#/home', '#/china', '#/real-time-data'].includes(homePath)) {
+      if (['#/home', '#/china'].includes(homePath)) {
         renderHomeRoute();
       }
     });
@@ -1023,6 +1023,27 @@
     return i18n.dataSourceName(homeState.rawSource || '华风爱科天气API', lang());
   }
 
+  // The historical catalogs are large. Fetch only on approach or on a direct link.
+  var historyObserver;
+  function setupMainHistory() {
+    var panel = document.getElementById('mainHistory');
+    function start() {
+      if (!panel.isConnected || panel.dataset.started) return;
+      panel.dataset.started = 'true';
+      historyObserver?.disconnect();
+      window.NDDatabaseHistory.mount(panel);
+    }
+    if (parseQuery(location.hash.split('?')[1]).category === 'analytics') {
+      start();
+      focusDetails('#mainHistory');
+    } else if (window.IntersectionObserver) {
+      historyObserver = new IntersectionObserver(function (entries) {
+        if (entries.some(function (entry) { return entry.isIntersecting; })) start();
+      }, {rootMargin:'0px 0px 120px'});
+      historyObserver.observe(panel);
+    } else start();
+  }
+
   function renderMainPage() {
     var l = lang();
     var s = homeState;
@@ -1046,6 +1067,7 @@
           '<div class="main-actions">' +
             '<a class="btn btn-green" href="#/china">' + esc(web('mainChinaCta')) + ' →</a>' +
             '<a class="btn btn-outline" href="#/global">' + esc(web('mainGlobalCta')) + ' →</a>' +
+            '<a class="btn btn-outline" href="#/home?category=analytics">' + esc(window.NDDatabaseHistory.title()) + ' ↓</a>' +
           '</div>' +
         '</section>' +
         '<section class="main-local saved-places" aria-labelledby="mainLocalHeading"><h2 id="mainLocalHeading"></h2>' +
@@ -1054,9 +1076,10 @@
           '<button type="button" class="btn btn-outline" data-action="open-district" data-local-district></button>' +
           '<span data-local-save></span></div>' +
           '<div class="alert-grid local-warning-grid" data-local-warnings></div>' +
-          '<a href="#/real-time-data?section=alerts" data-more-local hidden>' + esc(safetyText('localNotices')) + ' →</a>' +
+          '<a href="#/china?section=alerts" data-more-local hidden>' + esc(safetyText('localNotices')) + ' →</a>' +
         '</section>' +
         savedPlaces.panel() +
+        '<section id="mainHistory" class="db-body" aria-label="' + esc(window.NDDatabaseHistory.title()) + '"><h2>' + esc(window.NDDatabaseHistory.title()) + '</h2></section>' +
       '</div>' +
     '</div>';
     viewEl.innerHTML = html;
@@ -1065,13 +1088,13 @@
     hydrateMainLocal();
     renderMainGlobe();
     savedPlaces.render();
+    setupMainHistory();
     explainView();
   }
 
   function renderHomeRoute() {
     var path = (location.hash || '#/home').split('?')[0];
     if (path === '#/china') { renderHome(); }
-    else if (path === '#/real-time-data') { renderChinaData(); }
     else if (path === '#/home') {
       var source = viewEl.querySelector('[data-main-source]');
       if (!source) { renderMainPage(); return; }
@@ -1081,7 +1104,7 @@
     }
   }
 
-  var dbState = { category: 'analytics', page: 1, minMag: 0, q: '', eq: null, gdacs: null, china: null, loading: false, error: '', eqRows: null, gdacsRows: null };
+  var dbState = { category: 'earthquake', page: 1, minMag: 0, q: '', eq: null, gdacs: null, china: null, loading: false, error: '', eqRows: null, gdacsRows: null };
   var DB_PAGE_SIZE = 50;
   var dbRequest = 0;
 
@@ -1114,7 +1137,7 @@
     return key ? web(key) : value || '—';
   }
   function dbCategories() {
-    return [['analytics', window.NDDatabaseHistory.title()], ['china', web('chinaStatus')], ['earthquake', dbLabel('seismic')], ['WF', web('gdacsWildfire')], ['FL', web('gdacsFlood')], ['TC', web('gdacsCyclone')], ['DR', web('gdacsDrought')]];
+    return [['china', web('chinaStatus')], ['earthquake', dbLabel('seismic')], ['WF', web('gdacsWildfire')], ['FL', web('gdacsFlood')], ['TC', web('gdacsCyclone')], ['DR', web('gdacsDrought')]];
   }
   function dbCategoryLabel(cat) {
     if (cat === 'china') return web('chinaStatus');
@@ -1149,12 +1172,7 @@
       '</p>' +
     '</div></section>';
     document.title = web('database');
-    if (dbState.category === 'analytics') {
-      ++dbRequest;
-      window.NDDatabaseHistory.mount(document.getElementById('dbBody'));
-    } else {
-      loadDatabase();
-    }
+    loadDatabase();
   }
 
   function loadDatabase() {
@@ -1485,7 +1503,7 @@
     '</section>';
 
     html += '<div class="container china-map-panel">' + nationalPanel +
-      '<a class="btn btn-outline" href="#/real-time-data?section=alerts">' + esc(safetyText('localNotices')) + ' →</a></div></div>';
+      '<div data-city-statistics></div></div></div>';
     var focusedRefresh = document.activeElement.closest('#view [data-action="refresh"], #view [data-action="refresh-map"]');
     var refreshParent = focusedRefresh?.closest('.hero, .national-panel, .local-panel');
     updateChinaMapSheet.dispose?.();
@@ -1530,6 +1548,8 @@
         (row || sheet.querySelector('summary')).focus({ preventScroll: true });
       });
     }
+    window.NDRealTimeData.mountChina(viewEl);
+    renderChinaData();
     setScanButtonState(nationalSweeping);
   }
 
@@ -1553,7 +1573,8 @@
       '<strong>' + esc([i18n.placeName(s.city, l), s.district && i18n.districtName(s.district, l)].filter(Boolean).join(' · ')) + '</strong>' +
       '<button type="button" class="btn btn-outline" data-action="open-picker">' + esc(t.ctaChooseCity) + '</button>' +
       '<button type="button" class="btn btn-outline" data-action="open-district">' + esc(s.district ? i18n.districtName(s.district, l) : t.allDistricts) + '</button></div>' +
-      '<a class="back-link" href="#/real-time-data?section=alerts">' + esc(safetyText('localNotices')) + ' →</a>';
+      (parseQuery(location.hash.split('?')[1]).section === 'alerts' ? '' :
+        '<a class="back-link" href="#/china?section=alerts">' + esc(safetyText('localNotices')) + ' →</a>');
     if (parseQuery(location.hash.split('?')[1]).section === 'alerts') {
       html +=
       '<section class="overview-panel local-panel" aria-labelledby="localHeading">' +
@@ -1721,12 +1742,12 @@
       if (level) box.dataset.alertLevel = level;
       else delete box.dataset.alertLevel;
       var warning = known && api.getLastKnownCityWarnings({ city: city.name, province: city.province, adcode: adcode });
-      var notices = warning ? localizeList(warning.alerts, lang()) : [];
-      var cityLink = '#/real-time-data?city=' + encodeURIComponent(adcode) + '&section=alerts';
+      var notices = warning ? localizeList(api.activeCityWarnings(warning.alerts, warning.checkedAt), lang()) : [];
+      var cityLink = '#/china?city=' + encodeURIComponent(adcode) + '&section=alerts';
       box.innerHTML = '<div class="city-inspection-details"><div class="city-inspection-heading">' +
         '<strong class="city-inspection-name">' + esc(i18n.placeName(city.name, lang())) + '</strong>' +
         '<span class="freshness-tag freshness-' + freshness + '">' + esc(known ? safetyText('available') : localText('unknown')) + '</span></div>' +
-        (known && Number.isInteger(state.count) ? '<p class="city-inspection-count">' + esc(safetyText('scanCount').replace('{n}', state.count)) + '</p>' : '') +
+        (known && Number.isInteger(state.count) ? '<p class="city-inspection-count">' + esc(i18n.tpl('alertCount', { n: state.count }, lang())) + '</p>' : '') +
         (level ? '<span class="city-inspection-level">' + esc(T()[level + 'Alert']) + '</span>' : '') +
         (!known ? '<p class="local-official">' + officialWarningsLink(adcode) + '</p>' : '') +
         (notices.length ? '<ul class="city-inspection-notices">' + notices.slice(0, 3).map(function (alert) {
@@ -1743,7 +1764,7 @@
   }
 
   function statBox(cls, num, label) {
-    return '<a class="stat-box detail-card-link ' + cls + '" href="#/real-time-data?section=alerts&level=' + cls.slice(3) + '">' +
+    return '<a class="stat-box detail-card-link ' + cls + '" href="#/china?section=alerts&level=' + cls.slice(3) + '">' +
       '<span class="stat-num">' + (num === null ? '—' : num) + '</span>' +
       '<span class="stat-label">' + esc(label) + '</span></a>';
   }
@@ -2771,6 +2792,7 @@
           var n = api.clearCaches();
           try { wx.removeStorageSync(NATIONAL_STATUS_KEY); } catch (e) {}
           Object.keys(sessionStatus).forEach(function (k) { delete sessionStatus[k]; });
+          lastMapSweep = 0;
           nationalSweeping = false;
           refreshMaps();
           sweepNationalStatus();
@@ -2846,14 +2868,19 @@
     var parts = raw.replace(/^#/, '').split('?');
     var path = parts[0] || '/home';
     var query = parseQuery(parts[1]);
-    if (path === '/china' && query.section === 'alerts') {
-      location.replace('#/real-time-data?' + parts[1]);
+    if (path === '/database' && query.category === 'analytics') {
+      location.replace('#/home?' + parts[1]);
+      return;
+    }
+    if (path === '/real-time-data' && (query.section === 'alerts' || query.city || query.choose)) {
+      location.replace('#/china?' + parts[1]);
       return;
     }
     if (path === '/sources') {
       location.replace('#/settings?section=sources' + (query.source ? '&source=' + encodeURIComponent(query.source) : ''));
       return;
     }
+    historyObserver?.disconnect();
     window.NDRealTimeData.unmount();
     window.NDDatabaseHistory.unmount();
     if (window.NDLiveBulletins) { window.NDLiveBulletins.unmount(); }
@@ -2874,25 +2901,22 @@
         if (!homeState.city) { initRegion(); }
         renderMainPage();
         break;
-      case '/china':
-      case '/real-time-data': {
+      case '/real-time-data':
+        window.NDRealTimeData.mount(viewEl);
+        document.title = web('realTimeData');
+        break;
+      case '/china': {
         var requestedCity = entering && query.city && districts.getCityGeo(query.city);
         if (requestedCity && (query.city !== String(homeState.adcode) || homeState.district)) {
           applyRegion({ province: requestedCity.province, city: requestedCity.name, adcode: query.city, district: '' });
         } else if (!homeState.city) { initRegion(); }
-        if (path === '/china') {
-          renderHome();
-        } else {
-          if (!preservePosition) {
-            homeFilter.level = ['critical', 'red', 'orange', 'yellow', 'blue'].includes(query.level) ? query.level : 'all';
-            homeFilter.type = 'all';
-            homeFilter.time = 'all';
-          }
-          window.NDRealTimeData.mount(viewEl);
-          renderChinaData();
-          document.title = web('realTimeData');
-          if (!preservePosition && query.section === 'alerts') focusDetails('#localHeading');
+        if (!preservePosition) {
+          homeFilter.level = ['critical', 'red', 'orange', 'yellow', 'blue'].includes(query.level) ? query.level : 'all';
+          homeFilter.type = 'all';
+          homeFilter.time = 'all';
         }
+        renderHome();
+        if (!preservePosition && query.section === 'alerts') focusDetails('#localHeading');
         if (entering && query.choose === '1') openPicker();
         break;
       }
@@ -3187,15 +3211,16 @@
   window.addEventListener('offline', function () {
     Object.keys(sessionStatus).forEach(function (key) { sessionStatus[key].unavailable = true; });
     refreshMaps();
+    setScanButtonState(nationalSweeping);
     var offlinePath = (location.hash || '#/home').split('?')[0];
-    if (['#/home', '#/china', '#/real-time-data'].includes(offlinePath)) { homeState.hasData = false; homeState.loading = false; homeState.error = safetyText('offline'); renderHomeRoute(); }
+    if (['#/home', '#/china'].includes(offlinePath)) { homeState.hasData = false; homeState.loading = false; homeState.error = safetyText('offline'); renderHomeRoute(); }
     updateConnectionNotice();
   });
   window.addEventListener('online', function () {
     api.refreshSnapshot();
     var onlinePath = (location.hash || '#/home').split('?')[0];
-    if (['#/home', '#/china', '#/real-time-data'].includes(onlinePath)) loadHomeData();
-    else if (location.hash === '#/map') sweepNationalStatus(true);
+    if (['#/home', '#/china'].includes(onlinePath)) loadHomeData();
+    if (onlinePath === '#/map' || onlinePath === '#/china') sweepNationalStatus(true);
     updateConnectionNotice();
   });
   loadAccess();
@@ -3238,7 +3263,7 @@
       renderDbBody();
       return;
     }
-    var el = e.target.closest('[data-filter]');
+    var el = e.target.closest('#realTimeChinaContent [data-filter]');
     if (!el) { return; }
     homeFilter[el.getAttribute('data-filter')] = el.value;
     renderChinaData();

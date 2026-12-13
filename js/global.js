@@ -20,6 +20,14 @@
   let playbackDate = null;
   let frame = null;
   let unavailable3D = false;
+  // A tap inspects the country without changing the explicit country filter.
+  let highlighted = null;
+  function inspectCountry(name) {
+    highlighted = highlighted === name ? null : name;
+    state.country = null;
+    state.selected = null;
+    paint();
+  }
 
   function disposeMap() {
     globe?.destroy();
@@ -29,15 +37,33 @@
     disposeMonitor = disposePlayback = null;
   }
 
+  function skyScale() {
+    if (projection !== '3d') return '';
+    const description = {
+      en:'Illustrative sky. Positions are schematic, distances compressed and planets enlarged. Earth has its own map scale.',
+      zh:'星空为示意图。行星位置仅示意，距离已压缩，星体已放大。地球使用独立地图比例。',
+      es:'Cielo ilustrativo. Posiciones esquemáticas, distancias comprimidas y planetas ampliados. La Tierra tiene su propia escala.',
+      fr:'Ciel illustratif. Positions schématiques, distances comprimées et planètes agrandies. La Terre a sa propre échelle.',
+      it:'Cielo illustrativo. Posizioni schematiche, distanze compresse e pianeti ingranditi. La Terra ha una scala propria.'
+    };
+    const note = esc(description[lang()] || description.en) +
+      ' <a href="https://ssd.jpl.nasa.gov/planets/phys_par.html" target="_blank" rel="noopener noreferrer">NASA/JPL ↗</a>';
+    const short = {zh:'星空示意 · 非等比例',en:'Illustrative sky · not to scale',es:'Cielo ilustrativo · sin escala',
+      fr:'Ciel illustratif · hors échelle',it:'Cielo illustrativo · fuori scala'};
+    return state.fullscreen ? '<details class="sky-scale"><summary>'+esc(short[lang()] || short.en)+'</summary>'+note+'</details>' :
+      '<div class="sky-scale">'+note+'</div>';
+  }
+
   function projectionControls() {
     const index = Math.max(0, ['zh', 'en', 'es', 'fr', 'it'].indexOf(lang()));
+    const country = state.country || (projection === '3d' && highlighted);
     const hints = unavailable3D
       ? ['此设备暂不支持三维显示', '3D unavailable on this device', '3D no disponible', '3D indisponible', '3D non disponibile']
       : ['拖动旋转 · 点击标记查看报告', 'Drag to rotate · Select a marker for details', 'Gira y selecciona un marcador', 'Faites pivoter et sélectionnez un repère', 'Ruota e seleziona un indicatore'];
     return '<div class="map-projection">' + ['3d', '2d'].map(mode =>
       '<button type="button" data-g="projection" data-v="' + mode + '" aria-pressed="' + (mode === projection) + '">' + mode.toUpperCase() + '</button>'
     ).join('') + '<span>' + (projection === '3d' || unavailable3D ? hints[index] : '') + '</span>' +
-      (state.country ? '<button type="button" data-g="clear-country">' + esc(state.country) + ' ×</button>' : '') +
+      (country ? '<button type="button" data-g="clear-country">' + esc(country) + ' ×</button>' : '') +
       '<button type="button" data-g="zoom" data-v="fullscreen">⛶ ' + esc(web('fullscreen')) + '</button></div>';
   }
 
@@ -70,17 +96,21 @@
   function mountEarth(host, quakes, gdacs) {
     function fallback() {
       if (!host.isConnected) return;
+      highlighted = null;
       projection = '2d';
       unavailable3D = true;
       paint();
     }
+    let lastListUpdate = -Infinity;
     globe = window.NDHazardGlobe.mount(host, {
-      countries: cache.countries, selectedCountry: state.country, onCountry: selectCountry,
+      countries: cache.countries, selectedCountry: state.country || highlighted, onCountry: inspectCountry,
       ...globeView, lang: lang(), markers: globeMarkers(quakes, gdacs),
       cities: state.layers.cities ? cache.cities : [],
-      onView(view) {
+      onView(view, spinning) {
         globeView = view;
-        positionMapSummary();
+        if (spinning && performance.now() - lastListUpdate < 250) return;
+        lastListUpdate = performance.now();
+        if (state.selected) positionMapSummary();
         updateMapSheet();
       },
       onSelect(key) {
@@ -417,9 +447,9 @@
     }
     return inside;
   }
-  function recordsInCountry(records) {
-    if (!state.country) return records;
-    var country = cache.paths.find(function (p) { return p.name === state.country; });
+  function recordsInCountry(records, name = state.country) {
+    if (!name) return records;
+    var country = cache.paths.find(function (p) { return p.name === name; });
     if (!country) return [];
     return records.filter(function (record) {
       var lon = record.lon, lat = record.lat, box = country.bbox;
@@ -1073,14 +1103,16 @@
     if (state.selected) {
       return state.selected.kind === 'gdacs' ? gdacsDetailHtml(state.selected) : detailHtml(state.selected);
     }
-    var matchedQuakes = quakes;
+    const inspection = projection === '3d' ? highlighted : null;
+    const country = state.country || inspection;
+    var matchedQuakes = recordsInCountry(quakes, inspection);
     var qs = matchedQuakes.slice().sort(function (a, b) { return (b.time || 0) - (a.time || 0); }).slice(0, 8);
-    var gs = currentGdacs().slice().sort(function (a, b) { return GdacsStatus.reportTime(b.status) - GdacsStatus.reportTime(a.status); });
+    var gs = recordsInCountry(currentGdacs(), inspection).slice().sort(function (a, b) { return GdacsStatus.reportTime(b.status) - GdacsStatus.reportTime(a.status); });
     var showQuakes = state.gdacsType === 'all' || state.gdacsType === 'EQ';
     var showGdacs = state.layers.gdacs && state.gdacsType !== 'EQ';
     var gdacsAvailable = state.mode === 'live' ? !!cache.gdacsRaw : !!cache.gdacsHistory;
-    var title = state.country || label('list');
-    var sub = state.country ? hazardTypeLabel(state.gdacsType) + ' · ' + (matchedQuakes.length + gs.length) :
+    var title = country || label('list');
+    var sub = country ? hazardTypeLabel(state.gdacsType) + ' · ' + (matchedQuakes.length + gs.length) :
       (state.gdacsType === 'EQ' ? web('earthquakeType') :
         (state.gdacsType === 'all' ? (showGdacs ? 'GDACS + ' + web(state.mode === 'history' ? 'quakeRecords' : 'activeQuakes') : web(state.mode === 'history' ? 'quakeRecords' : 'activeQuakes')) : hazardTypeLabel(state.gdacsType)));
     var html = '<div class="gside-head"><h3>' + esc(title) + '</h3><span>' + esc(sub) + '</span></div><div class="glist">';
@@ -1203,8 +1235,8 @@
           return '<span style="color:' + window.NDCore.magnitudeColor(index + 3, true) + '">' + label + '</span>';
         }).join('') + '</div>' : '') +
         ((state.layers.gdacs && state.gdacsType !== 'EQ') ? '<div class="gdacs-legend"><span class="wf">WF</span><span class="fl">FL</span><span class="tc">TC</span><span class="dr">DR</span></div>' : '') +
-        (state.fullscreen ? window.NDAlertTools.mapList(lang()) : '') +
-      '</div>' + (state.fullscreen ? '' : window.NDAlertTools.mapList(lang())) + '<aside class="global-side"><nav class="disaster-list-actions" aria-label="' + (window.NDLocale.phrase('灾害列表','Disaster lists',lang())) + '"><a class="btn btn-green" href="#/disasters?mode=' + state.mode + '">' + (state.mode === 'live' ? (window.NDLocale.phrase('查看全部当前灾害','View all live disasters',lang())) : (window.NDLocale.phrase('查看灾害历史','Browse disaster history',lang()))) + ' →</a></nav>' + sideHtml(quakes) + '</aside></div>' +
+        (state.fullscreen ? skyScale() + window.NDAlertTools.mapList(lang()) : '') +
+      '</div>' + (state.fullscreen ? '' : skyScale() + window.NDAlertTools.mapList(lang())) + '<aside class="global-side"><nav class="disaster-list-actions" aria-label="' + (window.NDLocale.phrase('灾害列表','Disaster lists',lang())) + '"><a class="btn btn-green" href="#/disasters?mode=' + state.mode + '">' + (state.mode === 'live' ? (window.NDLocale.phrase('查看全部当前灾害','View all live disasters',lang())) : (window.NDLocale.phrase('查看灾害历史','Browse disaster history',lang()))) + ' →</a></nav>' + sideHtml(quakes) + '</aside></div>' +
       '<p class="global-foot global-credits">' + esc(web('credits')) + ': ' +
         '<a href="https://www.gdacs.org" target="_blank" rel="noopener noreferrer">GDACS</a> (EU JRC / UN OCHA) · ' +
         '<a href="https://apizero.cn" target="_blank" rel="noopener noreferrer">极数本源 apizero.cn</a> · ' +
@@ -1270,10 +1302,12 @@
     if (g) {
       var k = g.getAttribute('data-g'), v = g.getAttribute('data-v');
       if (k === 'clear-country') {
-        selectCountry(state.country);
+        if (highlighted) inspectCountry(highlighted);
+        else selectCountry(state.country);
         return;
       }
       if (k === 'projection') {
+        highlighted = null;
         projection = v;
         unavailable3D = false;
         stopMapAnimation();
@@ -1330,7 +1364,7 @@
       if (k === 'mode' && v && (v !== state.mode || state.error)) {
         if (state.error && !cache.paths) return render(state.el, state.ctx);
         state.error = ''; playbackDate = null;
-        state.mode = v; state.selected = null; state.country = null;
+        highlighted = null; state.mode = v; state.selected = null; state.country = null;
         if (v === 'history') { state.gdacsType = 'all'; state.gdacsAlert = 'all'; }
         if (v === 'history' && !state.history) {
           state.loading = true; paint();
@@ -1410,6 +1444,7 @@
     if (e.target.matches('select[data-g]')) playbackDate = null;
     var s = e.target.closest('[data-g="country-select"]');
     if (s) {
+      highlighted = null;
       state.country = s.value || null;
       state.selected = null;
       if (s.value) {
@@ -1477,7 +1512,7 @@
     state.ctx = ctx;
     var requestedMode = new URLSearchParams((location.hash || '').split('?')[1] || '').get('mode');
     if ((requestedMode === 'live' || requestedMode === 'history') && requestedMode !== state.mode) {
-      state.mode = requestedMode; state.selected = null; state.country = null; state.gdacsType = 'all'; state.gdacsAlert = 'all';
+      highlighted = null; state.mode = requestedMode; state.selected = null; state.country = null; state.gdacsType = 'all'; state.gdacsAlert = 'all';
     }
     state.loading = !state.live || !cache.paths || (state.mode === 'history' && !state.history);
     state.error = '';

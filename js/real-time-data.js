@@ -439,11 +439,43 @@
     } };
   }
 
+  // Keep one observation request and one set of handlers across city repaints.
+  function mountChina(view) {
+    const host = view.querySelector('[data-city-statistics]');
+    if (!host) return;
+    if (mountState?.citySection) {
+      host.append(mountState.citySection);
+      mountState.coverage.refresh();
+      return;
+    }
+    unmount();
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    const citySection = document.createElement('section');
+    citySection.className = 'real-time-region real-time-china';
+    citySection.innerHTML = '<div id="realTimeChinaContent"></div>' +
+      '<details class="panel-card real-time-coverage"><summary>' + esc(text('coverage')) +
+      '</summary><div data-coverage-body>' + esc(T().loading) + '</div></details>';
+    host.append(citySection);
+    const stop = watchChartAnimations(citySection);
+    const coverage = mountChinaCoverage(citySection.querySelector('.real-time-coverage'));
+    mountState = { controller, archives: new Map(), panels: new Map(), citySection, coverage };
+    citySection.addEventListener('change', setChartView, options);
+    citySection.addEventListener('change', chooseRange, options);
+    root.addEventListener('online', () => {
+      coverage.refresh();
+      if (!mountState.archives.get('china')?.pending) loadArchive(mountState, 'china');
+    }, options);
+    root.addEventListener('offline', coverage.refresh, options);
+    document.addEventListener('visibilitychange', coverage.refresh, options);
+    cleanup = () => { controller.abort(); coverage.stop(); stop(); mountState = null; };
+  }
+
   function mount(view) {
     unmount();
     const loading = '<p class="state-box" role="status">' + esc(T().loading) + '</p>';
     const trendPanel = '<section class="panel-card real-time-chart real-time-trend"></section>';
-    const headings = { global: web('globalTab'), china: text('china'), us: text('us') };
+    const headings = { global: web('globalTab'), us: text('us') };
     view.innerHTML = '<div class="container real-time-page"><h1>' + esc(web('realTimeData')) + '</h1>' +
       '<p class="monitor-intro">' + esc(text('monitorIntro')) + '</p><nav class="monitor-nav" aria-label="' +
       esc(web('realTimeData')) + '">' + Object.entries(headings).map(([key, title]) =>
@@ -451,9 +483,6 @@
       region('global', headings.global, '#/global', web('mainGlobalCta'),
         '<div class="real-time-card-grid" data-real-time-global><div data-monitor-feed="gdacs">' + loading +
         '</div><div data-monitor-feed="earthquakes">' + loading + '</div></div>' + trendPanel) +
-      region('china', headings.china, '#/china', web('mainChinaCta'), '<div id="realTimeChinaContent"></div>' +
-        '<details class="panel-card real-time-coverage"><summary>' + esc(text('coverage')) +
-        '</summary><div data-coverage-body>' + loading + '</div></details>') +
       region('us', headings.us, '#/bulletins', web('bulletinsNav'),
         '<div class="real-time-card-grid" data-real-time-us>' + loading + '</div>' + trendPanel) + '</div>';
     const globalPanel = view.querySelector('[data-real-time-global]');
@@ -463,7 +492,6 @@
       { panel: globalPanel.querySelector('[data-monitor-feed="earthquakes"]'), load: feeds.quakes, render: renderEarthquakes }
     ];
     const stopChartAnimations = watchChartAnimations(view);
-    const coverage = mountChinaCoverage(view.querySelector('.real-time-coverage'));
     const controller = new AbortController();
     mountState = { controller, archives: new Map(), panels: new Map() };
     renderTrend(globalPanel.nextElementSibling, 'global');
@@ -482,7 +510,6 @@
       if (Number.isFinite(next)) expiryTimer = setTimeout(paintUS, next - now);
     }
     function refresh() {
-      coverage.refresh();
       if (pending || document.hidden || root.navigator.onLine === false) return;
       pending = Promise.allSettled([
         ...globalSources.map(source => source.load().catch(() => null).then(result => {
@@ -502,7 +529,6 @@
       ]).finally(() => { pending = null; });
     }
     function offline() {
-      coverage.refresh();
       for (const source of globalSources) source.render(source.panel, source.result);
       paintUS();
     }
@@ -530,7 +556,6 @@
     document.addEventListener('visibilitychange', refresh);
     cleanup = () => {
       controller.abort();
-      coverage.stop();
       stopChartAnimations();
       mountState = null;
       view.removeEventListener('change', setChartView);
@@ -546,6 +571,6 @@
     else refresh();
   }
 
-  root.NDRealTimeData = { mount, unmount, chart, renderChinaTrend: (panel, city, name) => renderTrend(panel, 'china', city, name),
+  root.NDRealTimeData = { mount, mountChina, unmount, chart, renderChinaTrend: (panel, city, name) => renderTrend(panel, 'china', city, name),
     observeCharts: panel => observeCharts(panel) };
 })(window);

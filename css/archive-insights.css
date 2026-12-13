@@ -69,3 +69,60 @@
   .archive-calendar { gap: 2px; }
   .archive-calendar strong { font-size: .64rem; }
 }
+
+.hist-place-field { display: grid; gap: .35rem; font-size: .86rem; min-width: 0; }
+.hist-place-picker, .hist-place-list input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5.6px;
+  padding: .4rem .7rem;
+  background: var(--card-solid);
+  color: var(--text);
+}
+.hist-place-picker { display: flex; align-items: center; justify-content: space-between; gap: .5rem; text-align: start; }
+.hist-place-picker::after { content: ""; width: .5rem; height: .5rem; flex: none; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
+.hist-place-picker:hover { border-color: var(--holo); }
+.hist-place-list {
+  width: min(400px, calc(100% - 24px));
+  max-height: 85vh;
+  max-height: 85dvh;
+  margin: auto;
+  padding: .85rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--card-solid);
+  color: var(--text);
+}
+.hist-place-list[open] { display: flex; flex-direction: column; gap: .6rem; }
+.hist-place-list::backdrop { background: rgba(0,0,0,.55); }
+.hist-place-list header { display: flex; align-items: center; justify-content: space-between; }
+.hist-place-list button {
+  color: var(--text);
+  padding: .5rem .65rem;
+  min-height: 44px;
+  text-align: start;
+  border-radius: 5px;
+}
+.hist-place-list header button { font-size: 1.4rem; width: 44px; text-align: center; }
+.hist-place-list input { font-size: max(16px,1rem); background: var(--bg-alt); }
+.hist-place-options { max-height: 45vh; max-height: 45dvh; overflow: auto; overscroll-behavior: contain; padding: 4px; }
+.hist-place-options button { width: 100%; }
+.hist-place-list button:is(:hover,:focus-visible) { background: var(--card-hover); }
+.hist-place-options button[aria-pressed=true] { background: var(--holo-soft); color: var(--holo-bright); }
+.hist-place-options button[aria-pressed=true]::after { content: " ✓"; }
+.hist-place-list .hist-place-clear { color: var(--holo-bright); border: 1px solid var(--border-strong); text-align: center; }
+@media (max-width: 620px) {
+  .hist-panel .hist-view-compare { border: 0; padding: 0; }
+  .hist-compare-table { font-size: .84rem; scroll-padding-inline-start: 5rem; }
+  .hist-compare-table table { table-layout: fixed; min-width: 18rem; }
+  .hist-compare-table table:has(thead th:nth-child(4)) { min-width: 25rem; }
+  .hist-compare-table table:has(thead th:nth-child(5)) { min-width: 32rem; }
+  .hist-compare-table tr > :first-child { width: 5rem; min-width: 0; }
+  .hist-compare-table thead th { min-width: 0; }
+  .hist-compare-table :is(th,td) { padding: .35rem; overflow-wrap: anywhere; }
+  .hist-place-picker { padding: .35rem; }
+  .hist-place-list { margin-block-start: 5dvh; }
+  .hist-place-options { max-height: 32dvh; }
+}
