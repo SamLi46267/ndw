@@ -9,7 +9,7 @@
   var consent = configured && readConsent() === '1';
 
   function readConsent() {
-    try { return root.sessionStorage.getItem(consentKey); }
+    try { return root.localStorage.getItem(consentKey); }
     catch (_) { return undefined; }
   }
 
@@ -33,7 +33,7 @@
 
   function setConsent(allow) {
     if (!configured) return false;
-    try { root.sessionStorage.setItem(consentKey, allow ? '1' : '0'); }
+    try { root.localStorage.setItem(consentKey, allow ? '1' : '0'); }
     catch (_) { return false; }
     if (allow) {
       consent = true;

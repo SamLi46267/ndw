@@ -864,6 +864,12 @@
     "es": "Buscar dónde comprar",
     "fr": "Trouver où acheter",
     "it": "Trova dove acquistare"
+  },
+  "Include historical archives": {
+    "zh": "包含历史档案",
+    "es": "Incluir archivos históricos",
+    "fr": "Inclure les archives historiques",
+    "it": "Includi archivi storici"
   }
 };
   function text(en,language){return language==='en'?en:(messages[en]&&messages[en][language])||en;}

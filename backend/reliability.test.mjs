@@ -60,10 +60,25 @@ test('offline manifest covers every script and stylesheet in the site', () => {
   assert(result.assets > 20 && result.version.length === 16);
 });
 
-test('service worker only intercepts shell assets, never warning snapshots', () => {
+test('service worker only intercepts shell assets, never warning snapshots', async () => {
   const events = {};
+  const cachedResponses = new Map([['https://geowarning.cn/js/app.js', { ok: true, status: 200, cached: true }]]);
+  const waitPromises = [];
+  let fetchedUrls = [];
   const context = vm.createContext({
     self: { location: new URL('https://geowarning.cn/sw.js'), addEventListener: (event, handler) => events[event] = handler },
+    caches: {
+      async open() {
+        return {
+          async match(req) { return cachedResponses.get(req.url.split('?')[0]); },
+          async put() {}
+        };
+      }
+    },
+    fetch: async req => {
+      fetchedUrls.push(req.url);
+      return { ok: true, status: 200, clone() { return this; } };
+    },
     URL, Set
   });
   vm.runInContext(fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8'), context);
@@ -72,6 +87,16 @@ test('service worker only intercepts shell assets, never warning snapshots', () 
   assert.equal(intercepted, false);
   events.fetch({ request: { method: 'GET', url: 'https://example.com/other' }, respondWith: () => intercepted = true });
   assert.equal(intercepted, false);
+  let responsePromise;
+  events.fetch({
+    request: { method: 'GET', url: 'https://geowarning.cn/js/app.js?v=1' },
+    respondWith: p => { responsePromise = p; },
+    waitUntil: p => { waitPromises.push(p); }
+  });
+  const res = await responsePromise;
+  assert.equal(res.cached, true);
+  await Promise.all(waitPromises);
+  assert.equal(fetchedUrls[0], 'https://geowarning.cn/js/app.js?v=1');
 });
 
 test('warning validity respects the provider offset, original check time, cancellation and legacy caches', () => {

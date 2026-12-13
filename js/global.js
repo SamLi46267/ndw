@@ -101,6 +101,15 @@
       unavailable3D = true;
       paint();
     }
+    if (!window.THREE) {
+      var loader = window.NDCore && window.NDCore.loadScript;
+      if (!loader) { fallback(); return false; }
+      loader('js/three.min.js?v=20261114n').then(function () {
+        if (!host.isConnected || projection !== '3d' || globe) return;
+        if (mountEarth(host, quakes, gdacs)) updateMapSheet();
+      }).catch(fallback);
+      return true;
+    }
     let lastListUpdate = -Infinity;
     globe = window.NDHazardGlobe.mount(host, {
       countries: cache.countries, selectedCountry: state.country || highlighted, onCountry: inspectCountry,
@@ -1209,13 +1218,25 @@
     var gdacsOverdue = state.mode === 'live' && state.layers.gdacs && cache.gdacsRaw &&
       Date.now() - gdacsParse(cache.gdacsRaw.checkedAt || cache.gdacsRaw.generatedAt) >= 1800000;
     var outdated = window.__modules.reliability.text('outdated', lang());
+    var statusItems = [];
+    var statusNotes = [];
+    if (quakesOverdue) {
+      statusItems.push(esc(web('earthquakeType') + ' · ' + (GdacsStatus.quakeWindow(data, Date.now()) ? outdated : web('dataUnavailable'))));
+      statusNotes.push(label('overdue'));
+    }
+    if (state.layers.gdacs && (state.mode === 'live' ? !cache.gdacsRaw : !cache.gdacsHistory)) {
+      statusItems.push('GDACS · ' + esc(web('dataUnavailable')));
+    } else if (gdacsOverdue) {
+      statusItems.push('GDACS · ' + esc(outdated));
+      statusNotes.push(window.NDLocale.phrase('GDACS 更新已延迟。虚线标记为上次报告的位置，当前状态尚未确认；这不代表灾害已结束。', 'GDACS updates are overdue. Dashed markers show last-reported locations; current status is unconfirmed. A delayed update does not mean the disasters have ended.', lang()));
+    }
+    var statusStrip = statusItems.length
+      ? '<div class="global-status-strip" role="status"><p class="history-notice">' + statusItems.join(' · ') + '</p>' +
+        (statusNotes.length ? help('global-feed-status', web('globalStatus'), statusNotes) : '') + '</div>'
+      : '';
     el.innerHTML = '<section class="global-page"><div class="container">' +
       overview +
-      (quakesOverdue ? '<p class="history-notice" role="status">' + esc(web('earthquakeType') + ' · ' + (GdacsStatus.quakeWindow(data, Date.now()) ? outdated : web('dataUnavailable'))) + '</p>' +
-        help('global-earthquake-status', web('earthquakeType'), [label('overdue')]) : '') +
-      (state.layers.gdacs && (state.mode === 'live' ? !cache.gdacsRaw : !cache.gdacsHistory) ? '<p class="history-notice" role="status">GDACS · ' + esc(web('dataUnavailable')) + '</p>' : '') +
-      (gdacsOverdue ? '<p class="history-notice" role="status">GDACS · ' + esc(outdated) + '</p>' +
-        help('global-gdacs-status', 'GDACS', [window.NDLocale.phrase('GDACS 更新已延迟。虚线标记为上次报告的位置，当前状态尚未确认；这不代表灾害已结束。', 'GDACS updates are overdue. Dashed markers show last-reported locations; current status is unconfirmed. A delayed update does not mean the disasters have ended.', lang())]) : '') +
+      statusStrip +
       (window.ndwPlaces?.mapNav('global') || '') +
       projectionControls() +
       (days.length ? '<section class="map-playback"></section>' : '') +
@@ -1572,7 +1593,7 @@
       });
       bound = true;
     }
-    if (!ctx.embedded) { document.title = ctx.web('globalTitle'); }
+    if (!ctx.embedded) { (window.NDCore?.setTitle || function (t) { document.title = t; })(ctx.web('globalTitle')); }
     paint();
     Promise.all([
       state.mode === 'live' || !state.live ? feeds.quakes() : Promise.resolve({ data: state.live }),

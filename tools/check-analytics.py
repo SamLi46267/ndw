@@ -45,7 +45,7 @@ def open_test(browser, *, configured=False, consent=False, fail=False, service_w
     page = context.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
     if consent:
-        page.add_init_script(f"sessionStorage.setItem('{CONSENT_KEY}', '1');")
+        page.add_init_script(f"localStorage.setItem('{CONSENT_KEY}', '1');")
     page.goto(BASE + "/")
     return context, page, requests, errors
 
@@ -53,7 +53,7 @@ def open_test(browser, *, configured=False, consent=False, fail=False, service_w
 def run(browser):
     context, page, requests, errors = open_test(browser, service_workers="allow")
     expect(page.locator(".main-local")).to_be_visible()
-    page.wait_for_function("window.NDWOfflineReady && navigator.serviceWorker.controller")
+    page.wait_for_function("() => window.NDWOfflineReady && navigator.serviceWorker.controller")
     context.set_offline(True)
     page.goto(BASE + "/#/guide")
     page.reload()
@@ -69,8 +69,7 @@ def run(browser):
         expect(page.locator(".main-local")).to_be_visible()
         expect(banner).to_be_visible()
         assert not requests
-        assert banner.evaluate("(el) => el.matches(':modal') && getComputedStyle(el).borderRadius === '0px'")
-        assert banner.evaluate("(el) => getComputedStyle(el, '::backdrop').backgroundColor") != "rgba(0, 0, 0, 0)"
+        assert banner.evaluate("(el) => el.hasAttribute('open') && !el.matches(':modal') && getComputedStyle(el).borderRadius === '0px'")
         assert "cloudflare" not in banner.inner_text().lower()
         assert banner.locator("button").evaluate_all(
             "(buttons) => buttons.every(button => getComputedStyle(button).borderRadius === '0px')"
@@ -78,26 +77,30 @@ def run(browser):
         banner.locator(f'[data-value="{choice}"]').press("Enter")
         expect(banner).not_to_be_visible()
         if choice == "accept":
-            page.wait_for_function("window.mockBeacon?.token")
+            page.wait_for_function("() => window.mockBeacon?.token")
         else:
             assert not requests
         page.reload()
         expect(banner).not_to_be_visible()
         if choice == "accept":
-            page.wait_for_function("window.mockBeacon?.token")
+            page.wait_for_function("() => window.mockBeacon?.token")
         else:
             assert not requests
         assert not errors
         if choice == "decline":
             page.evaluate("scrollTo(0, 200)")
-            page.wait_for_function("scrollY >= 100 && document.querySelector('#bgGlobe').getBoundingClientRect().top <= -100")
+            page.wait_for_function("() => scrollY >= 100 && document.querySelector('#bgGlobe').getBoundingClientRect().top <= -100")
         request_count = len(requests)
         next_visit = context.new_page()
         next_visit.goto(BASE + "/")
-        expect(next_visit.locator("#analyticsPrompt")).to_be_visible()
-        assert len(requests) == request_count
+        expect(next_visit.locator("#analyticsPrompt")).not_to_be_visible()
+        if choice == "accept":
+            next_visit.wait_for_function("() => window.mockBeacon?.token")
+            assert len(requests) == request_count + 1
+        else:
+            assert len(requests) == request_count
         context.close()
-    print("PASS consent resets in a fresh tab, controls are square, and the globe scrolls with the page")
+    print("PASS consent persists in a fresh tab, controls are square, and the globe scrolls with the page")
 
     context, page, requests, errors = open_test(browser, configured=True)
     expect(page.locator(".main-local")).to_be_visible()
@@ -107,12 +110,12 @@ def run(browser):
     toggle = page.locator('[data-action="toggle-analytics"]')
     expect(toggle).not_to_be_checked()
     toggle.check()
-    page.wait_for_function("window.mockBeacon?.token")
+    page.wait_for_function("() => window.mockBeacon?.token")
     expect(toggle).to_be_checked()
     assert page.evaluate("mockBeacon") == {"token": SITE_ID, "spa": False}
     toggle.uncheck()
     expect(toggle).not_to_be_checked()
-    page.wait_for_function("!window.mockBeacon")
+    page.wait_for_function("() => !window.mockBeacon")
     assert len(requests) == 1 and not errors
     context.close()
     print("PASS opt-in and withdrawal through Settings")
@@ -153,7 +156,7 @@ def run(browser):
 
 
     context, page, requests, errors = open_test(browser, configured=True, consent=True)
-    page.wait_for_function("window.mockBeacon?.token")
+    page.wait_for_function("() => window.mockBeacon?.token")
     for route in ["china?city=440100", "china?level=red", "global?search=private-query",
                   "detail?id=private-emergency", "china?city=310100"]:
         page.goto(BASE + "/#/" + route)
@@ -163,7 +166,7 @@ def run(browser):
     print("PASS SPA route changes do not reload the beacon")
 
     context, page, requests, errors = open_test(browser, configured=True, consent=True, fail=True)
-    page.wait_for_function("window.NDAnalytics?.enabled() && !document.querySelector('script[src*=\"static.cloudflareinsights.com\"]')")
+    page.wait_for_function('() => window.NDAnalytics?.enabled() && !document.querySelector(\'script[src*="static.cloudflareinsights.com"]\')')
     page.goto(BASE + "/#/china")
     expect(page.locator(".hero .local-status")).to_be_visible()
     context.set_offline(True)

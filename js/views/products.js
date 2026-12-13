@@ -135,10 +135,28 @@
         });
       }
       var cv = document.getElementById('gameCanvas');
-      if (window.NDGames && cv) {
+      if (cv) {
         var board = leaderboard(g, t);
         cv.parentElement.after(board.element);
-        window.NDGames.start(cv, g, t, board.record);
+        var bootGame = function () {
+          if (!cv.isConnected || state.game !== g || !window.NDGames) return;
+          window.NDGames.start(cv, g, t, board.record);
+        };
+        if (window.THREE && window.NDGames) {
+          bootGame();
+        } else if (window.NDCore && window.NDCore.loadScript) {
+          (window.THREE ? Promise.resolve() : window.NDCore.loadScript('js/three.min.js?v=20261114n'))
+            .then(function () { return window.NDGames ? Promise.resolve() : window.NDCore.loadScript('js/games.js?v=d74a8407e403'); })
+            .then(bootGame)
+            .catch(function () {
+              if (cv.isConnected && state.game === g) {
+                var box = document.createElement('div');
+                box.className = 'state-box error';
+                box.textContent = window.NDCore.web('dataUnavailable');
+                cv.replaceWith(box);
+              }
+            });
+        }
       }
     }
 

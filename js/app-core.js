@@ -136,7 +136,6 @@
     dbSearchHint: { zh: '搜索地点、国家或事件名称', en: 'Search place, country or event', es: 'Buscar lugar, país o evento', fr: 'Rechercher un lieu, un pays ou un événement', it: 'Cerca luogo, paese o evento' },
     databaseDailyNote: { zh: '保留已采集记录；历史回填每天运行。采集开始前、查询间隔或源服务故障期间可能缺失数据，地震历史回填为 M2.5+。', en: 'Collected records are retained; historical backfills run daily. Coverage can have gaps before collection, between queries or during source outages. Earthquake backfills cover M2.5+.', es: 'Se conservan los registros recopilados. El historial se completa a diario; puede haber lagunas. Los sismos históricos incluyen M2.5+.', fr: 'Les données collectées sont conservées. Le complément historique est quotidien et peut présenter des lacunes. Séismes historiques : M2.5+.', it: 'I dati raccolti sono conservati. Il recupero storico è giornaliero e può avere lacune. Terremoti storici: M2.5+.' },
     locationLabel: { zh: '位置', en: 'Location', es: 'Ubicación', fr: 'Lieu', it: 'Località' },
-    coordinates: { zh: '经纬度', en: 'Coordinates', es: 'Coordenadas', fr: 'Coordonnées', it: 'Coordinate' },
     bulletinsNav: { zh: "美国天气预警", en: "U.S. weather alerts", es: "Alertas de EE. UU.", fr: "Alertes météo américaines", it: "Allerte meteo USA" },
     sourcesNav: { zh: "数据来源与覆盖范围", en: "Sources & coverage", es: "Fuentes y cobertura", fr: "Sources et couverture", it: "Fonti e copertura" },
     rescueNav: { zh: "救援联系", en: "Rescue contacts", es: "Contactos de rescate", fr: "Contacts de secours", it: "Contatti di soccorso" },
@@ -147,6 +146,7 @@
     mainEyebrow: { zh: '全球灾害与中国预警', en: 'Global hazards & China alerts', es: 'Amenazas globales y alertas de China', fr: 'Risques mondiaux et alertes Chine', it: 'Rischi globali e allerte Cina' },
     lightTheme: { zh: '切换到浅色主题', en: 'Use light theme', es: 'Usar tema claro', fr: 'Utiliser le thème clair', it: 'Usa il tema chiaro' },
     darkTheme: { zh: '切换到深色主题', en: 'Use dark theme', es: 'Usar tema oscuro', fr: 'Utiliser le thème sombre', it: 'Usa il tema scuro' },
+    themeLabel: { zh: '外观主题', en: 'Theme', es: 'Tema', fr: 'Thème', it: 'Tema' },
     mainTitle: { zh: '看见风险，提前一步。', en: 'See risk before it arrives.', es: 'Ve el riesgo antes de que llegue.', fr: 'Voyez le risque avant qu’il n’arrive.', it: 'Vedi il rischio prima che arrivi.' },
     mainIntro: { zh: 'GeoWarning 汇集全球灾害监测、中国天气预警与应急准备工具，帮助你在同一处判断风险、找到行动建议。', en: 'GeoWarning brings global disaster monitoring, China weather alerts and preparedness tools together, so you can judge risk and find next steps in one place.', es: 'GeoWarning reúne monitoreo global de desastres, alertas meteorológicas de China y herramientas de preparación en un solo lugar.', fr: 'GeoWarning réunit la surveillance mondiale des catastrophes, les alertes météo en Chine et des outils de préparation au même endroit.', it: 'GeoWarning riunisce monitoraggio globale dei disastri, allerte meteo cinesi e strumenti di preparazione in un unico posto.' },
     mainChinaCta: { zh: '中国天气与预警', en: 'China weather & alerts', es: 'Clima y alertas de China', fr: 'Météo et alertes Chine', it: 'Meteo e allerte Cina' },
@@ -171,12 +171,14 @@
     recommended: { zh: '建议行动', en: 'Recommended actions', es: 'Acciones recomendadas', fr: 'Actions recommandées', it: 'Azioni consigliate' },
     historyRange: { zh: '历史数据范围', en: 'History range', es: 'Rango histórico', fr: 'Plage historique', it: 'Intervallo storico' },
     records: { zh: '条记录', en: 'records', es: 'registros', fr: 'enregistrements', it: 'record' },
+    totalRecords: { zh: '记录总数', en: 'Total records', es: 'Total de registros', fr: 'Total des relevés', it: 'Totale record' },
+    loadAnalytics: { zh: '加载历史统计', en: 'Load historical analytics', es: 'Cargar análisis histórico', fr: 'Charger les statistiques historiques', it: 'Carica analisi storica' },
     dataTime: { zh: '数据时间', en: 'Data time', es: 'Hora de datos', fr: 'Heure des données', it: 'Ora dei dati' },
     selectHint: { zh: '点击地震点查看详情，点击国家/地区筛选。', en: 'Select a quake for details or a country/region to filter.', es: 'Selecciona un sismo para ver detalles o un país para filtrar.', fr: 'Sélectionnez un séisme pour les détails ou un pays pour filtrer.', it: 'Seleziona un terremoto per i dettagli o un paese per filtrare.' },
     quakeDetail: { zh: '地震详情', en: 'Earthquake details', es: 'Detalles del sismo', fr: 'Détails du séisme', it: 'Dettagli del terremoto' },
     countryLabel: { zh: '国家/地区', en: 'Country / region', es: 'País / región', fr: 'Pays / région', it: 'Paese / regione' },
     nearQuakes: { zh: '附近地震', en: 'Nearby quakes', es: 'Sismos cercanos', fr: 'Séismes proches', it: 'Terremoti vicini' },
-    globalNote: { zh: '地震来自极数本源 / USGS；灾害事件来自 GDACS；点击国家可缩放。', en: 'Earthquakes from 极数本源 / USGS; disaster events from GDACS; tap a country to zoom.', es: 'Sismos de 极数本源 / USGS; eventos de GDACS; toca un país para ampliar.', fr: 'Séismes de 极数本源 / USGS ; événements GDACS ; touchez un pays pour zoomer.', it: 'Terremoti da 极数本源 / USGS; eventi GDACS; tocca un paese per zoomare.' },
+    globalNote: { zh: '地震来自极数本源 / USGS；灾害事件来自 GDACS；点击国家可缩放。', en: 'Earthquakes from APIZERO / USGS; disaster events from GDACS; tap a country to zoom.', es: 'Sismos de APIZERO / USGS; eventos de GDACS; toca un país para ampliar.', fr: 'Séismes de APIZERO / USGS ; événements GDACS ; touchez un pays pour zoomer.', it: 'Terremoti da APIZERO / USGS; eventi GDACS; tocca un paese per zoomare.' },
     all: { zh: '全部', en: 'All', es: 'Todos', fr: 'Tous', it: 'Tutti' },
     majorOnly: { zh: '仅 7 级以上', en: 'M7+ only', es: 'Solo M7+', fr: 'M7+ seulement', it: 'Solo M7+' },
     backHome: { zh: '返回中国预警', en: 'Back to China alerts', es: 'Volver a alertas de China', fr: 'Retour aux alertes Chine', it: 'Torna agli avvisi Cina' },
@@ -213,6 +215,8 @@
     gdacsFlood: { zh: '洪水', en: 'Flood', es: 'Inundación', fr: 'Inondation', it: 'Inondazione' },
     gdacsCyclone: { zh: '热带气旋', en: 'Cyclone', es: 'Ciclón', fr: 'Cyclone', it: 'Ciclone' },
     gdacsDrought: { zh: '干旱', en: 'Drought', es: 'Sequía', fr: 'Sécheresse', it: 'Siccità' },
+    gdacsVolcano: { zh: '火山', en: 'Volcano', es: 'Volcán', fr: 'Volcan', it: 'Vulcano' },
+    gdacsTsunami: { zh: '海啸', en: 'Tsunami', es: 'Tsunami', fr: 'Tsunami', it: 'Tsunami' },
     gdacsGreen: { zh: '绿色', en: 'Green', es: 'Verde', fr: 'Vert', it: 'Verde' },
     gdacsAllTypes: { zh: '全部类型', en: 'All types', es: 'Todos los tipos', fr: 'Tous les types', it: 'Tutti i tipi' },
     gdacsAllAlerts: { zh: '全部警报', en: 'All alerts', es: 'Todas las alertas', fr: 'Toutes les alertes', it: 'Tutte le allerte' },
@@ -233,6 +237,30 @@
     }
   };
   function web(key) { var l = lang(); return (WEB[key] && WEB[key][l]) || WEB[key].zh; }
+
+  function setTitle(title) {
+    var clean = String(title || '').trim();
+    document.title = clean ? clean + ' — GeoWarning' : 'GeoWarning';
+  }
+
+  var loadedScripts = new Map();
+  function loadScript(src) {
+    if (loadedScripts.has(src)) return loadedScripts.get(src);
+    var promise = new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = src;
+      script.async = true;
+      script.onload = function () { resolve(); };
+      script.onerror = function () {
+        loadedScripts.delete(src);
+        script.remove();
+        reject(new Error('Failed to load ' + src));
+      };
+      document.head.appendChild(script);
+    });
+    loadedScripts.set(src, promise);
+    return promise;
+  }
 
   function magnitudeColor(value, text) {
     if (value == null || value === '' || !Number.isFinite(Number(value))) return 'inherit';
@@ -258,6 +286,8 @@
     T: T,
     formatNow: formatNow,
     formatLocalDate: formatLocalDate,
+    setTitle: setTitle,
+    loadScript: loadScript,
     WEB: WEB,
     web: web
   };

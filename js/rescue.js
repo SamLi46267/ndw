@@ -79,7 +79,7 @@
     if(!r)results();
   }
   function render(el,values) {
-    page=el;query=Object.assign({},values);delete query.state;delete query.city;filter='all';language=window.__modules.i18n.getLang();document.title=t('救援联系','Rescue contacts');
+    page=el;query=Object.assign({},values);delete query.state;delete query.city;filter='all';language=window.__modules.i18n.getLang();window.NDCore.setTitle(t('救援联系','Rescue contacts'));
     page.innerHTML='<section class="rescue-page"><div class="container" role="status">'+t('正在加载…','Loading…')+'</div></section>';
     if(records)draw();else fetch('public-data/rescue-contacts.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw Error(r.status);return r.json();}).then(function(data){records=data.records;draw();}).catch(function(){if(location.hash.startsWith('#/rescue'))page.innerHTML='<p>'+t('目录暂不可用，请稍后再试。','Directory unavailable. Please try again.')+'</p>';});
   }

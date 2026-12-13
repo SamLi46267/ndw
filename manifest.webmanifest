@@ -1,6 +1,6 @@
 {
-  "name": "Natural Disaster Alert System",
-  "short_name": "ND Alert",
+  "name": "GeoWarning",
+  "short_name": "GeoWarning",
   "description": "全国省、市、区县三级预警查询，防御指南与应急工具，支持离线阅读。",
   "lang": "zh-CN",
   "start_url": "./",
@@ -9,6 +9,18 @@
   "background_color": "#101010",
   "theme_color": "#101010",
   "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
     {
       "src": "favicon.svg",
       "sizes": "any",

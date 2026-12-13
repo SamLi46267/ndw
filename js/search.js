@@ -11,8 +11,11 @@
       var input = null;
       var listEl = null;
       var entries = [];
+      var historyEntries = [];
       var filtered = [];
       var active = 0;
+      var includeHistory = false;
+      var inputTimer = null;
 
       function buildIndex() {
         var l = ctx.lang();
@@ -99,11 +102,12 @@
       function renderList() {
         var q = fold(input.value);
         var tokens = q ? q.split(/\s+/) : [];
+        var pool = includeHistory && historyEntries.length ? entries.concat(historyEntries) : entries;
         filtered = q
-          ? entries.filter(function (e) {
+          ? pool.filter(function (e) {
               return tokens.every(function (tk) { return e.kw.indexOf(tk) >= 0; });
             })
-          : entries.slice(0, 8);
+          : pool.slice(0, 8);
         if (q) {
           var escaped=q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
           var whole=new RegExp('(^|[^\\p{L}\\p{N}])'+escaped+'($|[^\\p{L}\\p{N}])','u');
@@ -148,30 +152,32 @@
           renderList();
         } else if (e.key === 'Enter') {
           e.preventDefault();
+          if (inputTimer) { clearTimeout(inputTimer); inputTimer = null; renderList(); }
           choose(active);
         }
       }
 
       var loading = false, session = 0, historyAdded = false;
-      function ingest(documents) {
+      function ingest(documents, target) {
         if(!overlay)return;
+        var dest = target || entries;
         documents.forEach(function(doc){
           if(!doc.label || !/^(?:#\/|\.?\/?[\w-]+\.html)/.test(doc.href||''))return;
-          entries.push({label:doc.category==='Countries & regions'?window.NDLocale.country(new URLSearchParams((doc.href.split('?')[1]||'')).get('iso'),doc.label,ctx.lang()):doc.label,labelKey:fold(doc.label),sub:window.NDLocale.text(doc.category||'Site content',ctx.lang()),kw:fold([doc.label,doc.category,doc.keywords].join(' ')),run:function(){if(doc.href.startsWith('#/'))ctx.navigate(doc.href);else location.assign(doc.href);}});
+          dest.push({label:doc.category==='Countries & regions'?window.NDLocale.country(new URLSearchParams((doc.href.split('?')[1]||'')).get('iso'),doc.label,ctx.lang()):doc.label,labelKey:fold(doc.label),sub:window.NDLocale.text(doc.category||'Site content',ctx.lang()),kw:fold([doc.label,doc.category,doc.keywords].join(' ')),run:function(){if(doc.href.startsWith('#/'))ctx.navigate(doc.href);else location.assign(doc.href);}});
         });
         renderList();
       }
       function loadHistory(token) {
-        if(!overlay || !input.value.trim() || historyAdded || !catalog || !catalog.shards)return;
+        if(!overlay || !includeHistory || historyAdded || !catalog || !catalog.shards)return;
         historyAdded=true;loading=true;renderList();
         var request=historyCatalog ? Promise.resolve(historyCatalog) : Promise.all(catalog.shards.map(function(url){return fetch(url,{cache:'no-cache'}).then(function(r){if(!r.ok)throw Error(r.status);return r.json();});})).then(function(data){historyCatalog=[].concat.apply([],data.map(function(d){return d.documents;}));return historyCatalog;});
-        request.then(function(docs){if(token!==session||!overlay)return;loading=false;ingest(docs);}).catch(function(){if(token!==session||!overlay)return;loading=false;historyAdded=false;renderList();overlay.querySelector('.search-status').textContent=window.NDLocale.phrase('历史内容暂不可用；显示其他匹配。','History is unavailable; showing other matches.',ctx.lang());});
+        request.then(function(docs){if(token!==session||!overlay)return;loading=false;ingest(docs, historyEntries);}).catch(function(){if(token!==session||!overlay)return;loading=false;historyAdded=false;renderList();overlay.querySelector('.search-status').textContent=window.NDLocale.phrase('历史内容暂不可用；显示其他匹配。','History is unavailable; showing other matches.',ctx.lang());});
       }
       function loadContent(token) {
         loading=true;renderList();
         var request=catalog && Date.now()-catalogAt<60000 ? Promise.resolve(catalog) : fetch('public-data/search-index.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw Error(r.status);return r.json();}).then(function(data){catalog=data;historyCatalog=null;catalogAt=Date.now();return catalog;});
-        request.then(function(docs){if(token!==session||!overlay)return;loading=false;ingest(docs.documents);loadHistory(token);}).catch(function(){if(token!==session||!overlay)return;loading=false;renderList();overlay.querySelector('.search-status').textContent=window.NDLocale.phrase('部分搜索内容暂不可用，请稍后重试。','Some searchable content is unavailable. Please retry shortly.',ctx.lang());});
-        providers.forEach(function(provider){Promise.resolve().then(provider).then(function(docs){if(token===session)ingest(docs);}).catch(function(){});});
+        request.then(function(docs){if(token!==session||!overlay)return;loading=false;ingest(docs.documents, entries);if(includeHistory)loadHistory(token);}).catch(function(){if(token!==session||!overlay)return;loading=false;renderList();overlay.querySelector('.search-status').textContent=window.NDLocale.phrase('部分搜索内容暂不可用，请稍后重试。','Some searchable content is unavailable. Please retry shortly.',ctx.lang());});
+        providers.forEach(function(provider){Promise.resolve().then(provider).then(function(docs){if(token===session)ingest(docs, entries);}).catch(function(){});});
       }
       var stopSizing;
       function open() {
@@ -181,6 +187,8 @@
         }
         opener = document.activeElement;
         entries = buildIndex();entries.forEach(function(e){e.kw=fold(e.kw);e.labelKey=fold(e.label);});
+        historyEntries = [];
+        includeHistory = false;
         var token=++session;historyAdded=false;
         active = 0;
         overlay = document.createElement('div');
@@ -191,20 +199,33 @@
               '<input class="search-input" id="ndSearchInput" type="search" aria-label="' + esc(ctx.web('searchTitle')) + '" autocomplete="off" spellcheck="false" placeholder="' + esc(ctx.web('searchPlaceholder')) + '">' +
               '<button type="button" class="search-close" aria-label="' + esc(ctx.T().close) + '">×</button>' +
             '</div>' +
+            '<div class="search-options"><label class="search-history-toggle"><input type="checkbox" id="ndSearchHistoryToggle"><span>' + esc(window.NDLocale.phrase('包含历史档案', 'Include historical archives', ctx.lang())) + '</span></label></div>' +
             '<div class="search-status" role="status"></div>' +
             '<div class="search-list" id="ndSearchList"></div>' +
           '</div>';
         document.body.appendChild(overlay);
         input = overlay.querySelector('#ndSearchInput');
         listEl = overlay.querySelector('#ndSearchList');
+        var historyToggle = overlay.querySelector('#ndSearchHistoryToggle');
         var closeButton = overlay.querySelector('.search-close');
         closeButton.addEventListener('click', close);
         overlay.addEventListener('click', function (e) {
           if (e.target === overlay) { close(); }
         });
+        historyToggle.addEventListener('change', function () {
+          includeHistory = historyToggle.checked;
+          active = 0;
+          renderList();
+          if (includeHistory) loadHistory(token);
+        });
         input.addEventListener('input', function () {
           active = 0;
-          renderList();loadHistory(token);
+          clearTimeout(inputTimer);
+          inputTimer = setTimeout(function () {
+            inputTimer = null;
+            renderList();
+            if (includeHistory) loadHistory(token);
+          }, 150);
         });
         overlay.addEventListener('keydown', function (e) {
           if (e.key === 'Escape') { e.preventDefault(); close(); return; }
@@ -241,6 +262,8 @@
 
       function close() {
         session++; loading=false;
+        clearTimeout(inputTimer);
+        inputTimer = null;
         if (stopSizing) stopSizing();
         stopSizing = null;
         if (overlay && overlay.parentNode) { overlay.parentNode.removeChild(overlay); }
@@ -250,8 +273,10 @@
         input = null;
         listEl = null;
         entries = [];
+        historyEntries = [];
         filtered = [];
         active = 0;
+        includeHistory = false;
       }
 
       window.addEventListener('keydown', function (e) {

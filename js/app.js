@@ -63,7 +63,7 @@
       '#/china': [
         ['.local-panel .section-head', 'alerts'],
         ['.real-time-china-stats > :first-child .panel-card-title', 'distribution'],
-        ['.hero-location', 'location'], ['.home-freshness', 'refresh'], ['.stat-row', 'levels']],
+        ['.hero-location', 'location']],
       '#/map': [],
       '#/detail': [
         ['.detail-overview', 'detail'], ['.priority-actions .dcard-title', 'actions'],
@@ -196,15 +196,26 @@
     }).join('') + items.filter(function (item) { return !item.group; }).map(navLink).join('');
     var brand = '<a class="brand" href="#/home">' + SVG.brand +
       '<span class="brand-name">' + esc(i18n.t('appName', l)) + '</span></a>';
+    var kbdLabel = /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '') ? '⌘K' : 'Ctrl K';
+    function navUtilitiesHtml(extraClass) {
+      return '<div class="nav-utilities' + (extraClass ? ' ' + extraClass : '') + '">' +
+        '<button type="button" class="nav-util-btn" data-action="toggle-theme">' + themeButtonContent() + '</button>' +
+        '<select class="nav-lang-select" data-action="select-lang-select" aria-label="' + esc(i18n.t('language', l)) + '">' +
+          i18n.LANGUAGES.map(function (lg) {
+            return '<option value="' + esc(lg.code) + '"' + (lg.code === l ? ' selected' : '') + '>' + esc(lg.name) + '</option>';
+          }).join('') +
+        '</select></div>';
+    }
 
     navEl.innerHTML =
       '<button type="button" class="skip-content" data-action="skip-content">' + esc(web('skipContent')) + '</button>' +
       '<nav class="navbar"><div class="nav-inner">' + brand +
       '<div class="nav-links">' + links + '</div>' +
-      '<button class="nav-search-btn" data-action="open-search" aria-label="' + esc(web('searchTitle')) + '">' + SVG.iSearch + '<span class="nav-search-text">' + esc(web('searchTitle')) + '</span></button>' +
+      navUtilitiesHtml() +
+      '<button class="nav-search-btn" data-action="open-search" aria-label="' + esc(web('searchTitle')) + '">' + SVG.iSearch + '<span class="nav-search-text">' + esc(web('searchTitle')) + '</span><kbd class="nav-search-kbd">' + kbdLabel + '</kbd></button>' +
       '<button class="nav-toggle" data-action="toggle-drawer" aria-controls="navDrawer" aria-expanded="false" aria-label="' + esc(i18n.t('menu', l)) + '">' + SVG.menu + '</button>' +
       '</div></nav>' +
-      '<div class="nav-drawer" id="navDrawer" role="navigation" inert>' + links + '</div>';
+      '<div class="nav-drawer" id="navDrawer" role="navigation" inert>' + links + navUtilitiesHtml('nav-drawer-utilities') + '</div>';
   }
 
   function setDrawer(expanded) {
@@ -228,6 +239,13 @@
   document.getElementById('analyticsPrompt').addEventListener('cancel', function (event) {
     event.currentTarget.dataset.dismissed = 'true';
   });
+  document.addEventListener('keydown', function (event) {
+    var prompt = document.getElementById('analyticsPrompt');
+    if (event.key === 'Escape' && prompt && prompt.open && !document.querySelector('.search-overlay')) {
+      prompt.dataset.dismissed = 'true';
+      prompt.close();
+    }
+  });
 
   function renderAnalyticsPrompt() {
     var prompt = document.getElementById('analyticsPrompt');
@@ -240,7 +258,7 @@
 
     var labels = analytics.text(lang());
     prompt.dataset.language = lang();
-    prompt.innerHTML = '<h2 id="analyticsPromptTitle" tabindex="-1" autofocus>' + esc(labels.title) + '</h2>' +
+    prompt.innerHTML = '<h2 id="analyticsPromptTitle" tabindex="-1">' + esc(labels.title) + '</h2>' +
       '<p id="analyticsPromptDescription">' + esc(labels.disclosure) + '</p>' +
       '<a class="analytics-privacy" href="' + esc(analytics.privacyURL) + '" target="_blank" rel="noopener noreferrer">' +
       esc(labels.privacy) + ' ↗</a>' +
@@ -251,7 +269,7 @@
       esc(labels.decline) + '</button>' +
       '<button type="button" class="btn analytics-accept" data-action="analytics-choice" data-value="accept">' +
       esc(labels.accept) + '</button></div><div id="analyticsPromptFeedback" role="status"></div>';
-    if (!prompt.open) prompt.showModal();
+    if (!prompt.open) prompt.show();
   }
 
   function renderFooter(compactMonitor) {
@@ -982,13 +1000,19 @@
       '<span>' + esc(web(light ? 'darkTheme' : 'lightTheme')) + '</span>';
   }
 
-  function toggleTheme(button) {
+  function toggleTheme() {
     var root = document.documentElement;
     var theme = root.dataset.theme === 'light' ? 'dark' : 'light';
     root.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f4f6f2' : '#101010';
     try { localStorage.setItem('ndw-theme', theme); } catch (error) { /* The active theme still works. */ }
-    button.innerHTML = themeButtonContent();
+    var content = themeButtonContent();
+    document.querySelectorAll('[data-action="toggle-theme"]').forEach(function (button) {
+      button.innerHTML = content;
+    });
+    document.querySelectorAll('input[data-action="toggle-theme-switch"]').forEach(function (input) {
+      input.checked = theme === 'light';
+    });
     if (globe) { globe.resize(); }
   }
 
@@ -1023,25 +1047,49 @@
     return i18n.dataSourceName(homeState.rawSource || '华风爱科天气API', lang());
   }
 
-  // The historical catalogs are large. Fetch only on approach or on a direct link.
+  // The historical catalogs are large. Fetch only after user scroll, button click, or direct link.
   var historyObserver;
+  var historyScrollHandler;
+  function clearMainHistoryWatchers() {
+    historyObserver?.disconnect();
+    historyObserver = null;
+    if (historyScrollHandler) {
+      window.removeEventListener('scroll', historyScrollHandler);
+      historyScrollHandler = null;
+    }
+  }
   function setupMainHistory() {
+    clearMainHistoryWatchers();
     var panel = document.getElementById('mainHistory');
+    if (!panel) return;
     function start() {
       if (!panel.isConnected || panel.dataset.started) return;
       panel.dataset.started = 'true';
-      historyObserver?.disconnect();
+      clearMainHistoryWatchers();
       window.NDDatabaseHistory.mount(panel);
     }
     if (parseQuery(location.hash.split('?')[1]).category === 'analytics') {
       start();
       focusDetails('#mainHistory');
-    } else if (window.IntersectionObserver) {
-      historyObserver = new IntersectionObserver(function (entries) {
-        if (entries.some(function (entry) { return entry.isIntersecting; })) start();
-      }, {rootMargin:'0px 0px 120px'});
-      historyObserver.observe(panel);
-    } else start();
+    } else {
+      function maybeStartOnScroll() {
+        if (window.scrollY <= 40 || !panel.isConnected) return false;
+        var rect = panel.getBoundingClientRect();
+        if (rect.top <= window.innerHeight + 40) {
+          start();
+          return true;
+        }
+        return false;
+      }
+      if (window.IntersectionObserver) {
+        historyObserver = new IntersectionObserver(function (entries) {
+          if (window.scrollY > 40 && entries.some(function (entry) { return entry.isIntersecting; })) start();
+        }, { rootMargin: '0px', threshold: 0.05 });
+        historyObserver.observe(panel);
+      }
+      historyScrollHandler = function () { maybeStartOnScroll(); };
+      window.addEventListener('scroll', historyScrollHandler, { passive: true });
+    }
   }
 
   function renderMainPage() {
@@ -1079,11 +1127,14 @@
           '<a href="#/china?section=alerts" data-more-local hidden>' + esc(safetyText('localNotices')) + ' →</a>' +
         '</section>' +
         savedPlaces.panel() +
-        '<section id="mainHistory" class="db-body" aria-label="' + esc(window.NDDatabaseHistory.title()) + '"><h2>' + esc(window.NDDatabaseHistory.title()) + '</h2></section>' +
+        '<section id="mainHistory" class="db-body" aria-label="' + esc(window.NDDatabaseHistory.title()) + '">' +
+          '<div class="main-history-placeholder"><h2>' + esc(window.NDDatabaseHistory.title()) + '</h2>' +
+          '<button type="button" class="btn btn-outline" data-action="load-main-history">' + esc(web('loadAnalytics')) + '</button></div>' +
+        '</section>' +
       '</div>' +
     '</div>';
     viewEl.innerHTML = html;
-    document.title = web('mainTab');
+    window.NDCore.setTitle(web('mainTab'));
     document.body.classList.add('main-page');
     hydrateMainLocal();
     renderMainGlobe();
@@ -1104,16 +1155,43 @@
     }
   }
 
-  var dbState = { category: 'earthquake', page: 1, minMag: 0, q: '', eq: null, gdacs: null, china: null, loading: false, error: '', eqRows: null, gdacsRows: null };
+  var dbState = {
+    category: 'earthquake', page: 1, minMag: 0, q: '', usMonth: '', usSev: 'all',
+    eq: null, gdacs: null, china: null, usIndex: null, usByMonth: {},
+    loading: false, error: '', eqRows: null, gdacsRows: null, usRows: null
+  };
   var DB_PAGE_SIZE = 50;
   var dbRequest = 0;
 
   var dbLabels = {
     seismic: { zh: '地震及其他地震动事件', en: 'Seismic events', es: 'Eventos sísmicos', fr: 'Événements sismiques', it: 'Eventi sismici' },
     archiveSource: { zh: '档案来源', en: 'Archive source', es: 'Fuente del archivo', fr: 'Source des archives', it: 'Fonte dell’archivio' },
-    eventId: { zh: '事件编号', en: 'Event ID', es: 'ID del evento', fr: 'Identifiant', it: 'ID evento' }
+    eventId: { zh: '事件编号', en: 'Event ID', es: 'ID del evento', fr: 'Identifiant', it: 'ID evento' },
+    usMonth: { zh: '月份', en: 'Month', es: 'Mes', fr: 'Mois', it: 'Mese' },
+    usEvent: { zh: '预警事件', en: 'Alert event', es: 'Evento de alerta', fr: 'Événement d’alerte', it: 'Evento di allerta' },
+    usStates: { zh: '州/属地', en: 'States / areas', es: 'Estados / áreas', fr: 'États / zones', it: 'Stati / aree' },
+    usMsgType: { zh: '消息类型', en: 'Message type', es: 'Tipo de mensaje', fr: 'Type de message', it: 'Tipo di messaggio' },
+    usMonthsIndexed: { zh: '已索引月份', en: 'Indexed months', es: 'Meses indexados', fr: 'Mois indexés', it: 'Mesi indicizzati' },
+    usNote: {
+      zh: '保留按发布时间采集到的 NWS 天气警报及更新；可按月份与严重级别筛选。',
+      en: 'Retained NWS alert messages and updates sorted newest first. Filter by month or severity below.',
+      es: 'Mensajes e historial del NWS ordenados del más reciente al más antiguo; filtra por mes o gravedad.',
+      fr: 'Messages et mises à jour NWS archivés du plus récent au plus ancien ; filtrez par mois ou gravité.',
+      it: 'Messaggi e aggiornamenti NWS archiviati dal più recente al meno recente; filtra per mese o gravità.'
+    }
   };
   function dbLabel(key) { return dbLabels[key][lang()] || dbLabels[key].en; }
+  function usAreaLabel(code) {
+    var areas = window.NDLiveBulletins && window.NDLiveBulletins.areas;
+    return (areas && areas[code]) ? areas[code] + ' (' + code + ')' : code;
+  }
+  function usSeverityText(sev) {
+    var key = String(sev || '').toLowerCase();
+    if (window.NDLiveBulletins && window.NDLiveBulletins.severityLabel) {
+      return window.NDLiveBulletins.severityLabel(key, lang());
+    }
+    return sev || '—';
+  }
   function dbFormat(value, dateOnly) {
     return window.NDCore.formatLocalDate(value, lang(), dateOnly);
   }
@@ -1137,14 +1215,27 @@
     return key ? web(key) : value || '—';
   }
   function dbCategories() {
-    return [['china', web('chinaStatus')], ['earthquake', dbLabel('seismic')], ['WF', web('gdacsWildfire')], ['FL', web('gdacsFlood')], ['TC', web('gdacsCyclone')], ['DR', web('gdacsDrought')]];
+    return [
+      ['china', web('chinaStatus')],
+      ['us', web('bulletinsNav')],
+      ['earthquake', dbLabel('seismic')],
+      ['WF', web('gdacsWildfire')],
+      ['FL', web('gdacsFlood')],
+      ['TC', web('gdacsCyclone')],
+      ['DR', web('gdacsDrought')],
+      ['VO', web('gdacsVolcano')],
+      ['TS', web('gdacsTsunami')]
+    ];
   }
   function dbCategoryLabel(cat) {
     if (cat === 'china') return web('chinaStatus');
+    if (cat === 'us') return web('bulletinsNav');
     if (cat === 'earthquake') { return web('earthquakeType'); }
     if (cat === 'WF') { return web('gdacsWildfire'); }
     if (cat === 'FL') { return web('gdacsFlood'); }
     if (cat === 'TC') { return web('gdacsCyclone'); }
+    if (cat === 'VO') { return web('gdacsVolcano'); }
+    if (cat === 'TS') { return web('gdacsTsunami'); }
     return web('gdacsDrought');
   }
   function dbPager(pages) {
@@ -1168,27 +1259,112 @@
       '<div id="dbModal" class="db-modal" hidden></div>' +
       '<p class="global-foot global-credits">' + esc(web('credits')) + ': ' +
         '<a href="https://earthquake.usgs.gov" target="_blank" rel="noopener noreferrer">USGS</a> · ' +
-        '<a href="https://www.gdacs.org" target="_blank" rel="noopener noreferrer">GDACS</a>' +
+        '<a href="https://www.gdacs.org" target="_blank" rel="noopener noreferrer">GDACS</a> · ' +
+        '<a href="https://www.weather.gov" target="_blank" rel="noopener noreferrer">NWS</a>' +
       '</p>' +
     '</div></section>';
-    document.title = web('database');
+    window.NDCore.setTitle(web('database'));
     loadDatabase();
+  }
+
+  function normalizeGdacsCatalog(data) {
+    if (data && Array.isArray(data.features)) return data;
+    if (!data || !Array.isArray(data.rows)) throw new Error(web('dataUnavailable'));
+    return {
+      version: data.version || 1,
+      features: data.rows.map(function (r) {
+        var eventtype = r[0] || '';
+        var eventid = r[1];
+        var places = Array.isArray(r[6]) ? r[6] : [];
+        var country = places.map(function (c) { return (c && (c.countryname || c.iso2)) || ''; }).filter(Boolean).join(', ');
+        var iso3 = places.map(function (c) { return (c && c.iso2) || ''; }).filter(Boolean).join(' ');
+        return {
+          type: 'Feature',
+          geometry: { type: 'Point', coordinates: Array.isArray(r[5]) ? r[5] : [] },
+          properties: {
+            eventtype: eventtype,
+            eventid: eventid,
+            alertlevel: r[2] || '',
+            name: r[3] || '',
+            fromdate: r[4] || '',
+            datemodified: r[4] || '',
+            country: country,
+            iso3: iso3,
+            url: { report: eventtype && eventid != null ? 'https://www.gdacs.org/report.aspx?eventtype=' + encodeURIComponent(eventtype) + '&eventid=' + encodeURIComponent(eventid) : '' }
+          }
+        };
+      })
+    };
   }
 
   function loadDatabase() {
     if (!document.getElementById('dbBody')) { return; }
     var category = dbState.category;
-    var key = category === 'earthquake' ? 'eq' : category === 'china' ? 'china' : 'gdacs';
     var request = ++dbRequest;
     dbState.error = '';
+
+    if (category === 'us') {
+      var needIndex = !dbState.usIndex;
+      var targetMonth = dbState.usMonth;
+      var needMonth = !targetMonth || !dbState.usByMonth[targetMonth];
+      dbState.loading = needIndex || needMonth;
+      renderDbBody();
+      if (!dbState.loading) return;
+      (dbState.usIndex
+        ? Promise.resolve(dbState.usIndex)
+        : fetch('public-data/nws-history/index.json', { cache: 'no-cache' }).then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
+      ).then(function (idx) {
+        if (request !== dbRequest) return null;
+        if (!idx || !idx.months) throw new Error(web('dataUnavailable'));
+        dbState.usIndex = idx;
+        var months = Object.keys(idx.months).sort();
+        if (!dbState.usMonth || !idx.months[dbState.usMonth]) {
+          dbState.usMonth = months[months.length - 1] || '';
+        }
+        var m = dbState.usMonth;
+        if (!m) return {};
+        if (dbState.usByMonth[m]) return dbState.usByMonth[m];
+        return fetch('public-data/nws-history/' + encodeURIComponent(m) + '.json', { cache: 'no-cache' }).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        }).then(function (monthData) {
+          if (!monthData || typeof monthData !== 'object') throw new Error(web('dataUnavailable'));
+          dbState.usByMonth[m] = monthData;
+          return monthData;
+        });
+      }).then(function (result) {
+        if (request !== dbRequest || result === null) return;
+        dbState.loading = false;
+        renderDbBody();
+      }).catch(function (err) {
+        if (request !== dbRequest) return;
+        dbState.loading = false;
+        dbState.error = String(err && err.message ? err.message : err);
+        renderDbBody();
+      });
+      return;
+    }
+
+    var key = category === 'earthquake' ? 'eq' : category === 'china' ? 'china' : 'gdacs';
     dbState.loading = !dbState[key];
     renderDbBody();
     if (!dbState.loading) return;
-    var url = category === 'china' ? 'public-data/china-warning-history.json' : category === 'earthquake' ? 'public-data/global-quakes-history.json' : 'public-data/gdacs-disaster-history.json';
-    fetch(url, { cache: 'no-cache' }).then(function (r) {
-      if (!r.ok) { throw new Error('HTTP ' + r.status); }
-      return r.json();
-    }).then(function (data) {
+    var req = key === 'gdacs'
+      ? fetch('public-data/history-catalog/gdacs.json', { cache: 'no-cache' }).then(function (r) {
+          if (r.ok) return r.json();
+          return fetch('public-data/gdacs-disaster-history.json', { cache: 'no-cache' }).then(function (fb) {
+            if (!fb.ok) throw new Error('HTTP ' + fb.status);
+            return fb.json();
+          });
+        }).then(normalizeGdacsCatalog)
+      : fetch(category === 'china' ? 'public-data/china-warning-history.json' : 'public-data/global-quakes-history.json', { cache: 'no-cache' }).then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json();
+        });
+    req.then(function (data) {
       if (request !== dbRequest) { return; }
       var field = key === 'china' ? 'records' : key === 'eq' ? 'rows' : 'features';
       if (!data || !Array.isArray(data[field])) throw new Error(web('dataUnavailable'));
@@ -1210,7 +1386,10 @@
     body.setAttribute('aria-busy', String(dbState.loading));
     if (dbState.loading) { body.innerHTML = '<div class="state-box"><div class="spinner"></div>' + esc(T().loading) + '</div>'; return; }
     if (dbState.error) { body.innerHTML = '<div class="state-box error">' + esc(web('dataUnavailable')) + ' · ' + esc(dbState.error) + ' <button type="button" class="btn btn-outline" data-action="db-retry">' + esc(web('retryFetch')) + '</button></div>'; return; }
-    if (dbState.category === 'china') { renderDbChina(body); } else if (dbState.category === 'earthquake') { renderDbEarthquake(body); } else { renderDbGdacs(body); }
+    if (dbState.category === 'china') { renderDbChina(body); }
+    else if (dbState.category === 'us') { renderDbUs(body); }
+    else if (dbState.category === 'earthquake') { renderDbEarthquake(body); }
+    else { renderDbGdacs(body); }
   }
 
   function dbStat(label, value, recordIndex, magnitude) {
@@ -1236,7 +1415,7 @@
       return '<option value="' + v + '"' + (dbState.minMag === v ? ' selected' : '') + '>' + esc(label) + '</option>';
     }).join('');
     var html = '<div class="db-stats">' +
-      dbStat(web('records'), rows.length) +
+      dbStat(web('totalRecords'), rows.length) +
       dbStat(web('maxMagnitude'), rows.length ? 'M' + max.toFixed(1) : '—', rows.findIndex(function (r) { return Number(r[4]) === max; }), rows.length ? max : null) +
       dbStat(web('historyRange'), rows.length ? dbFormat(rows[rows.length - 1][0], true) + ' → ' + dbFormat(rows[0][0], true) : '—') +
       '</div>' +
@@ -1274,6 +1453,67 @@
         return '<tr class="db-row" data-action="db-row" data-kind="china" data-idx="' + (start + i) + '" tabindex="0"><td>' + esc(dbFormat(dbWarningIssue(a))) + '</td><td>' + esc(dbAlertTitle(a)) + '</td></tr>';
       }).join('') : '<tr><td colspan="2" class="db-empty">' + esc(web('noMatch')) + '</td></tr>') + '</tbody></table></div>' + dbPager(pages);
   }
+
+  function renderDbUs(body) {
+    var idx = dbState.usIndex || {};
+    var monthCounts = idx.months || {};
+    var months = Object.keys(monthCounts).sort().reverse();
+    var monthData = (dbState.usMonth && dbState.usByMonth[dbState.usMonth]) || {};
+    var q = dbState.q.toLowerCase();
+    var allRows = [];
+    Object.keys(monthData).forEach(function (day) {
+      if (Array.isArray(monthData[day])) {
+        monthData[day].forEach(function (item) { allRows.push(item); });
+      }
+    });
+    var rows = allRows.filter(function (r) {
+      var sev = String(r[3] || '').toLowerCase();
+      if (dbState.usSev !== 'all' && sev !== dbState.usSev) return false;
+      if (!q) return true;
+      var states = Array.isArray(r[4]) ? r[4] : [];
+      return [r[2], r[3], states.join(' '), states.map(usAreaLabel).join(' '), r[5], r[0]].join(' ').toLowerCase().includes(q);
+    });
+    rows.sort(function (a, b) { return (Date.parse(b[1]) || 0) - (Date.parse(a[1]) || 0); });
+    dbState.usRows = rows;
+    var pages = Math.max(1, Math.ceil(rows.length / DB_PAGE_SIZE));
+    dbState.page = Math.min(dbState.page, pages);
+    var start = (dbState.page - 1) * DB_PAGE_SIZE;
+    var slice = rows.slice(start, start + DB_PAGE_SIZE);
+    var monthOpts = months.map(function (m) {
+      return '<option value="' + esc(m) + '"' + (dbState.usMonth === m ? ' selected' : '') + '>' + esc(m + ' (' + monthCounts[m] + ')') + '</option>';
+    }).join('');
+    var sevOpts = [['all', web('all')], ['extreme', usSeverityText('extreme')], ['severe', usSeverityText('severe')], ['moderate', usSeverityText('moderate')], ['minor', usSeverityText('minor')]].map(function (opt) {
+      return '<option value="' + esc(opt[0]) + '"' + (dbState.usSev === opt[0] ? ' selected' : '') + '>' + esc(opt[1]) + '</option>';
+    }).join('');
+    body.innerHTML = '<p>' + esc(dbLabel('usNote')) + '</p>' +
+      '<div class="db-stats">' +
+        dbStat(web('totalRecords'), rows.length) +
+        dbStat(dbLabel('usMonthsIndexed'), months.length) +
+        dbStat(web('historyRange'), rows.length ? dbFormat(rows[rows.length - 1][1], true) + ' → ' + dbFormat(rows[0][1], true) : '—') +
+      '</div>' +
+      '<div class="db-toolbar">' +
+        '<input id="dbSearch" class="db-search" data-db-q type="search" value="' + esc(dbState.q) + '" placeholder="' + esc(web('dbSearchHint')) + '" aria-label="' + esc(web('dbSearchHint')) + '">' +
+        '<button type="button" class="db-search-btn" data-action="db-search">' + esc(web('searchTitle')) + '</button>' +
+        '<label class="gfl" for="dbUsMonth">' + esc(dbLabel('usMonth')) + '</label>' +
+        '<select id="dbUsMonth" data-db-usmonth>' + monthOpts + '</select>' +
+        '<label class="gfl" for="dbUsSev">' + esc(web('severity')) + '</label>' +
+        '<select id="dbUsSev" data-db-ussev>' + sevOpts + '</select>' +
+        '<span class="db-count">' + rows.length + ' ' + esc(web('records')) + '</span>' +
+      '</div>' +
+      '<div class="db-table-wrap"><table class="db-table"><thead><tr>' +
+        '<th>' + esc(web('dataTime')) + '</th><th>' + esc(dbLabel('usEvent')) + '</th><th>' + esc(web('severity')) + '</th><th>' + esc(dbLabel('usStates')) + '</th><th>' + esc(dbLabel('usMsgType')) + '</th>' +
+      '</tr></thead><tbody>' +
+      (slice.length ? slice.map(function (r, i) {
+        var sevKey = String(r[3] || '').toLowerCase();
+        var states = (Array.isArray(r[4]) ? r[4] : []).map(usAreaLabel).join(', ') || '—';
+        return '<tr class="db-row" data-action="db-row" data-kind="us" data-idx="' + (start + i) + '" tabindex="0"><td>' + esc(dbFormat(r[1])) + '</td>' +
+          '<td>' + esc(r[2] || '—') + '</td>' +
+          '<td><span class="db-alert ' + esc(sevKey) + '">' + esc(usSeverityText(r[3])) + '</span></td>' +
+          '<td>' + esc(states) + '</td><td>' + esc(r[5] || '—') + '</td></tr>';
+      }).join('') : '<tr><td colspan="5" class="db-empty">' + esc(web('noMatch')) + '</td></tr>') +
+      '</tbody></table></div>' + dbPager(pages);
+  }
+
   function renderDbGdacs(body) {
     var q = dbState.q.toLowerCase();
     var features = ((dbState.gdacs && dbState.gdacs.features) || []).filter(function (f) {
@@ -1341,6 +1581,19 @@
         (warning.Area || []).map(function (area) {
           return '<h3>' + esc(i18n.placeName(area.Name, lang()) || '—') + '</h3><p>' + esc(dbFormat(reliability.warningTime(area.StartTime))) + ' → ' + esc(dbFormat(reliability.warningTime(area.EndTime))) + '</p><p>' + esc(area.Text || area.Summary || '') + '</p>';
         }).join('');
+    } else if (kind === 'us') {
+      var u = (dbState.usRows || [])[idx];
+      if (!u) return;
+      html = '<div class="gkicker">' + esc(web('bulletinsNav')) + '</div>' +
+        '<h2 id="dbRecordTitle">' + esc(u[2] || '—') + '</h2>' +
+        '<div class="db-detail-grid">' +
+          dbField(web('dataTime'), dbFormat(u[1])) +
+          dbField(web('severity'), usSeverityText(u[3])) +
+          dbField(dbLabel('usStates'), (Array.isArray(u[4]) ? u[4] : []).map(usAreaLabel).join(', ') || '—') +
+          dbField(dbLabel('usMsgType'), u[5]) +
+          dbField(dbLabel('eventId'), u[0]) +
+          dbField(dbLabel('archiveSource'), 'National Weather Service (NWS)') +
+        '</div>';
     } else if (kind === 'earthquake') {
       var r = (dbState.eqRows || [])[idx];
       if (!r) { return; }
@@ -1457,7 +1710,7 @@
             '<div class="home-intro">' +
             '<div class="eyebrow">' + esc(s.dataSource || (s.loading ? t.loading : web('chinaTab'))) + '</div>' +
             '<h1 class="hero-title">' + esc(web('overviewTitle')) + '</h1>' +
-            helpDisclosure('china-overview', web('overviewTitle'), [web('overviewSubtitle')]) + '</div>' +
+            helpDisclosure('china-overview', web('overviewTitle'), [web('overviewSubtitle'), explanations.get('levels', l)]) + '</div>' +
             '<div class="hero-location">' +
               '<div class="hero-city">' + esc(displayCity) +
                 '<small>' + esc(displayProvince) + '</small></div>' +
@@ -1515,7 +1768,7 @@
     var focusedSavedCity = viewEl.contains(document.activeElement) &&
       document.activeElement.matches('[data-action="focus-saved-city"]') && document.activeElement.dataset.city;
     viewEl.innerHTML = html;
-    document.title = web('chinaTab');
+    window.NDCore.setTitle(web('chinaTab'));
     explainView();
     if (focusedHelp) viewEl.querySelector('details[data-help="' + CSS.escape(focusedHelp.dataset.help) + '"] summary')?.focus({ preventScroll: true });
     if (refreshParent) {
@@ -1667,7 +1920,7 @@
         '<div id="expandedMap"></div>' +
       '</div>' + window.NDAlertTools.mapList(l) +
     '</div></section>';
-    document.title = t.nationalSituation;
+    window.NDCore.setTitle(t.nationalSituation);
     explainView();
     var map = document.getElementById('expandedMap');
     chinaMap = __require('china-holo').create(map, selectMapCity);
@@ -2188,7 +2441,7 @@
       if (changes.isConnected) changes.innerHTML = revisions.html(items, l);
     }).catch(function () {});
 
-    document.title = l === 'zh' ? (a.type + '预警') : i18n.disasterName(a.type, l);
+    window.NDCore.setTitle(l === 'zh' ? (a.type + '预警') : i18n.disasterName(a.type, l));
     explainView();
     if (parseQuery(location.hash.split('?')[1]).section === 'original') focusDetails('.official-notice summary');
     var agencyInstructions = viewEl.querySelector('.detail-hero .agency-instructions');
@@ -2377,7 +2630,7 @@
 
     viewEl.innerHTML = html;
     window.NDOffline.render(l);
-    document.title = t.tabGuide;
+    window.NDCore.setTitle(t.tabGuide);
     explainView();
   }
 
@@ -2549,7 +2802,7 @@
       '</div></section>';
 
     viewEl.innerHTML = html;
-    document.title = t.tabTools;
+    window.NDCore.setTitle(t.tabTools);
     explainView();
   }
 
@@ -2599,7 +2852,7 @@
         esc: esc,
         T: T,
         viewEl: viewEl,
-        setTitle: function (title) { document.title = title; },
+        setTitle: function (title) { window.NDCore.setTitle(title); },
         explainView: explainView
       });
     }
@@ -2661,7 +2914,8 @@
         }).join('') +
       '</div>' +
       switchRow(t.highContrast, access.contrast === '1', 'toggle-contrast') +
-      switchRow(t.reduceMotion, access.reduceMotion === '1', 'toggle-motion'));
+      switchRow(t.reduceMotion, access.reduceMotion === '1', 'toggle-motion') +
+      switchRow(web('lightTheme'), document.documentElement.dataset.theme === 'light', 'toggle-theme-switch'));
 
     /* 通知 */
     html += foldCard('notif', settingsUI.notifExpanded, t.notifications,
@@ -2720,7 +2974,7 @@
 
     html += '</div></section>';
     viewEl.innerHTML = html;
-    document.title = t.settingsTitle;
+    window.NDCore.setTitle(t.settingsTitle);
     renderDataChecks();
     savedPlaces.render();
     explainView();
@@ -2880,7 +3134,7 @@
       location.replace('#/settings?section=sources' + (query.source ? '&source=' + encodeURIComponent(query.source) : ''));
       return;
     }
-    historyObserver?.disconnect();
+    clearMainHistoryWatchers();
     window.NDRealTimeData.unmount();
     window.NDDatabaseHistory.unmount();
     if (window.NDLiveBulletins) { window.NDLiveBulletins.unmount(); }
@@ -2903,7 +3157,7 @@
         break;
       case '/real-time-data':
         window.NDRealTimeData.mount(viewEl);
-        document.title = web('realTimeData');
+        window.NDCore.setTitle(web('realTimeData'));
         break;
       case '/china': {
         var requestedCity = entering && query.city && districts.getCityGeo(query.city);
@@ -2926,7 +3180,7 @@
         viewEl.innerHTML = '<div class="bulletins-page">' + window.NDLiveBulletins.render(lang(), allBulletins) + '</div>';
         explainView();
         window.NDLiveBulletins.mount(viewEl, lang(), query);
-        document.title = allBulletins ? viewEl.querySelector('h1').textContent : web('bulletinsNav');
+        window.NDCore.setTitle(allBulletins ? viewEl.querySelector('h1').textContent : web('bulletinsNav'));
         if (allBulletins && !preservePosition) focusDetails('.bulletin-head h1');
         break;
       case '/rescue': window.NDRescue.render(viewEl, query); break;
@@ -3018,8 +3272,18 @@
         dbState.category = d.v || 'earthquake';
         dbState.page = 1;
         dbState.q = '';
+        dbState.usSev = 'all';
         renderDatabase();
         break;
+      case 'load-main-history': {
+        var histPanel = document.getElementById('mainHistory');
+        if (histPanel && !histPanel.dataset.started) {
+          histPanel.dataset.started = 'true';
+          clearMainHistoryWatchers();
+          window.NDDatabaseHistory.mount(histPanel);
+        }
+        break;
+      }
       case 'db-retry': loadDatabase(); break;
       case 'db-search': {
         var dbSearch = document.getElementById('dbSearch');
@@ -3115,11 +3379,15 @@
       case 'plan-export': exportPlan(); break;
       case 'toggle-material': toggleMaterial(parseInt(d.index, 10)); break;
       case 'toggle-lang': settingsUI.langExpanded = !settingsUI.langExpanded; renderSettings(); break;
-      case 'toggle-theme': toggleTheme(el); break;
+      case 'toggle-theme':
+      case 'toggle-theme-switch':
+        toggleTheme();
+        break;
       case 'select-lang':
         if (d.code && d.code !== lang()) {
           i18n.setLang(d.code);
           settingsUI.langExpanded = false;
+          ensurePinyin();
           route();
         }
         break;
@@ -3256,9 +3524,33 @@
   }
 
   document.getElementById('app').addEventListener('change', function (e) {
+    var langSel = e.target.closest('[data-action="select-lang-select"]');
+    if (langSel) {
+      if (langSel.value && langSel.value !== lang()) {
+        i18n.setLang(langSel.value);
+        settingsUI.langExpanded = false;
+        ensurePinyin();
+        route();
+      }
+      return;
+    }
     var dbm = e.target.closest('[data-db-minmag]');
     if (dbm) {
       dbState.minMag = parseFloat(dbm.value) || 0;
+      dbState.page = 1;
+      renderDbBody();
+      return;
+    }
+    var dbUsMonth = e.target.closest('[data-db-usmonth]');
+    if (dbUsMonth) {
+      dbState.usMonth = dbUsMonth.value;
+      dbState.page = 1;
+      loadDatabase();
+      return;
+    }
+    var dbUsSev = e.target.closest('[data-db-ussev]');
+    if (dbUsSev) {
+      dbState.usSev = dbUsSev.value || 'all';
       dbState.page = 1;
       renderDbBody();
       return;
@@ -3276,8 +3568,12 @@
       dbState.page = 1;
       renderDbBody();
     } else if (e.key === 'Escape') {
+      var analyticsDlg = document.getElementById('analyticsPrompt');
       var drawer = document.getElementById('navDrawer');
-      if (drawer && drawer.classList.contains('open')) {
+      if (analyticsDlg && analyticsDlg.open) {
+        analyticsDlg.dataset.dismissed = 'true';
+        analyticsDlg.close();
+      } else if (drawer && drawer.classList.contains('open')) {
         closeDrawer();
         document.querySelector('.nav-toggle').focus();
       } else {
@@ -3289,9 +3585,26 @@
     }
   });
 
+  var pinyinLoading = false;
+  function ensurePinyin() {
+    if (lang() === 'zh' || window.pinyinPro || pinyinLoading) return;
+    var loader = window.NDCore && window.NDCore.loadScript;
+    if (!loader) return;
+    pinyinLoading = true;
+    loader('js/pinyin-pro.js?v=20261114n').then(function () {
+      pinyinLoading = false;
+      var curPath = (location.hash || '#/home').split('?')[0];
+      if (lang() !== 'zh' && !document.querySelector('dialog[open], .picker-overlay.open, .search-overlay') &&
+          ['/home', '/china', '/map', '/detail', '/database'].includes(curPath)) {
+        softRerender();
+      }
+    }).catch(function () { pinyinLoading = false; });
+  }
+
   window.addEventListener('hashchange', route);
   if (!location.hash) { location.hash = '#/home'; }
   route();
+  ensurePinyin();
   migrateSavedNotifications(homeState.adcode || wx.getStorageSync(REGION_KEY)?.adcode);
   savedPlaces.check();
 })();
