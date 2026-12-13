@@ -551,9 +551,12 @@
     return '<div class="global-head">' +
         '<div class="global-head-main">' +
           '<h1>' + esc(web('globalTitle')) + '</h1>' + globalOverview() + '</div>' +
-        '<div class="global-mode">' +
-          '<button type="button" class="' + (isLive ? 'active' : '') + '" data-g="mode" data-v="live">' + esc(web('live')) + '</button>' +
-          '<button type="button" class="' + (!isLive ? 'active' : '') + '" data-g="mode" data-v="history">' + esc(web('history')) + '</button>' +
+        '<div class="global-head-actions">' +
+          '<button type="button" class="btn btn-green global-live-list-btn" data-g="live-list">' + esc(web('liveDisasterList')) + '</button>' +
+          '<div class="global-mode">' +
+            '<button type="button" class="' + (isLive ? 'active' : '') + '" data-g="mode" data-v="live">' + esc(web('live')) + '</button>' +
+            '<button type="button" class="' + (!isLive ? 'active' : '') + '" data-g="mode" data-v="history">' + esc(web('history')) + '</button>' +
+          '</div>' +
         '</div>' +
       '</div>' +
       refreshControls() +
@@ -1388,6 +1391,10 @@
         } else { animateView(1, 0, 0, 280); }
         return;
       }
+      if (k === 'live-list') {
+        openLiveDisasterDialog();
+        return;
+      }
       if (k === 'mode' && v && (v !== state.mode || state.error)) {
         if (state.error && !cache.paths) return render(state.el, state.ctx);
         state.error = ''; playbackDate = null;
@@ -1525,6 +1532,52 @@
     return dataRefresh;
   }
 
+  var liveDialog = null;
+  function closeLiveDisasterDialog(restoreFocus) {
+    if (!liveDialog) return;
+    var dlg = liveDialog;
+    liveDialog = null;
+    window.NDDisasterList?.unmount?.();
+    if (dlg.open) dlg.close();
+    dlg.remove();
+    if (restoreFocus !== false) {
+      state.el?.querySelector('.global-live-list-btn')?.focus({ preventScroll: true });
+    }
+  }
+
+  function openLiveDisasterDialog() {
+    if (liveDialog && liveDialog.isConnected) return;
+    closeLiveDisasterDialog(false);
+    var dlg = document.createElement('dialog');
+    dlg.className = 'global-disaster-dialog';
+    dlg.setAttribute('aria-labelledby', 'globalLiveDialogTitle');
+    var closeLabel = window.__modules?.i18n?.t('close', lang()) || 'Close';
+    dlg.innerHTML =
+      '<div class="global-disaster-dialog-head">' +
+        '<h2 id="globalLiveDialogTitle">' + esc(web('liveDisasterList')) + '</h2>' +
+        '<button type="button" class="global-disaster-close" aria-label="' + esc(closeLabel) + '">×</button>' +
+      '</div>' +
+      '<div class="global-disaster-dialog-body"></div>';
+    document.body.appendChild(dlg);
+    liveDialog = dlg;
+    dlg.querySelector('.global-disaster-close')?.addEventListener('click', function () {
+      closeLiveDisasterDialog(true);
+    });
+    dlg.addEventListener('click', function (e) {
+      if (e.target === dlg) closeLiveDisasterDialog(true);
+    });
+    dlg.addEventListener('cancel', function (e) {
+      e.preventDefault();
+      closeLiveDisasterDialog(true);
+    });
+    dlg.showModal();
+    var body = dlg.querySelector('.global-disaster-dialog-body');
+    if (body && window.NDDisasterList) {
+      window.NDDisasterList.render(body, { mode: 'live' }, { embedded: true });
+    }
+    dlg.querySelector('.global-disaster-close')?.focus({ preventScroll: true });
+  }
+
   function render(viewEl, ctx) {
     if (state.el && state.el !== viewEl && state.el.__ndGlobalBound) {
       state.el.removeEventListener('click', onClick);
@@ -1570,6 +1623,7 @@
       });
       window.addEventListener('hashchange', function () {
         if ((location.hash || '').split('?')[0] !== '#/global') {
+          closeLiveDisasterDialog(false);
           disposeMap();
           stopMapAnimation();
           gesture = null;

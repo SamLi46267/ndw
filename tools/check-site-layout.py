@@ -62,7 +62,7 @@ def check_navigation(page, width, height):
     expect(core.locator('a[href="#/rescue"]')).to_be_visible()
     expect(core.locator('a[href="#/rescue"].emergency-action')).to_have_count(0)
     expect(page.locator('.main-actions a')).to_have_text([
-        "China weather & alerts →", "Open Global Hazards →", "U.S. weather alerts →", "Analytics ↓"
+        "China weather & alerts →", "Open Global Alerts →", "U.S. weather alerts →", "Analytics ↓"
     ])
     expect(page.locator('#mainHistory')).to_have_attribute("aria-label", "Analytics")
     page.locator('.main-actions a[href="#/bulletins"]').click()
@@ -80,7 +80,7 @@ def check_navigation(page, width, height):
         alerts_panel = drawer
         emergency = page.locator('[data-panel="emergency"]:visible')
         emergency_panel = drawer
-    for href in ("#/china?section=alerts", "#/bulletins", "#/disasters?mode=live"):
+    for href in ("#/global", "#/china?section=alerts", "#/bulletins"):
         expect(alerts_panel.locator(f'a[href="{href}"]')).to_be_visible()
     if desktop:
         emergency.hover()

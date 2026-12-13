@@ -208,9 +208,8 @@
         (current ? ' aria-current="page"' : '') + '>' + icon + '<span>' + esc(label) + '</span></button>' +
         '<div id="' + id + '" class="site-dropdown-panel" hidden>' + content + '</div></div>';
     }
-    var alertsActive = ['/china','/detail','/bulletins','/bulletins/all','/disasters'].includes(activePath);
-    var core = link('/home', l === 'en' ? 'Home' : web('mainTab'), SVG.iHome, activePath === '/home') +
-      link('/global', labels[0], SVG.iGlobe, ['/global','/map'].includes(activePath));
+    var alertsActive = ['/global','/map','/china','/detail','/bulletins','/bulletins/all','/disasters'].includes(activePath);
+    var core = link('/home', l === 'en' ? 'Home' : web('mainTab'), SVG.iHome, activePath === '/home');
     function rescueLink(label) {
       return link('/rescue', label, SVG.iPin, activePath === '/rescue');
     }
@@ -223,9 +222,9 @@
       '<button type="button" class="site-nav-link" data-action="toggle-theme">' + themeButtonContent() + '</button>';
     var emergency = link('/rescue', web('rescueNav'), SVG.iPin, activePath === '/rescue') +
       link('/tools?section=first-aid', t.firstAid, SVG.iTools, false, 'site-nav-link emergency-action');
-    var alerts = link('/china?section=alerts', web('mainChinaCta'), SVG.iPin, ['/china','/detail'].includes(activePath)) +
-      link('/bulletins', web('bulletinsNav'), SVG.iBell, activePath.startsWith('/bulletins')) +
-      link('/disasters?mode=live', web('globalTab'), SVG.iGlobe, activePath === '/disasters');
+    var alerts = link('/global', web('globalTab'), SVG.iGlobe, ['/global','/map','/disasters'].includes(activePath)) +
+      link('/china?section=alerts', web('mainChinaCta'), SVG.iPin, ['/china','/detail'].includes(activePath)) +
+      link('/bulletins', web('bulletinsNav'), SVG.iBell, activePath.startsWith('/bulletins'));
     navEl.innerHTML =
       '<button type="button" class="skip-content" data-action="skip-content">' + esc(web('skipContent')) + '</button>' +
       '<div class="site-topbar"><a class="brand site-wordmark" href="#/home" aria-label="GeoWarning">' + SVG.brand +
