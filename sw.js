@@ -1,10 +1,10 @@
 /* Cache safety knowledge and application assets, never live warning snapshots. */
-const CACHE = 'ndw-shell-buzzer-callout-v1';
+const CACHE = 'ndw-shell-redesign-v1';
 const CORE_ASSETS = [
   './public-data/rescue-contacts.json',
   './css/hazard-globe.css', './css/hazard-monitor.css', './css/local-outlook.css', './css/source-health.css', './css/offline-guide.css', './css/archive-insights.css', './css/map-playback.css',
   './js/hazard-globe.js', './js/hazard-monitor.js', './js/source-health.js', './js/archive-insights.js', './js/map-playback.js',
-  './', './index.html', './favicon.svg', './manifest.webmanifest', './css/styles.css', './css/interface.css', './css/site-layout.css', './css/theme.css', './assets/orbitron-display.ttf',
+  './', './index.html', './favicon.svg', './manifest.webmanifest', './css/styles.css', './css/interface.css', './css/site-layout.css', './css/theme.css', './css/redesign.css', './assets/orbitron-display.ttf',
   './js/theme-init.js', './js/shim.js', './js/config.js', './js/analytics.js', './js/data.js', './js/guide-en.js', './js/guide-locales.js',
   './js/cities.js', './js/districts.js', './js/china-geo.js', './js/ui-locales.js',
   './js/i18n.js',

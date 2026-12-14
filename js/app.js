@@ -3571,12 +3571,29 @@
     if (event.target.open) openExplanations.add(topic);
     else openExplanations.delete(topic);
   }, true);
+  /* navigator.onLine can stay false (VPN, sandbox) while feeds respond; trust recent successful fetches. */
+  var lastFetchOkAt = 0;
+  if (typeof window.fetch === 'function' && !window.fetch.__ndwTracked) {
+    var nativeFetch = window.fetch;
+    window.fetch = function () {
+      return nativeFetch.apply(this, arguments).then(function (response) {
+        if (response && response.ok) {
+          lastFetchOkAt = Date.now();
+          if (navigator.onLine === false) updateConnectionNotice();
+        }
+        return response;
+      });
+    };
+    window.fetch.__ndwTracked = true;
+  }
   function updateConnectionNotice() {
     var notice = document.getElementById('connectionNotice');
-    if (notice) { notice.hidden = navigator.onLine !== false; notice.textContent = safetyText('offline'); }
+    var reachable = lastFetchOkAt && Date.now() - lastFetchOkAt < 60000;
+    if (notice) { notice.hidden = navigator.onLine !== false || reachable; notice.textContent = safetyText('offline'); }
   }
   window.addEventListener('ndw-offline-ready', updateConnectionNotice);
   window.addEventListener('offline', function () {
+    lastFetchOkAt = 0;
     Object.keys(sessionStatus).forEach(function (key) { sessionStatus[key].unavailable = true; });
     refreshMaps();
     setScanButtonState(nationalSweeping);
