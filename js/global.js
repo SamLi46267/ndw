@@ -4,6 +4,7 @@
   var state = {
     mode: 'live', hmin: 4.5, selected: null, country: null,
     layers: { cities: false, gdacs: true }, mobileOptionsOpen: false,
+    sideCollapsed: false, mobileSheetOpen: false, clusteredMode: false,
     loading: true, error: '', live: null, history: null, el: null, ctx: null,
     zoom: 1, panX: 0, panY: 0, fullscreen: false, gdacsType: 'all', gdacsAlert: 'all', historyRange: '30d'
   };
@@ -44,10 +45,14 @@
     const hints = unavailable3D
       ? ['此设备暂不支持三维显示', '3D unavailable on this device', '3D no disponible', '3D indisponible', '3D non disponibile']
       : ['拖动旋转 · 点击标记查看报告', 'Drag to rotate · Select a marker for details', 'Gira y selecciona un marcador', 'Faites pivoter et sélectionnez un repère', 'Ruota e seleziona un indicatore'];
+    const panelToggle = (state.sideCollapsed
+      ? ['显示事件列表', 'Show events', 'Mostrar eventos', 'Afficher la liste', 'Mostra eventi']
+      : ['收起事件列表', 'Hide events', 'Ocultar eventos', 'Masquer la liste', 'Nascondi eventi'])[index];
     return '<div class="map-projection">' + ['3d', '2d'].map(mode =>
       '<button type="button" data-g="projection" data-v="' + mode + '" aria-pressed="' + (mode === projection) + '">' + mode.toUpperCase() + '</button>'
-    ).join('') + '<span>' + (projection === '3d' || unavailable3D ? hints[index] : '') + '</span>' +
+    ).join('') + '<span class="' + (unavailable3D ? 'is-fallback-note' : '') + '">' + (projection === '3d' || unavailable3D ? hints[index] : '') + '</span>' +
       (country ? '<button type="button" data-g="clear-country">' + esc(country) + ' ×</button>' : '') +
+      '<button type="button" class="global-side-toggle" data-g="toggle-side" aria-expanded="' + (!state.sideCollapsed) + '">' + esc(panelToggle) + '</button>' +
       '<button type="button" data-g="zoom" data-v="fullscreen">⛶ ' + esc(web('fullscreen')) + '</button></div>';
   }
 
@@ -637,7 +642,9 @@
         '" style="--pulse-delay:-' + ((index % 7) * .19).toFixed(2) + 's"></circle>';
     }
     parts.push('<g class="gquakes">');
-    quakes.forEach(function (q, index) {
+    var clusterOn = state.zoom < 3.5;
+    state.clusteredMode = clusterOn;
+    function renderQuakeMarker(q, index) {
       var p = proj(q.lon, q.lat);
       var r = Math.max(2, Math.min(8, 2 + (q.mag - 1) * 1.05));
       var sel = state.selected && state.selected.kind === 'quake' && state.selected.id === q.id;
@@ -647,7 +654,44 @@
         (sel || (liveQuakes && q.mag >= 4.5) ? markerPulse(r + 3, index) : '') +
         '<circle class="core" r="' + r.toFixed(1) + '" fill="' + color + '"></circle>' +
         '<title>M' + q.mag.toFixed(1) + ' · ' + esc(q.place) + '</title></g></g>');
-    });
+    }
+    if (clusterOn && quakes.length > 6) {
+      var cell = 24 / state.zoom;
+      var buckets = new Map();
+      quakes.forEach(function (q, index) {
+        if (state.selected && state.selected.kind === 'quake' && state.selected.id === q.id) {
+          renderQuakeMarker(q, index);
+          return;
+        }
+        var p = proj(q.lon, q.lat);
+        var key = Math.floor(p.x / cell) + ':' + Math.floor(p.y / cell);
+        var b = buckets.get(key);
+        if (!b) buckets.set(key, b = []);
+        b.push([q, index, p]);
+      });
+      buckets.forEach(function (items) {
+        if (items.length < 3) {
+          items.forEach(function (it) { renderQuakeMarker(it[0], it[1]); });
+          return;
+        }
+        var sx = 0, sy = 0, slon = 0, slat = 0, maxMag = 0;
+        items.forEach(function (it) {
+          sx += it[2].x; sy += it[2].y; slon += it[0].lon; slat += it[0].lat;
+          if (it[0].mag > maxMag) maxMag = it[0].mag;
+        });
+        var n = items.length;
+        var cx = sx / n, cy = sy / n;
+        var radius = Math.min(16, 8 + Math.sqrt(n) * 2.1);
+        var color = window.NDCore.magnitudeColor(maxMag, true);
+        parts.push('<g class="gcluster" role="button" tabindex="0" data-cluster-lon="' + (slon / n).toFixed(3) + '" data-cluster-lat="' + (slat / n).toFixed(3) + '" data-cluster-count="' + n + '" transform="translate(' + cx.toFixed(1) + ',' + cy.toFixed(1) + ')" style="color:' + color + '"><g class="gmarker-inner">' +
+          '<circle class="gcluster-ring" r="' + (radius + 2.5).toFixed(1) + '"></circle>' +
+          '<circle class="gcluster-core" r="' + radius.toFixed(1) + '"></circle>' +
+          '<text class="gcluster-count" y=".5" text-anchor="middle" dominant-baseline="central">' + n + '</text>' +
+          '<title>' + esc(n + ' · M' + maxMag.toFixed(1) + ' max') + '</title></g></g>');
+      });
+    } else {
+      quakes.forEach(renderQuakeMarker);
+    }
     parts.push('</g>');
     var gdacs = currentGdacs();
     if (gdacs.length) {
@@ -826,6 +870,15 @@
     zoomAnimation = null;
     zoomDestination = null;
   }
+  function syncClusterState() {
+    if (projection === '2d' && !globe && !gesture && (state.zoom < 3.5) !== state.clusteredMode) paint();
+  }
+  function focusCluster(lon, lat) {
+    if (!Number.isFinite(lon) || !Number.isFinite(lat)) return;
+    var pt = proj(lon, lat);
+    var nextZoom = Math.min(8, Math.max(4, state.zoom * 2.4));
+    animateView(nextZoom, W / 2 - nextZoom * pt.x, H / 2 - nextZoom * pt.y, 260);
+  }
   function setView(z, x, y) {
     state.zoom = z;
     state.panX = x;
@@ -841,6 +894,7 @@
         document.documentElement.classList.contains('reduce-motion') ||
         (state.zoom === z && state.panX === x && state.panY === y)) {
       setView(z, x, y);
+      syncClusterState();
       return;
     }
     var from = { z: state.zoom, x: state.panX, y: state.panY }, started = null;
@@ -851,7 +905,7 @@
       var ease = 1 - Math.pow(1 - t, 3);
       setView(from.z + (z - from.z) * ease, from.x + (x - from.x) * ease, from.y + (y - from.y) * ease);
       if (t < 1) zoomAnimation = requestAnimationFrame(frame);
-      else stopMapAnimation();
+      else { stopMapAnimation(); syncClusterState(); }
     }
     zoomAnimation = requestAnimationFrame(frame);
   }
@@ -1009,12 +1063,13 @@
     paintAfterGesture = false;
     suppressClickUntil = Date.now() + 350;
     if (target) window.NDAlertTools.releaseMapControls();
-    var item = target && target.closest('[data-gdacs], [data-quake], [data-country]');
-    if (item?.dataset.gdacs) selectGdacs(item.dataset.gdacs);
+    var item = target && target.closest('[data-cluster-lon], [data-gdacs], [data-quake], [data-country]');
+    if (item?.dataset.clusterLon) focusCluster(parseFloat(item.dataset.clusterLon), parseFloat(item.dataset.clusterLat));
+    else if (item?.dataset.gdacs) selectGdacs(item.dataset.gdacs);
     else if (item?.dataset.quake) selectQuake(item.dataset.quake);
     else if (item?.dataset.country) selectCountry(item.dataset.country);
     else if (target && state.selected) closeMapSummary();
-    else if (repaint) paint();
+    else if (repaint || (projection === '2d' && !globe && (state.zoom < 3.5) !== state.clusteredMode)) paint();
   }
 
   function coordinates(event) {
@@ -1249,7 +1304,7 @@
       (window.ndwPlaces?.mapNav('global') || '') +
       projectionControls() +
       (days.length ? '<section class="map-playback"></section>' : '') +
-      '<div class="global-layout"><div id="globalMapControls" data-map-control class="global-map-wrap' + (state.fullscreen ? ' gfull' : '') + '">' +
+      '<div class="global-layout' + (state.sideCollapsed ? ' is-side-collapsed' : '') + '"><div id="globalMapControls" data-map-control class="global-map-wrap' + (state.fullscreen ? ' gfull' : '') + '">' +
         (projection === '3d' ? '<div class="hazard-globe"></div>' : mapSvg(quakes)) +
         (state.fullscreen ? '<div class="hazard-monitor" data-map-engage></div>' : '') +
         mapSummary(state.selected) +
@@ -1266,7 +1321,7 @@
         }).join('') + '</div>' : '') +
         ((state.layers.gdacs && state.gdacsType !== 'EQ') ? '<div class="gdacs-legend"><span class="wf">WF</span><span class="fl">FL</span><span class="tc">TC</span><span class="dr">DR</span></div>' : '') +
         (state.fullscreen ? window.NDAlertTools.mapList(lang()) : '') +
-      '</div>' + (state.fullscreen ? '' : window.NDAlertTools.mapList(lang())) + '<aside class="global-side"><nav class="disaster-list-actions" aria-label="' + (window.NDLocale.phrase('灾害列表','Disaster lists',lang())) + '"><a class="btn btn-green" href="#/disasters?mode=' + state.mode + '">' + (state.mode === 'live' ? (window.NDLocale.phrase('查看全部当前灾害','View all live disasters',lang())) : (window.NDLocale.phrase('查看灾害历史','Browse disaster history',lang()))) + ' →</a></nav>' + sideHtml(quakes) + '</aside></div>' +
+      '</div>' + (state.fullscreen ? '' : window.NDAlertTools.mapList(lang())) + '<aside class="global-side' + (state.mobileSheetOpen ? ' is-sheet-expanded' : '') + '"><button type="button" class="gside-mobile-toggle" data-g="toggle-sheet" aria-expanded="' + Boolean(state.mobileSheetOpen) + '"><span class="gside-handle" aria-hidden="true"></span><span>' + esc(label('list')) + '</span></button><nav class="disaster-list-actions" aria-label="' + (window.NDLocale.phrase('灾害列表','Disaster lists',lang())) + '"><a class="btn btn-green" href="#/disasters?mode=' + state.mode + '">' + (state.mode === 'live' ? (window.NDLocale.phrase('查看全部当前灾害','View all live disasters',lang())) : (window.NDLocale.phrase('查看灾害历史','Browse disaster history',lang()))) + ' →</a></nav>' + sideHtml(quakes) + '</aside></div>' +
       '<p class="global-foot global-credits">' + esc(web('credits')) + ': ' +
         '<a href="https://www.gdacs.org" target="_blank" rel="noopener noreferrer">GDACS</a> (EU JRC / UN OCHA) · ' +
         '<a href="https://apizero.cn" target="_blank" rel="noopener noreferrer">极数本源 apizero.cn</a> · ' +
@@ -1331,6 +1386,18 @@
     var g = e.target.closest('[data-g]');
     if (g) {
       var k = g.getAttribute('data-g'), v = g.getAttribute('data-v');
+      if (k === 'toggle-side') {
+        state.sideCollapsed = !state.sideCollapsed;
+        paint();
+        return;
+      }
+      if (k === 'toggle-sheet') {
+        state.mobileSheetOpen = !state.mobileSheetOpen;
+        var aside = state.el.querySelector('.global-side');
+        aside?.classList.toggle('is-sheet-expanded', state.mobileSheetOpen);
+        g.setAttribute('aria-expanded', String(state.mobileSheetOpen));
+        return;
+      }
       if (k === 'clear-country') {
         if (highlighted) inspectCountry(highlighted);
         else selectCountry(state.country);
@@ -1431,6 +1498,11 @@
         paint();
         return;
       }
+      return;
+    }
+    var cl = e.target.closest('[data-cluster-lon]');
+    if (cl) {
+      focusCluster(parseFloat(cl.dataset.clusterLon), parseFloat(cl.dataset.clusterLat));
       return;
     }
     var d = e.target.closest('[data-gdacs]');

@@ -98,14 +98,14 @@
       const x = 52+(i+.5)*step;
       const label = day+' · '+number(count)+(average ? ' · '+t('average')+' '+number(average) : '');
       marks.push('<g data-chart-value="'+esc(label)+'" aria-label="'+esc(label)+'" tabindex="-1">'+
-        '<rect x="'+(x-9)+'" y="'+scale(count)+'" width="18" height="'+(192-scale(count))+'" rx="2" fill="#32b6ae"/>'+
+        '<rect x="'+(x-9)+'" y="'+scale(count)+'" width="18" height="'+(192-scale(count))+'" rx="2.4" fill="#4c8df6"/>'+
         '<text x="'+x+'" y="212" text-anchor="middle">'+day.slice(-2)+'</text><title>'+esc(label)+'</title></g>');
       if (average) {
         const y = scale(average);
         if (previous && Date.parse(day)-previous.date===dayMs) {
-          segments.push('<polyline points="'+previous.x+','+previous.y+' '+x+','+y+'" stroke="#f2b65c"/>');
+          segments.push('<polyline points="'+previous.x+','+previous.y+' '+x+','+y+'" stroke="#f9ab00"/>');
         }
-        segments.push('<circle cx="'+x+'" cy="'+y+'" r="3" fill="#f2b65c"/>');
+        segments.push('<circle cx="'+x+'" cy="'+y+'" r="3" fill="#f9ab00"/>');
         previous = {date:Date.parse(day),x,y};
       }
     }
@@ -144,7 +144,7 @@
       const size = series.get(m)?.size;
       return '<td>'+(size ? '<span class="archive-meter" style="--share:'+100*size/monthLength+'%">'+size+'</span>' : '—')+'</td>';
     }).join('')+'</tr>');
-    return '<p class="hist-caption">'+t('note')+'</p><div class="archive-card"><div class="hist-controls"><label>'+t('daily')+
+    return '<p class="hist-coverage-caveat">'+esc(text('coverageCaveat') || t('coverageNote'))+'</p><p class="hist-caption">'+t('note')+'</p><div class="archive-card"><div class="hist-controls"><label>'+t('daily')+
       '<select data-filter="trend-month">'+options.join('')+'</select></label><span class="archive-key">'+t('average')+'</span></div>'+
       dailyPlot(month,days)+'</div><div class="archive-grid"><section><h3>'+month+' · UTC</h3>'+calendar(month,days)+'</section>'+
       '<section><h3>'+t('season')+'</h3><div class="archive-season">'+means.map((mean,i)=>
@@ -194,7 +194,7 @@
     copy.setAttribute('width',width);
     copy.setAttribute('height',height+36);
     const style = document.createElementNS(svg.namespaceURI,'style');
-    style.textContent = 'svg{background:#101c20} text{font:13px sans-serif;fill:#eef9f6} line{stroke:#536974} polyline{fill:none;stroke-width:2.5}';
+    style.textContent = 'svg{background:#1e1f20} text{font:13px sans-serif;fill:#e3e3e3} line{stroke:#5f6368} polyline{fill:none;stroke-width:2.5}';
     copy.prepend(style,title);
     download(new Blob([new XMLSerializer().serializeToString(copy)],{type:'image/svg+xml'}),'geowarning-chart.svg');
   }

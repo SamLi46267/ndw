@@ -952,7 +952,11 @@
 
   function localStatusSummary(state) {
     var s = homeState;
-    return '<p class="local-status" role="status"><strong>' + esc(localText(state.label)) + '</strong>' +
+    var localState = s.loading ? 'loading' :
+      state.status === 'active' ? 'active' :
+      state.status === 'clear' && state.certain ? 'clear' :
+      state.checkedAt && reliability.freshness(state.checkedAt) === 'outdated' ? 'outdated' : 'unavailable';
+    return '<p class="local-status" data-local-state="' + localState + '" role="status"><strong>' + esc(localText(state.label)) + '</strong>' +
       (s.loading ? '<span>' + esc(T().loading) + '</span>' : '') + '</p>' +
       (s.district && state.checkedAt ? '<p class="local-scope-note">' + esc(localText('cityFeed')) + '</p>' : '') +
       (!state.certain ? '<p class="local-official">' + officialWarningsLink(s.adcode) + '</p>' : '');
@@ -970,6 +974,7 @@
     var notice = [alert.noticeUrl, alert.sourceUrl].find(function (url) {
       return url && !/\/weather-warnings(?:\/|\?|$)/i.test(url);
     });
+    var freshnessKey = historical ? 'outdated' : reliability.freshness(alert.checkedAt || homeState.checkedAt);
     var fields = [[t.affectedArea, scope ? i18n.areaName(scope, alert.cityName, l) || scope : localText('missing')],
       [t.issueBy, alert.issuingAgency ? i18n.orgName(alert.issuingAgency, l) : localText('missing')]];
     if (alert.issuedAt) fields.push([t.issueTime, reliability.beijingTime(alert.issuedAt, l)]);
@@ -980,7 +985,7 @@
     });
     return '<article class="alert-card local-warning-card ' + (historical ? 'local-warning-history' : 'lv-' + esc(alert.level)) + '"' + (urgent ? ' data-urgency="' + alert.level + '"' : '') + '><div class="alert-card-top">' +
       '<span class="level-badge">' + esc(alert.levelName) + '</span><span class="alert-card-type">' +
-      esc(i18n.disasterName(alert.type, l)) + '</span></div><h3><a href="' + detail + '">' + esc(alert.title) + '</a></h3>' +
+      esc(i18n.disasterName(alert.type, l)) + '</span><span class="alert-card-freshness" data-freshness="' + esc(freshnessKey) + '">' + esc(safetyText(freshnessKey)) + '</span></div><h3><a href="' + detail + '">' + esc(alert.title) + '</a></h3>' +
       '<p>' + esc(historical ? localText('pastNotice') : alert.status) + '</p>' +
       (alert.scopeUnconfirmed ? '<p>' + esc(localText('scopeUnknown')) + '</p>' : '') + '<dl>' + fields.map(function (field) {
         return '<div><dt>' + esc(field[0]) + '</dt><dd>' + esc(field[1]) + '</dd></div>';
@@ -1038,6 +1043,58 @@
   }
 
   var globe, globeLoadedAt = 0;
+  var homeMonitorStats = null;
+  function updateHomeMonitors() {
+    var l = lang();
+    var isZh = l === 'zh';
+    var badges = viewEl.querySelectorAll('.main-source-badges .eyebrow[data-feed]');
+    badges.forEach(function (badge) {
+      var feed = badge.dataset.feed;
+      var live = false;
+      if (homeMonitorStats) {
+        if (feed === 'weathercn') live = homeMonitorStats.cnFresh;
+        else if (feed === 'gdacs') live = homeMonitorStats.gdacsFresh;
+        else if (feed === 'apizero' || feed === 'usgs') live = homeMonitorStats.eqFresh;
+      }
+      badge.classList.toggle('is-live', Boolean(live && navigator.onLine !== false));
+    });
+    var grid = viewEl.querySelector('.home-monitors');
+    if (!grid) return;
+    var s = homeMonitorStats;
+    var phrase = function (zh, en, es, fr, it) {
+      return { zh: zh, en: en, es: es, fr: fr, it: it }[l] || en;
+    };
+    var globalVal = s ? (s.eqCount + ' · ' + s.gdacsCount) : '—';
+    var globalSub = s
+      ? (s.eqMax != null ? ('M' + s.eqMax.toFixed(1) + ' max · GDACS ' + s.gdacsCount) : ('GDACS ' + s.gdacsCount)) +
+        (!s.eqFresh && !s.gdacsFresh ? ' · ' + safetyText('outdated') : '')
+      : T().loading;
+    var cnVal = s ? (s.cnAlertCities + ' / ' + s.cnCities) : '—';
+    var cnSub = s
+      ? (s.cnFresh ? web('coverage') + ' · ' + s.cnChecked + '/' + s.cnCities : safetyText('outdated'))
+      : T().loading;
+    var usStatus = window.NDLiveBulletins?.status?.(l);
+    var usVal = usStatus && Number.isFinite(usStatus.count) ? String(usStatus.count) : phrase('实时公告', 'Live CAP', 'CAP vivo', 'CAP direct', 'CAP live');
+    var usSub = usStatus?.label || phrase('全美各州与属地气象通告', 'State choropleth & NWS bulletins', 'Mapa estatal y boletines NWS', 'Carte des États et bulletins NWS', 'Mappa statale e bollettini NWS');
+
+    grid.innerHTML =
+      '<a class="home-monitor-card" href="#/global">' +
+        '<div class="hm-top"><span class="hm-kicker">' + esc(web('globalTab')) + '</span><span class="hm-status' + (s && (s.eqFresh || s.gdacsFresh) ? ' is-fresh' : '') + '">' + esc(s ? (s.eqFresh || s.gdacsFresh ? safetyText('available') : safetyText('outdated')) : T().loading) + '</span></div>' +
+        '<strong class="hm-value" data-home-kpi>' + esc(globalVal) + '</strong>' +
+        '<span class="hm-meta">' + esc(globalSub) + '</span>' +
+      '</a>' +
+      '<a class="home-monitor-card" href="#/china">' +
+        '<div class="hm-top"><span class="hm-kicker">' + esc(web('chinaStatus')) + '</span><span class="hm-status' + (s && s.cnFresh ? ' is-fresh' : '') + '">' + esc(s ? (s.cnFresh ? safetyText('available') : safetyText('outdated')) : T().loading) + '</span></div>' +
+        '<strong class="hm-value" data-home-kpi>' + esc(cnVal) + '</strong>' +
+        '<span class="hm-meta">' + esc(cnSub) + '</span>' +
+      '</a>' +
+      '<a class="home-monitor-card" href="#/bulletins">' +
+        '<div class="hm-top"><span class="hm-kicker">' + esc(web('bulletinsNav')) + '</span><span class="hm-status">' + esc(isZh ? 'NWS 官方源' : 'NWS CAP') + '</span></div>' +
+        '<strong class="hm-value" data-home-kpi>' + esc(usVal) + '</strong>' +
+        '<span class="hm-meta">' + esc(usSub) + '</span>' +
+      '</a>';
+  }
+
   function renderMainGlobe() {
     var canvas = document.getElementById('bgGlobe');
     if (!globe) {
@@ -1045,6 +1102,7 @@
       globe = __require('holo-globe').create(canvas);
     }
     globe.resize();
+    updateHomeMonitors();
 
     var now = Date.now();
     if (now - globeLoadedAt < 60000) return;
@@ -1060,18 +1118,26 @@
       var hazards = [];
       var gdacs = snapshots[0];
       var types = { WF: 'fire', FL: 'flood', TC: 'typhoon', DR: 'drought' };
+      var activeGdacsCount = 0;
+      var gdacsAnyFresh = false;
       for (var feature of (gdacs && gdacs.features) || []) {
         var p = feature.properties || {};
         var coords = feature.geometry && feature.geometry.coordinates;
         if (!coords || !Number.isFinite(coords[0]) || !Number.isFinite(coords[1]) || !GdacsStatus.active(p, now)) continue;
+        activeGdacsCount += 1;
         var fresh = GdacsStatus.fresh(p, now);
+        if (fresh) gdacsAnyFresh = true;
         hazards.push({
           lng: coords[0], lat: coords[1], type: types[p.eventtype],
           color: !fresh ? '#a4b6bc' : p.alertlevel === 'Red' ? '#ff5252' : p.alertlevel === 'Orange' ? '#ff9a3c' : '#43e8a0'
         });
       }
       var earthquakeData = snapshots[1];
-      if (GdacsStatus.quakeSnapshotFresh(earthquakeData, now)) {
+      var eqFresh = GdacsStatus.quakeSnapshotFresh(earthquakeData, now);
+      var eqWin = GdacsStatus.quakeWindow(earthquakeData, now);
+      var eqList = (eqWin && eqWin.quakes) || [];
+      var eqMax = eqList.reduce(function (m, q) { return Number.isFinite(q.magnitude) ? Math.max(m, q.magnitude) : m; }, -Infinity);
+      if (eqFresh) {
         for (var q of GdacsStatus.recentQuakes(earthquakeData, now)) {
           hazards.push({
             lng: q.longitude, lat: q.latitude, type: 'quake',
@@ -1082,10 +1148,14 @@
       var warnings = snapshots[2];
       var entries = (warnings && warnings.entries) || {};
       var cityMarkers = [];
-      for (var city of districts.allCityGeo()) {
+      var allCities = districts.allCityGeo();
+      var cnChecked = 0, cnAlertCities = 0;
+      for (var city of allCities) {
         var entry = entries['/alerts/v1/' + cities.getLocationKey(city.name) + '.json'];
         if (!entry || reliability.freshness(entry.checkedAt, now) !== 'available') continue;
+        cnChecked += 1;
         var list = Array.isArray(entry.data) ? entry.data : entry.data && entry.data.alerts;
+        var cityActive = false;
         for (var alert of Array.isArray(list) ? list : []) {
           if (!alert || !Array.isArray(alert.Area)) continue;
           var description = alert.Description || {};
@@ -1097,12 +1167,20 @@
             }, now) === 'active';
           });
           if (active) {
+            cityActive = true;
             cityMarkers.push({
               lng: city.lng, lat: city.lat, color: (alert.Color && alert.Color.Hex) || '#ffb020'
             });
           }
         }
+        if (cityActive) cnAlertCities += 1;
       }
+      homeMonitorStats = {
+        gdacsCount: activeGdacsCount, gdacsFresh: gdacsAnyFresh,
+        eqCount: eqList.length, eqMax: Number.isFinite(eqMax) ? eqMax : null, eqFresh: eqFresh,
+        cnCities: allCities.length, cnChecked: cnChecked, cnAlertCities: cnAlertCities, cnFresh: cnChecked > 0
+      };
+      updateHomeMonitors();
       globe.setCities(cityMarkers.concat(hazards));
       globe.setDisasters(hazards);
     });
@@ -1118,7 +1196,7 @@
     var root = document.documentElement;
     var theme = root.dataset.theme === 'light' ? 'dark' : 'light';
     root.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f4f6f2' : '#101010';
+    document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f8f9fa' : '#131314';
     try { localStorage.setItem('ndw-theme', theme); } catch (error) { /* The active theme still works. */ }
     var content = themeButtonContent();
     document.querySelectorAll('[data-action="toggle-theme"]').forEach(function (button) {
@@ -1150,9 +1228,9 @@
     var html = '<div class="main-landing">' +
       '<div class="main-landing-inner">' +
         '<section class="main-copy">' +
-          '<div class="main-source-badges"><span class="eyebrow" data-main-source>' + esc(mainSourceLabel()) + '</span>' +
-            ['GDACS', 'APIZERO', 'USGS', 'NWS', 'Open-Meteo'].map(function (source) {
-              return '<span class="eyebrow">' + esc(source) + '</span>';
+          '<div class="main-source-badges"><span class="eyebrow" data-main-source data-feed="weathercn">' + esc(mainSourceLabel()) + '</span>' +
+            [['GDACS', 'gdacs'], ['APIZERO', 'apizero'], ['USGS', 'usgs'], ['NWS', 'nws'], ['Open-Meteo', 'meteo']].map(function (source) {
+              return '<span class="eyebrow" data-feed="' + source[1] + '">' + esc(source[0]) + '</span>';
             }).join('') + '</div>' +
           '<h1>' + esc(web('mainTitle')) + '</h1>' +
           '<p>' + esc(web('mainIntro')) + '</p>' +
@@ -1163,7 +1241,9 @@
             '<a class="btn btn-outline" href="#/home?category=analytics">' + esc(window.NDDatabaseHistory.title()) + ' ↓</a>' +
           '</div>' +
         '</section>' +
+        '<section class="home-monitors" aria-label="' + esc(web('monitorNav')) + '"></section>' +
         savedPlaces.panel() +
+        '<div class="home-section-divider" aria-hidden="true"></div>' +
         '<section id="mainHistory" class="db-body" aria-label="' + esc(window.NDDatabaseHistory.title()) + '"></section>' +
       '</div>' +
     '</div>';
@@ -1171,6 +1251,7 @@
     window.NDCore.setTitle(web('mainTab'));
     document.body.classList.add('main-page');
     renderMainGlobe();
+    updateHomeMonitors();
     savedPlaces.render();
     setupMainHistory();
     explainView();

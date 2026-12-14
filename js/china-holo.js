@@ -41,17 +41,37 @@
     var provinceD = '';
     geo.provinces.features.forEach(function (f) { provinceD += geomPaths(f.geometry); });
 
+    var LABEL_OFFSETS = {
+      '440100': [-8, -8, 'end'],   /* Guangzhou NW */
+      '440600': [-9, 5, 'end'],    /* Foshan W */
+      '440400': [-8, 14, 'end'],   /* Zhuhai SW */
+      '440300': [8, -5, 'start'],  /* Shenzhen E */
+      '810100': [8, 9, 'start'],   /* Hong Kong SE */
+      '820100': [2, 20, 'middle'], /* Macao S */
+      '350100': [7, -7, 'start'],  /* Fuzhou NE */
+      '350500': [8, 2, 'start'],   /* Quanzhou E */
+      '350200': [-7, 12, 'end'],   /* Xiamen SW */
+      '310100': [8, 1, 'start'],   /* Shanghai E */
+      '320500': [-8, 4, 'end'],    /* Suzhou W */
+      '320200': [-7, -7, 'end'],   /* Wuxi NW */
+      '330100': [-7, 11, 'end'],   /* Hangzhou SW */
+      '330200': [8, 9, 'start'],   /* Ningbo SE */
+      '110100': [-7, -7, 'end'],   /* Beijing NW */
+      '120100': [8, 8, 'start']    /* Tianjin SE */
+    };
+
     var cityNodes = '';
     cities.forEach(function (c) {
       var x = X(c.lng).toFixed(1), y = Y(c.lat).toFixed(1);
       var label = window.__modules['i18n'].placeName(c.name, window.__modules['i18n'].getLang()).replace(/市$/, '');
+      var off = LABEL_OFFSETS[c.adcode] || [7, -6, 'start'];
       cityNodes +=
         '<g class="ch-city"' + (onClickCity ? ' role="button" tabindex="0" aria-label="' + label + '"' : '') + ' data-city="' + c.adcode + '" data-name="' + c.name + '">' +
         '<circle class="ch-hit" cx="' + x + '" cy="' + y + '" r="12" fill="transparent"/>' +
         '<circle class="ch-halo" cx="' + x + '" cy="' + y + '" r="9"/>' +
         '<circle class="ch-saved-ring" cx="' + x + '" cy="' + y + '" r="12"/>' +
         '<circle class="ch-dot" cx="' + x + '" cy="' + y + '" r="3.2"/>' +
-        '<text class="ch-label" x="' + (parseFloat(x) + 7) + '" y="' + (parseFloat(y) - 6) + '">' + label + '</text>' +
+        '<text class="ch-label" x="' + (parseFloat(x) + off[0]).toFixed(1) + '" y="' + (parseFloat(y) + off[1]).toFixed(1) + '" text-anchor="' + off[2] + '">' + label + '</text>' +
         '</g>';
     });
 
