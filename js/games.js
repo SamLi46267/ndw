@@ -254,7 +254,8 @@
     }
     if (camera) {
       camera.aspect = width / height;
-      camera.updateProjectionMatrix();
+      if (camera.userData.boardHalfExtent) fitPyroCamera();
+      else camera.updateProjectionMatrix();
     }
   }
 
@@ -1463,6 +1464,27 @@
     return S;
   }
 
+  function fitPyroCamera() {
+    var edge = camera.userData.boardHalfExtent;
+    camera.zoom = 1;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld(true);
+
+    // Fit the platform (including its thickness) and the tallest board pieces.
+    var extent = 0;
+    var corner = new THREE.Vector3();
+    for (var x of [-edge, edge]) {
+      for (var z of [-edge, edge]) {
+        for (var y of [-0.45, 2.75]) {
+          corner.set(x, y, z).project(camera);
+          extent = Math.max(extent, Math.abs(corner.x), Math.abs(corner.y));
+        }
+      }
+    }
+    camera.zoom = 0.9 / extent;
+    camera.updateProjectionMatrix();
+  }
+
   function buildPyroScene(S) {
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0c1a12);
@@ -1472,6 +1494,8 @@
     var span = n * c;
     camera.position.set(span * 0.55, span * 0.85, span * 0.62 + 4);
     camera.lookAt(0, 0, 0);
+    camera.userData.boardHalfExtent = span / 2 + 1;
+    fitPyroCamera();
     makeLights(12, 25, 10);
 
     var ground = new THREE.Mesh(
