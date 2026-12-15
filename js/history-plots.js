@@ -2,9 +2,9 @@
 (function (root) {
   'use strict';
   const {esc} = root.NDCore;
-  const palette = ['#35bfc2','#f59a56','#8b92ed','#e6bd42','#64b977','#d97dad','#69a6e9','#bf915f'];
-  const severityColors = {red:'#f76371',orange:'#f59a56',yellow:'#e6bd42',green:'#64b977',blue:'#69a6e9',
-    extreme:'#d97dad',severe:'#f76371',moderate:'#f59a56',minor:'#e6bd42'};
+  const palette = ['#4c8df6','#24c1e0','#34a853','#f9ab00','#a142f4','#fa7b17','#f538a0','#7cb342'];
+  const severityColors = {red:'#ea4335',orange:'#fa7b17',yellow:'#f9ab00',green:'#34a853',blue:'#4c8df6',
+    extreme:'#d93025',severe:'#e8710a',moderate:'#f29900',minor:'#1a73e8'};
   const severityOrder = ['extreme','red','severe','orange','moderate','yellow','minor','blue','green','unknown'];
   function color(key, axis) {
     if (axis === 'severity') return severityColors[key] || '#909aaf';

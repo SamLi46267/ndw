@@ -716,7 +716,14 @@
     return severityLevels.includes(level) ? t.severity[level] : t.mapSeverityUnknown;
   }
 
-  const api = { render, mount, unmount, loadCurrentBulletins, activeRows, maxSnapshotAge, areas, severityLabel, severityLabels };
+  function status(lang = 'en') {
+    if (!lastBulletins) return null;
+    const t = messages[lang] || messages.en;
+    const rows = activeRows(lastBulletins, Date.now());
+    return { count: rows.length, label: t.total ? t.total(rows.length) : String(rows.length) };
+  }
+
+  const api = { render, mount, unmount, loadCurrentBulletins, activeRows, maxSnapshotAge, areas, severityLabel, severityLabels, status };
   if (typeof module === 'object' && module.exports) module.exports = { ...api, readFeed, loadBulletins, newestBulletins, stateSummaries, mapHtml, territoryMapsHtml, rowHtml, messages };
   else root.NDLiveBulletins = api;
 })(typeof window === 'object' ? window : globalThis);

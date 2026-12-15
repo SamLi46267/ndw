@@ -47,21 +47,21 @@
     };
 
     var lightPalette = {
-      grid: 'rgba(36, 91, 79, .76)',
-      gridBack: 'rgba(36, 91, 79, .17)',
-      dot: 'rgba(35, 97, 81, .55)',
-      dotDim: 'rgba(50, 111, 95, .25)',
-      ring: 'rgba(51, 111, 97, .48)',
-      cityBase: '#526872',
-      land: '#447a6a',
-      link: '#337b65',
-      node: '#32765e',
-      nodePulse: '#245c49',
-      quake: '#a73e32',
-      typhoon: '#39568d',
-      storm: '#5a4691',
-      fire: '#b24e10',
-      flood: '#216985'
+      grid: 'rgba(11, 87, 208, .44)',
+      gridBack: 'rgba(11, 87, 208, .13)',
+      dot: 'rgba(26, 115, 232, .52)',
+      dotDim: 'rgba(68, 71, 70, .18)',
+      ring: 'rgba(11, 87, 208, .48)',
+      cityBase: '#1e3a8a',
+      land: '#0b57d0',
+      link: '#1a73e8',
+      node: '#0b57d0',
+      nodePulse: '#041e49',
+      quake: '#c5221f',
+      typhoon: '#185abc',
+      storm: '#5e35b1',
+      fire: '#d95300',
+      flood: '#0277bd'
     };
     var COL = darkPalette;
 

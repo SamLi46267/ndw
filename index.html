@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://gibs.earthdata.nasa.gov; font-src 'self' data:; connect-src 'self' https://api.weather.gov https://api.open-meteo.com https://earthquake.usgs.gov https://www.gdacs.org https://cloudflareinsights.com https://static.cloudflareinsights.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101010">
+  <meta name="theme-color" content="#131314">
   <meta name="description" content="GeoWarning 汇集中国气象预警、全球地震与 GDACS 灾害报告、美国天气预警及应急防御工具。">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="GeoWarning">
@@ -22,7 +22,7 @@
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <!-- 更新 js/css 后请同步修改下方 ?v= 版本号，避免浏览器继续使用旧缓存 -->
-  <script src="js/theme-init.js?v=overview-preload1"></script>
+  <script src="js/theme-init.js?v=rd2"></script>
   <link rel="stylesheet" href="css/styles.css?v=corner-radii-80">
   <link rel="stylesheet" href="css/interface.css?v=buzzer-callout1">
   <link rel="stylesheet" href="css/theme.css?v=corner-radii-80">
@@ -34,6 +34,7 @@
   <link rel="stylesheet" href="css/archive-insights.css?v=solar2">
   <link rel="stylesheet" href="css/map-playback.css?v=earth1">
   <link rel="stylesheet" href="css/site-layout.css?v=header-dropdowns">
+  <link rel="stylesheet" href="css/redesign.css?v=rd4">
 </head>
 <body>
   <canvas id="bgGlobe" class="bg-globe" aria-hidden="true"></canvas>
@@ -69,8 +70,8 @@
   <script src="js/api.js?v=solar2"></script>
   <!-- 全息视觉模块 -->
   <script src="js/globe-land.js?v=20261114n"></script>
-  <script src="js/holo-globe.js?v=a8e85f01fd5e"></script>
-  <script src="js/china-holo.js?v=solar2"></script>
+  <script src="js/holo-globe.js?v=rd4"></script>
+  <script src="js/china-holo.js?v=rd2"></script>
   <script src="js/charts.js?v=chart-values"></script>
   <!-- 网页主控：共享层 + 路由 + 视图渲染 -->
   <script src="js/app-core.js?v=global-alerts1"></script>
@@ -85,23 +86,24 @@
   <script src="js/hazard-globe.js?v=starfield"></script>
   <script src="js/hazard-monitor.js?v=earth1"></script>
   <script src="js/source-health.js?v=solar2"></script>
-  <script src="js/archive-insights.js?v=history20261213a"></script>
+  <script src="js/archive-insights.js?v=rd2"></script>
   <script src="js/map-playback.js?v=earth1"></script>
-  <script src="js/global.js?v=global-alerts1"></script>
+  <script src="js/global.js?v=rd2"></script>
   <script src="js/unit-help.js?v=20261114n"></script>
   <script src="js/directory-search.js?v=20261114n"></script>
   <script src="js/disaster-list.js?v=global-alerts1"></script>
   <script src="js/rescue.js?v=perf1"></script>
   <script src="js/source-guide.js?v=earth1"></script>
-  <script src="js/live-bulletins.js?v=global-alerts1"></script>
+  <script src="js/live-bulletins.js?v=rd2"></script>
   <script src="js/monitor-observations.js?v=verified-monitoring"></script>
   <script src="js/real-time-data.js?v=chart-values"></script>
   <script src="js/saved-places.js?v=worldwide-places"></script>
   <script src="js/analytics.js?v=perf2"></script>
-  <script src="js/history-plots.js?v=overview-preload1"></script>
+  <script src="js/history-plots.js?v=rd2"></script>
   <script src="js/history-geography.js?v=overview-preload1"></script>
-  <script src="js/database-history.js?v=chart-values"></script>
+  <script src="js/database-history.js?v=rd2"></script>
   <script src="js/offline.js?v=earth1"></script>
-  <script src="js/app.js?v=global-alerts1"></script>
+  <script src="js/ui-motion.js?v=rd2"></script>
+  <script src="js/app.js?v=redesign2"></script>
 </body>
 </html>

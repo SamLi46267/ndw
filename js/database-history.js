@@ -61,6 +61,7 @@
     monthlySources: ["两段时间记录来源不同。","The sources represented differ between these periods.","Las fuentes representadas difieren entre los periodos.","Les sources représentées diffèrent entre les périodes.","Le fonti rappresentate differiscono tra i periodi."],
     monthlyUnavailable: ["计算变化需要两段时间均有记录且所选存档均已加载。", "Change requires matching records in both periods and access to all selected archives.", "El cambio requiere registros en ambos periodos y acceso a todos los archivos seleccionados.", "La variation nécessite des relevés dans les deux périodes et l’accès à toutes les archives sélectionnées.", "La variazione richiede record in entrambi i periodi e l’accesso a tutti gli archivi selezionati."],
     archiveCoverage: ['档案覆盖期间因来源而异，记录数仅反映已存档数据。','Archive coverage varies by source. Counts reflect the records available for each period.','La cobertura varía por fuente. Los recuentos reflejan los registros disponibles.','La couverture varie selon la source. Les totaux reflètent les relevés disponibles.','La copertura varia per fonte. I conteggi riflettono i record disponibili.'],
+    coverageCaveat: ['数据覆盖说明：USGS/APIZERO 始于 2022-08，GDACS 始于 2023-08，且不同来源可能存在采集缺口；记录数变化反映存档覆盖差异，而非灾害实际频率变化。','Coverage caveat: USGS/APIZERO begins 2022-08, GDACS begins 2023-08, and collection gaps may exist; count changes reflect archive coverage rather than disaster frequency.','Nota de cobertura: USGS/APIZERO comienza en 2022-08 y GDACS en 2023-08, con posibles lagunas; los cambios reflejan cobertura de archivo y no frecuencia real.','Avertissement de couverture : USGS/APIZERO débute en 2022-08, GDACS en 2023-08, avec d’éventuelles lacunes ; les écarts reflètent la collecte, non la fréquence réelle.','Nota sulla copertura: USGS/APIZERO inizia nel 2022-08 e GDACS nel 2023-08, con possibili lacune; le variazioni riflettono la copertura d’archivio e non la frequenza reale.'],
     showAllRegions: ["显示所有地区", "Show all regions", "Mostrar todas las regiones", "Afficher toutes les régions", "Mostra tutte le regioni"],
     allPlaces: ["所有地点", "All places", "Todos los lugares", "Tous les lieux", "Tutte le località"],
     coverage: ["来源与覆盖", "Sources and coverage", "Fuentes y cobertura", "Sources et couverture", "Fonti e copertura"],
@@ -697,7 +698,8 @@
         '</span></header><div class="hist-month-cards">' + monthCard('monthPrevious',months.previous) +
         monthCard('monthCurrent',months.current) + '</div><p class="hist-caption">' +
         text('monthlyBasis') + (canCompare ? '' : ' ' + text(!missingSources.length && months.current.count &&
-          months.previous.count ? 'monthlySources' : 'monthlyUnavailable')) + '</p></section>' +
+          months.previous.count ? 'monthlySources' : 'monthlyUnavailable')) + '</p>' +
+        '<p class="hist-coverage-caveat">' + esc(text('coverageCaveat')) + '</p></section>' +
         '<section class="hist-hazard-overview"><header><h3>' + text('type') + '</h3><strong aria-label="' + text('records') + '">' +
         format(filtered.length) + '</strong></header><p class="hist-caption">' + text('filteredHazards') + '</p>' + (kinds.length ? '<div class="hist-bars">' + kinds.map(([type,n])=>
           '<button type="button" data-hist="hazard" value="' + esc(type) + '" aria-pressed="' + (type===category) + '"><span>' + esc(type) + '</span><b>' + format(n) +
