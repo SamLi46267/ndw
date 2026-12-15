@@ -1,12 +1,462 @@
 {
   "source": "USGS",
   "timezone": "UTC",
-  "count": 2281,
+  "count": 2315,
   "range": [
-    1794678689463,
-    1797265251525
+    1794779328120,
+    1797369990177
   ],
   "rows": [
+    [
+      1797369990177,
+      -98.02307892,
+      35.63687134,
+      1.660032034,
+      2.54,
+      "9 km ENE of Calumet, Oklahoma",
+      "earthquake",
+      "ok2026ynlm"
+    ],
+    [
+      1797367855151,
+      -170.8146,
+      51.8352,
+      10,
+      4.6,
+      "181 km SW of Nikolski, Alaska",
+      "earthquake",
+      "us7000u6eh"
+    ],
+    [
+      1797364702237,
+      -150.46,
+      60.514,
+      40.6,
+      3.5,
+      "16 km E of Funny River, Alaska",
+      "earthquake",
+      "aka2026yuhove"
+    ],
+    [
+      1797362588421,
+      127.1355,
+      2.6408,
+      78.919,
+      4.6,
+      "140 km NW of Tobelo, Indonesia",
+      "earthquake",
+      "us7000u6e5"
+    ],
+    [
+      1797361947705,
+      167.218,
+      -15.9244,
+      34.061,
+      5.3,
+      "24 km NW of Norsup, Vanuatu",
+      "earthquake",
+      "us7000u6e1"
+    ],
+    [
+      1797360851818,
+      74.1655,
+      39.6885,
+      10,
+      4.7,
+      "92 km SE of Gul’cha, Kyrgyzstan",
+      "earthquake",
+      "us7000u6dw"
+    ],
+    [
+      1797357979490,
+      -65.909,
+      18.8993333333333,
+      22.87,
+      3.18,
+      "51 km N of Loíza, Puerto Rico",
+      "earthquake",
+      "pr71541618"
+    ],
+    [
+      1797357126042,
+      142.6265,
+      28.5992,
+      10,
+      4.8,
+      "Bonin Islands, Japan region",
+      "earthquake",
+      "us7000u6dl"
+    ],
+    [
+      1797357056766,
+      -62.9573,
+      -20.7411,
+      556.13,
+      4.5,
+      "48 km SE of Boyuibe, Bolivia",
+      "earthquake",
+      "us7000u6dj"
+    ],
+    [
+      1797356160176,
+      -105.59,
+      38.8214,
+      5,
+      2.6,
+      "9 km NW of Guffey, Colorado",
+      "earthquake",
+      "us7000u6e7"
+    ],
+    [
+      1797348405436,
+      23.2459,
+      35.2901,
+      48.9,
+      4.5,
+      "40 km W of Palaióchora, Greece",
+      "earthquake",
+      "us7000u6ca"
+    ],
+    [
+      1797343917501,
+      -27.3185,
+      -60.2123,
+      113.689,
+      5.2,
+      "South Sandwich Islands region",
+      "earthquake",
+      "us7000u6bw"
+    ],
+    [
+      1797343526654,
+      102.2964,
+      -6.2893,
+      10,
+      4.9,
+      "271 km SSW of Pagar Alam, Indonesia",
+      "earthquake",
+      "us7000u6bu"
+    ],
+    [
+      1797342026870,
+      -156.090833333333,
+      19.7793333333333,
+      11.15,
+      2.96,
+      "12 km WNW of Kalaoa, Hawaii",
+      "earthquake",
+      "hv75085072"
+    ],
+    [
+      1797340311274,
+      125.4073,
+      5.6486,
+      53.597,
+      4.9,
+      "3 km WNW of Nuing, Philippines",
+      "earthquake",
+      "us7000u6br"
+    ],
+    [
+      1797339681038,
+      125.4266,
+      5.446,
+      10.769,
+      4.7,
+      "6 km NW of Sarangani, Philippines",
+      "earthquake",
+      "us7000u6bq"
+    ],
+    [
+      1797337122029,
+      -114.2734,
+      31.7744,
+      10,
+      3,
+      "23 km ENE of Golfo de Santa Clara, Mexico",
+      "earthquake",
+      "us7000u6bi"
+    ],
+    [
+      1797337085529,
+      -163.289,
+      53.555,
+      5.9,
+      3.9,
+      "144 km S of False Pass, Alaska",
+      "earthquake",
+      "aka2026ytsfso"
+    ],
+    [
+      1797333684793,
+      -162.548,
+      66.014,
+      5,
+      3.2,
+      "10 km SE of Deering, Alaska",
+      "earthquake",
+      "aka2026ytqitw"
+    ],
+    [
+      1797333681991,
+      -130.2837,
+      50.6721,
+      10,
+      4,
+      "226 km W of Port McNeill, Canada",
+      "earthquake",
+      "us7000u6b8"
+    ],
+    [
+      1797328291542,
+      -176.4916,
+      51.5043,
+      52.078,
+      4.3,
+      "42 km SSE of Adak, Alaska",
+      "earthquake",
+      "us7000u6ay"
+    ],
+    [
+      1797326472908,
+      -152.185,
+      59.612,
+      71.6,
+      2.5,
+      "27 km SW of Anchor Point, Alaska",
+      "earthquake",
+      "aka2026ytmikp"
+    ],
+    [
+      1797325130533,
+      -105.5298,
+      38.83,
+      5,
+      3.1,
+      "8 km N of Guffey, Colorado",
+      "earthquake",
+      "us7000u6ai"
+    ],
+    [
+      1797324775248,
+      -153.317,
+      59.892,
+      150.5,
+      2.5,
+      "45 km ENE of Pedro Bay, Alaska",
+      "earthquake",
+      "aka2026ytljwi"
+    ],
+    [
+      1797322091754,
+      163.9162,
+      59.2538,
+      27.735,
+      4.8,
+      "48 km E of Ossora, Russia",
+      "earthquake",
+      "us7000u6ac"
+    ],
+    [
+      1797317028868,
+      -66.6082,
+      -22.9821,
+      235.282,
+      4.6,
+      "97 km WSW of Abra Pampa, Argentina",
+      "earthquake",
+      "us7000u6a6"
+    ],
+    [
+      1797315717042,
+      163.9549,
+      59.3804,
+      10,
+      5.3,
+      "52 km ENE of Ossora, Russia",
+      "earthquake",
+      "us7000u6a3"
+    ],
+    [
+      1797311706871,
+      126.378,
+      1.2987,
+      39.524,
+      4.7,
+      "125 km WNW of Ternate, Indonesia",
+      "earthquake",
+      "us7000u69t"
+    ],
+    [
+      1797310538345,
+      73.9144,
+      38.4143,
+      142.531,
+      4.3,
+      "27 km N of Murghob, Tajikistan",
+      "earthquake",
+      "us7000u69m"
+    ],
+    [
+      1797303253684,
+      164.2648,
+      59.3096,
+      10,
+      4.8,
+      "68 km E of Ossora, Russia",
+      "earthquake",
+      "us7000u699"
+    ],
+    [
+      1797301540376,
+      125.3333,
+      5.4061,
+      77.804,
+      4.7,
+      "14 km W of Sarangani, Philippines",
+      "earthquake",
+      "us7000u694"
+    ],
+    [
+      1797301199892,
+      129.6835,
+      26.1751,
+      10,
+      4.7,
+      "161 km ESE of Taira, Japan",
+      "earthquake",
+      "us7000u693"
+    ],
+    [
+      1797299385294,
+      -153.57,
+      58.795,
+      82.6,
+      3.3,
+      "90 km NNW of Aleneva, Alaska",
+      "earthquake",
+      "aka2026ysxgzx"
+    ],
+    [
+      1797294324990,
+      -149.759,
+      61.068,
+      37.7,
+      2.5,
+      "17 km NNW of Hope, Alaska",
+      "earthquake",
+      "aka2026ysuleb"
+    ],
+    [
+      1797290866582,
+      -126.0497,
+      40.3875,
+      10,
+      3.1,
+      "152 km W of Ferndale, California",
+      "earthquake",
+      "us7000u67u"
+    ],
+    [
+      1797290175360,
+      -177.9171,
+      -18.1591,
+      576.089,
+      4.5,
+      "292 km E of Levuka, Fiji",
+      "earthquake",
+      "us7000u67r"
+    ],
+    [
+      1797288811189,
+      -155.792,
+      58.426,
+      157,
+      2.7,
+      "58 km ESE of King Salmon, Alaska",
+      "earthquake",
+      "aka2026ysrkdg"
+    ],
+    [
+      1797288507609,
+      -153.123,
+      59.801,
+      121.8,
+      2.5,
+      "55 km E of Pedro Bay, Alaska",
+      "earthquake",
+      "aka2026ysrfpj"
+    ],
+    [
+      1797285264490,
+      176.6571,
+      51.6492,
+      10,
+      4.6,
+      "271 km ESE of Attu Station, Alaska",
+      "earthquake",
+      "us7000u67d"
+    ],
+    [
+      1797284369787,
+      177.1354,
+      51.5492,
+      10,
+      3.2,
+      "Rat Islands, Aleutian Islands, Alaska",
+      "earthquake",
+      "us7000u678"
+    ],
+    [
+      1797283099580,
+      -157.55,
+      57.768,
+      178.8,
+      2.9,
+      "22 km N of Pilot Point, Alaska",
+      "earthquake",
+      "aka2026ysofpz"
+    ],
+    [
+      1797282205171,
+      74.1408,
+      -28.6303,
+      10,
+      4.8,
+      "Mid-Indian Ridge",
+      "earthquake",
+      "us7000u66z"
+    ],
+    [
+      1797280942966,
+      152.7548,
+      44.1877,
+      10,
+      4.5,
+      "east of the Kuril Islands",
+      "earthquake",
+      "us7000u66t"
+    ],
+    [
+      1797276958230,
+      -67.1946666666667,
+      19.4171666666667,
+      27.56,
+      3.2,
+      "102 km N of San Antonio, Puerto Rico",
+      "earthquake",
+      "pr71541588"
+    ],
+    [
+      1797275774899,
+      -147.867,
+      65.954,
+      8.9,
+      3.2,
+      "49 km SSW of Beaver, Alaska",
+      "earthquake",
+      "aka2026yskdsy"
+    ],
     [
       1797265251525,
       146.1037,
@@ -38,6 +488,56 @@
       "us7000u64g"
     ],
     [
+      1797259903247,
+      -163.06,
+      53.152,
+      87.5,
+      2.9,
+      "190 km S of False Pass, Alaska",
+      "earthquake",
+      "aka2026ysbiiu"
+    ],
+    [
+      1797249362310,
+      -162.476,
+      54.169,
+      8,
+      2.5,
+      "97 km SE of False Pass, Alaska",
+      "earthquake",
+      "aka2026yrvmai"
+    ],
+    [
+      1797248148987,
+      -172.728,
+      51.096,
+      20,
+      3.4,
+      "159 km SE of Atka, Alaska",
+      "earthquake",
+      "aka2026yruuue"
+    ],
+    [
+      1797247816630,
+      -162.51,
+      54.183,
+      11.8,
+      2.5,
+      "94 km SE of False Pass, Alaska",
+      "earthquake",
+      "aka2026yrupqv"
+    ],
+    [
+      1797247674364,
+      -168.91,
+      52.242,
+      19.3,
+      2.7,
+      "77 km S of Nikolski, Alaska",
+      "earthquake",
+      "aka2026yrunos"
+    ],
+    [
       1797246405530,
       118.5908,
       -8.2103,
@@ -48,12 +548,12 @@
       "us7000u642"
     ],
     [
-      1797244586569,
-      -160.934,
-      56.146,
-      160.8,
+      1797244586934,
+      -160.879,
+      56.082,
+      158.2,
       2.5,
-      "23 km NE of Nelson Lagoon, Alaska",
+      "22 km ENE of Nelson Lagoon, Alaska",
       "earthquake",
       "aka2026yrsvbb"
     ],
@@ -66,6 +566,16 @@
       "46 km ENE of Ossora, Russia",
       "earthquake",
       "us7000u63y"
+    ],
+    [
+      1797242093618,
+      -167.804,
+      52.824,
+      46.7,
+      2.5,
+      "72 km E of Nikolski, Alaska",
+      "earthquake",
+      "aka2026yrrlcj"
     ],
     [
       1797238838951,
@@ -98,12 +608,12 @@
       "us7000u63p"
     ],
     [
-      1797236428656,
-      -156.158,
-      57.923,
-      136,
-      3.6,
-      "78 km ESE of Egegik, Alaska",
+      1797236428738,
+      -156.174,
+      57.933,
+      134.1,
+      3.7,
+      "77 km ESE of Egegik, Alaska",
       "earthquake",
       "aka2026yrohei"
     ],
@@ -138,6 +648,16 @@
       "us7000u63e"
     ],
     [
+      1797228693163,
+      179.991,
+      51.469,
+      9.2,
+      2.7,
+      "237 km WSW of Adak, Alaska",
+      "earthquake",
+      "aka2026yrjzqc"
+    ],
+    [
       1797224158474,
       156.0153,
       -7.5759,
@@ -146,6 +666,26 @@
       "108 km WNW of Gizo, Solomon Islands",
       "earthquake",
       "us7000u639"
+    ],
+    [
+      1797224124436,
+      -179.972,
+      51.498,
+      8.3,
+      2.8,
+      "234 km WSW of Adak, Alaska",
+      "earthquake",
+      "aka2026yrhliy"
+    ],
+    [
+      1797224123870,
+      -162.228,
+      54.165,
+      14.6,
+      3,
+      "99 km S of King Cove, Alaska",
+      "earthquake",
+      "aka2026yrhlid"
     ],
     [
       1797223900690,
@@ -168,6 +708,46 @@
       "us7000u631"
     ],
     [
+      1797221645612,
+      -159.911,
+      54.557,
+      9.4,
+      2.9,
+      "94 km SSE of Sand Point, Alaska",
+      "earthquake",
+      "aka2026yrgbpg"
+    ],
+    [
+      1797221488117,
+      -159.916,
+      54.512,
+      19.3,
+      2.7,
+      "99 km SSE of Sand Point, Alaska",
+      "earthquake",
+      "aka2026yrfzhx"
+    ],
+    [
+      1797220928889,
+      -169.304,
+      52.443,
+      23.2,
+      2.8,
+      "62 km SSW of Nikolski, Alaska",
+      "earthquake",
+      "aka2026yrfrds"
+    ],
+    [
+      1797219838401,
+      -162.276,
+      54.151,
+      6.8,
+      2.6,
+      "101 km S of King Cove, Alaska",
+      "earthquake",
+      "aka2026yrfbjk"
+    ],
+    [
       1797217677988,
       -25.0963,
       -60.3389,
@@ -178,14 +758,24 @@
       "us7000u62v"
     ],
     [
-      1797217227625,
-      -151.06,
-      57.209,
-      13,
-      2.9,
-      "86 km ESE of Chiniak, Alaska",
+      1797217228349,
+      -151.102,
+      57.169,
+      24.1,
+      3,
+      "86 km SE of Chiniak, Alaska",
       "earthquake",
       "aka2026yrdlzz"
+    ],
+    [
+      1797215475457,
+      -179.996,
+      51.507,
+      12.6,
+      2.7,
+      "236 km WSW of Adak, Alaska",
+      "earthquake",
+      "aka2026yrcqjd"
     ],
     [
       1797214907590,
@@ -196,6 +786,16 @@
       "15 km NW of Pinnacles, CA",
       "earthquake",
       "nc75477986"
+    ],
+    [
+      1797214665094,
+      -160.164,
+      54.516,
+      20,
+      3.2,
+      "93 km SSE of Sand Point, Alaska",
+      "earthquake",
+      "aka2026yrcers"
     ],
     [
       1797214163581,
@@ -218,6 +818,16 @@
       "nc75477976"
     ],
     [
+      1797211445292,
+      -164.882,
+      53.798,
+      43.9,
+      2.5,
+      "69 km ESE of Akutan, Alaska",
+      "earthquake",
+      "aka2026yrajzv"
+    ],
+    [
       1797210636460,
       -123.207168579102,
       39.2701683044434,
@@ -226,6 +836,16 @@
       "1 km NNW of Redwood Valley, CA",
       "earthquake",
       "nc75477956"
+    ],
+    [
+      1797210559508,
+      177.25,
+      51.793,
+      9,
+      3.6,
+      "Rat Islands, Aleutian Islands, Alaska",
+      "earthquake",
+      "aka2026yqzxau"
     ],
     [
       1797210320700,
@@ -268,6 +888,16 @@
       "ci41589800"
     ],
     [
+      1797209629316,
+      -165.48,
+      52.503,
+      5,
+      2.9,
+      "168 km SSE of Unalaska, Alaska",
+      "earthquake",
+      "aka2026yqzkaw"
+    ],
+    [
       1797206457994,
       -99.038,
       28.769,
@@ -298,12 +928,12 @@
       "us7000u628"
     ],
     [
-      1797199790202,
-      -96.4709,
-      16.2543,
+      1797199790130,
+      -96.469,
+      16.248,
       10,
-      5.2,
-      "5 km ESE of Santa Catarina Roatina, Mexico",
+      5.1,
+      "5 km NE of San Andrés Paxtlán, Mexico",
       "earthquake",
       "us7000u61z"
     ],
@@ -418,34 +1048,34 @@
       "us7000u611"
     ],
     [
-      1797173411897,
-      -176.867,
-      51.56,
-      45.5,
-      4.4,
-      "38 km SSW of Adak, Alaska",
+      1797173409854,
+      -176.8851,
+      51.532,
+      41.747,
+      4.3,
+      "41 km SSW of Adak, Alaska",
       "earthquake",
-      "aka2026yqfglf"
+      "us7000u61i"
     ],
     [
-      1797170959748,
-      177.198,
-      51.646,
-      10.5,
-      3.8,
+      1797170958481,
+      177.1235,
+      51.6321,
+      10,
+      3.6,
       "Rat Islands, Aleutian Islands, Alaska",
       "earthquake",
-      "aka2026yqdxai"
+      "us7000u61j"
     ],
     [
-      1797168522269,
-      176.848,
-      51.617,
-      6.1,
-      3.6,
-      "285 km ESE of Attu Station, Alaska",
+      1797168522091,
+      176.747,
+      51.8494,
+      10,
+      3.3,
+      "266 km ESE of Attu Station, Alaska",
       "earthquake",
-      "aka2026yqcnzg"
+      "us7000u61q"
     ],
     [
       1797168432235,
@@ -498,6 +1128,16 @@
       "pr71541488"
     ],
     [
+      1797162878040,
+      -155.886,
+      20.3703333333333,
+      34.55,
+      2.6,
+      "15 km NNW of Hāwī, Hawaii",
+      "earthquake",
+      "hv75084182"
+    ],
+    [
       1797161411520,
       -179.9613,
       51.5064,
@@ -506,16 +1146,6 @@
       "233 km WSW of Adak, Alaska",
       "earthquake",
       "us7000u61k"
-    ],
-    [
-      1797160297940,
-      -155.380172729492,
-      19.2064990997314,
-      29.7999992370605,
-      2.57,
-      "10 km E of Pāhala, Hawaii",
-      "earthquake",
-      "hv75084167"
     ],
     [
       1797158296990,
@@ -678,6 +1308,26 @@
       "us7000u5yi"
     ],
     [
+      1797140388181,
+      -179.993,
+      51.499,
+      6.9,
+      3,
+      "235 km WSW of Adak, Alaska",
+      "earthquake",
+      "aka2026ypmxhb"
+    ],
+    [
+      1797139975052,
+      -154.465,
+      56.989,
+      0.9,
+      2.6,
+      "18 km WNW of Akhiok, Alaska",
+      "earthquake",
+      "aka2026ypmrla"
+    ],
+    [
       1797138159233,
       -173.7887,
       52.2045,
@@ -718,14 +1368,14 @@
       "ci41589472"
     ],
     [
-      1797133406020,
-      -152.7,
-      59.423,
-      72.6,
-      2.6,
-      "44 km W of Nanwalek, Alaska",
+      1797133096340,
+      -152.006,
+      59.488,
+      69.7,
+      2.5,
+      "15 km NNW of Nanwalek, Alaska",
       "earthquake",
-      "aka2026ypjajo"
+      "aka2026ypivxk"
     ],
     [
       1797128758802,
@@ -746,6 +1396,16 @@
       "28 km SSW of Mendi, Papua New Guinea",
       "earthquake",
       "us7000u5xn"
+    ],
+    [
+      1797126048013,
+      -149.786,
+      60.892,
+      30.1,
+      2.5,
+      "8 km WSW of Hope, Alaska",
+      "earthquake",
+      "aka2026ypeyfx"
     ],
     [
       1797125892383,
@@ -778,11 +1438,11 @@
       "tx2026ylfdsi"
     ],
     [
-      1797121952382,
-      -150.981,
-      62.14,
-      76.7,
-      2.6,
+      1797121952381,
+      -150.976,
+      62.139,
+      76.2,
+      2.7,
       "27 km NE of Skwentna, Alaska",
       "earthquake",
       "aka2026ypcqtb"
@@ -796,6 +1456,16 @@
       "36 km WNW of Ollagüe, Chile",
       "earthquake",
       "us7000u5x9"
+    ],
+    [
+      1797121036717,
+      -179.996,
+      51.497,
+      5.3,
+      2.9,
+      "236 km WSW of Adak, Alaska",
+      "earthquake",
+      "aka2026ypcdqb"
     ],
     [
       1797120595925,
@@ -1098,11 +1768,11 @@
       "us7000u5uz"
     ],
     [
-      1797080949689,
-      -30.9467,
-      58.9597,
+      1797080949826,
+      -30.8203,
+      58.9183,
       10,
-      5.1,
+      5.2,
       "Reykjanes Ridge",
       "earthquake",
       "us7000u5ur"
@@ -1818,12 +2488,12 @@
       "hv75083422"
     ],
     [
-      1796961687980,
-      -155.838500976562,
-      19.3374996185303,
-      15.8599996566772,
-      2.66,
-      "13 km SSE of Honaunau-Napoopoo, Hawaii",
+      1796961687770,
+      -155.8515,
+      19.3613333333333,
+      14.42,
+      2.67,
+      "10 km S of Honaunau-Napoopoo, Hawaii",
       "earthquake",
       "hv75083397"
     ],
@@ -1838,14 +2508,14 @@
       "pr2026345001"
     ],
     [
-      1796958950545,
-      177.422,
-      51.886,
-      5,
+      1796958949859,
+      177.4319,
+      51.7802,
+      4.073,
       4.2,
       "Rat Islands, Aleutian Islands, Alaska",
       "earthquake",
-      "aka2026ylqbik"
+      "us7000u5ju"
     ],
     [
       1796958680345,
@@ -1908,12 +2578,12 @@
       "us7000u5i7"
     ],
     [
-      1796953416590,
-      -155.407165527344,
-      18.992000579834,
-      37.3400001525879,
-      2.56,
-      "20 km ESE of Naalehu, Hawaii",
+      1796953416810,
+      -155.410833333333,
+      19.0146666666667,
+      37.07,
+      2.54,
+      "18 km ESE of Naalehu, Hawaii",
       "earthquake",
       "hv75083302"
     ],
@@ -1958,12 +2628,12 @@
       "us7000u5hr"
     ],
     [
-      1796943759687,
-      -150.321,
-      63.241,
-      121.2,
-      2.8,
-      "70 km WSW of Cantwell, Alaska",
+      1796943759654,
+      -150.347,
+      63.245,
+      119.3,
+      2.9,
+      "71 km WSW of Cantwell, Alaska",
       "earthquake",
       "aka2026ylhpud"
     ],
@@ -1976,6 +2646,16 @@
       "235 km WSW of Adak, Alaska",
       "earthquake",
       "aka2026ylhhxq"
+    ],
+    [
+      1796940867079,
+      -179.992,
+      51.501,
+      9.8,
+      3.3,
+      "235 km WSW of Adak, Alaska",
+      "earthquake",
+      "aka2026ylfzzp"
     ],
     [
       1796938488790,
@@ -1998,32 +2678,62 @@
       "us6000uhkr"
     ],
     [
-      1796934477158,
-      -151.459,
-      59.813,
-      72.7,
-      3.1,
+      1796937417318,
+      177.246,
+      51.877,
+      8.5,
+      3.7,
+      "296 km ESE of Attu Station, Alaska",
+      "earthquake",
+      "aka2026ylecdi"
+    ],
+    [
+      1796935546230,
+      -162.584,
+      54.075,
+      6.8,
+      2.9,
+      "101 km SSE of False Pass, Alaska",
+      "earthquake",
+      "aka2026yldbcg"
+    ],
+    [
+      1796934477184,
+      -151.46,
+      59.816,
+      72.1,
+      3.2,
       "8 km E of Nikolaevsk, Alaska",
       "earthquake",
       "aka2026ylclqo"
     ],
     [
-      1796931315891,
-      -150.691,
-      63.581,
-      5,
+      1796934194661,
+      178.475,
+      50.804,
+      16.9,
+      4,
+      "Rat Islands, Aleutian Islands, Alaska",
+      "earthquake",
+      "aka2026ylchom"
+    ],
+    [
+      1796931315811,
+      -150.684,
+      63.588,
+      0.3,
       2.5,
       "51 km E of Denali National Park, Alaska",
       "earthquake",
       "aka2026ylaryx"
     ],
     [
-      1796931200814,
-      -150.935,
-      61.071,
+      1796931200780,
+      -150.928,
+      61.07,
       57.8,
       2.7,
-      "10 km E of Tyonek, Alaska",
+      "11 km E of Tyonek, Alaska",
       "earthquake",
       "aka2026ylaqed"
     ],
@@ -2038,6 +2748,16 @@
       "pr71541253"
     ],
     [
+      1796926934920,
+      -169.31,
+      52.463,
+      20,
+      2.9,
+      "61 km SSW of Nikolski, Alaska",
+      "earthquake",
+      "aka2026ykygqe"
+    ],
+    [
       1796925672412,
       82.4206,
       33.8244,
@@ -2046,6 +2766,36 @@
       "296 km S of Aqqan, China",
       "earthquake",
       "us6000uhj2"
+    ],
+    [
+      1796924400377,
+      -151.411,
+      55.691,
+      5,
+      3.2,
+      "204 km SE of Old Harbor, Alaska",
+      "earthquake",
+      "aka2026ykwvzg"
+    ],
+    [
+      1796924214264,
+      -164.591,
+      53.523,
+      17.2,
+      2.8,
+      "103 km SE of Akutan, Alaska",
+      "earthquake",
+      "aka2026ykwtin"
+    ],
+    [
+      1796922526979,
+      -165.718,
+      53.426,
+      45.1,
+      2.5,
+      "73 km SE of Unalaska, Alaska",
+      "earthquake",
+      "aka2026ykvuyr"
     ],
     [
       1796921807800,
@@ -2278,14 +3028,14 @@
       "aka2026yjwagb"
     ],
     [
-      1796875630710,
-      -162.948,
-      53.959,
-      0.8,
+      1796875630075,
+      -162.9162,
+      53.9269,
+      5.143,
       2.6,
-      "104 km SSE of False Pass, Alaska",
+      "108 km SSE of False Pass, Alaska",
       "earthquake",
-      "aka2026yjvtgn"
+      "us7000u5i2"
     ],
     [
       1796873963766,
@@ -2316,6 +3066,16 @@
       "26 km WNW of Ludlow, CA",
       "earthquake",
       "ci41588016"
+    ],
+    [
+      1796871407734,
+      95.6929,
+      5.105,
+      10,
+      4.5,
+      "42 km SW of Sigli, Indonesia",
+      "earthquake",
+      "us6000uheb"
     ],
     [
       1796870405437,
@@ -3248,14 +4008,14 @@
       "aka2026yhhjaj"
     ],
     [
-      1796755561781,
-      177.242,
-      51.776,
-      13.2,
-      3.3,
+      1796755562054,
+      177.2676,
+      51.8015,
+      11.969,
+      3.1,
       "Rat Islands, Aleutian Islands, Alaska",
       "earthquake",
-      "aka2026yhhadj"
+      "us6000uhc3"
     ],
     [
       1796753602766,
@@ -3828,12 +4588,12 @@
       "us6000ugwf"
     ],
     [
-      1796686320441,
-      -67.051,
-      -19.3709,
-      230.467,
+      1796686320296,
+      -67.0283,
+      -19.3861,
+      234.057,
       4.2,
-      "59 km SSW of Challapata, Bolivia",
+      "60 km SSW of Challapata, Bolivia",
       "earthquake",
       "us6000ugw8"
     ],
@@ -3856,6 +4616,16 @@
       "9 km WSW of Hermosa Beach, CA",
       "earthquake",
       "ci41586944"
+    ],
+    [
+      1796680748398,
+      -178.6362,
+      -15.37,
+      412.911,
+      4.2,
+      "129 km SSW of Leava, Wallis and Futuna",
+      "earthquake",
+      "us7000u65e"
     ],
     [
       1796680334000,
@@ -4338,6 +5108,16 @@
       "tx2026yagxhs"
     ],
     [
+      1796608263759,
+      175.4951,
+      52.2406,
+      10,
+      4.2,
+      "170 km ESE of Attu Station, Alaska",
+      "earthquake",
+      "us7000u64u"
+    ],
+    [
       1796606952914,
       -67.0056,
       -23.4468,
@@ -4366,6 +5146,16 @@
       "57 km S of Whites City, New Mexico",
       "earthquake",
       "tx2026yaeudb"
+    ],
+    [
+      1796604547546,
+      134.5597,
+      -1.0389,
+      35,
+      4.2,
+      "58 km ESE of Manokwari, Indonesia",
+      "earthquake",
+      "us7000u64t"
     ],
     [
       1796602112065,
@@ -5388,6 +6178,16 @@
       "us6000ug04"
     ],
     [
+      1796506616374,
+      47.8033,
+      -37.2538,
+      10,
+      4.7,
+      "Southwest Indian Ridge",
+      "earthquake",
+      "us7000u5mv"
+    ],
+    [
       1796505897836,
       -68.7375,
       -22.0107,
@@ -5928,6 +6728,16 @@
       "ok2026xtoy"
     ],
     [
+      1796430364702,
+      177.0143,
+      52.0805,
+      10,
+      3.9,
+      "273 km ESE of Attu Station, Alaska",
+      "earthquake",
+      "us7000u5m9"
+    ],
+    [
       1796429546929,
       -179.9826,
       51.4922,
@@ -5988,14 +6798,14 @@
       "us6000ufsm"
     ],
     [
-      1796421979637,
-      -179.977,
-      51.503,
-      6.2,
-      3.2,
+      1796421979757,
+      -179.9734,
+      51.5059,
+      9.089,
+      2.9,
       "234 km WSW of Adak, Alaska",
       "earthquake",
-      "aka2026yadpth"
+      "us6000ugwt"
     ],
     [
       1796420962633,
@@ -7288,6 +8098,16 @@
       "aka2026xyledx"
     ],
     [
+      1796340918904,
+      25.5016,
+      34.4552,
+      10,
+      4.1,
+      "63 km SSW of Néa Anatolí, Greece",
+      "earthquake",
+      "us6000uha5"
+    ],
+    [
       1796340490017,
       -177.3904,
       -17.1846,
@@ -7468,12 +8288,12 @@
       "ci41584824"
     ],
     [
-      1796326613170,
-      -121.217330932617,
-      36.5861663818359,
-      6.26999998092651,
+      1796326613180,
+      -121.2275,
+      36.5866666666667,
+      5.81,
       2.52,
-      "9 km NW of Pinnacles, CA",
+      "10 km NW of Pinnacles, CA",
       "earthquake",
       "nc75473291"
     ],
@@ -7628,10 +8448,10 @@
       "us6000ufbq"
     ],
     [
-      1796314557750,
-      -121.355499267578,
-      37.3958320617676,
-      -0.400000005960464,
+      1796314557540,
+      -121.3565,
+      37.3911666666667,
+      -0.11,
       2.54,
       "22 km WSW of Patterson, CA",
       "earthquake",
@@ -7698,12 +8518,12 @@
       "pr71540743"
     ],
     [
-      1796311339830,
-      -124.841331481934,
-      40.3288345336914,
-      10.75,
-      3.47,
-      "47 km W of Petrolia, CA",
+      1796311340770,
+      -124.7945,
+      40.3278333333333,
+      17.38,
+      3.1,
+      "43 km W of Petrolia, CA",
       "earthquake",
       "nc75473166"
     ],
@@ -7728,12 +8548,12 @@
       "us6000ufff"
     ],
     [
-      1796309854100,
-      -124.790664672852,
-      40.3293342590332,
-      16.1000003814697,
-      3.29,
-      "43 km W of Petrolia, CA",
+      1796309853790,
+      -124.824333333333,
+      40.3291666666667,
+      16.15,
+      2.97,
+      "46 km W of Petrolia, CA",
       "earthquake",
       "nc75473151"
     ],
@@ -8998,34 +9818,34 @@
       "aka2026xvwqnl"
     ],
     [
-      1796222128722,
-      176.491,
-      51.609,
-      16.7,
-      3.6,
-      "264 km ESE of Attu Station, Alaska",
+      1796222127265,
+      176.4499,
+      51.6055,
+      10,
+      3.3,
+      "262 km ESE of Attu Station, Alaska",
       "earthquake",
-      "aka2026xvwnpq"
+      "us6000ufqu"
     ],
     [
-      1796221851711,
-      -173.124,
-      52.312,
-      0.7,
-      3.1,
-      "74 km E of Atka, Alaska",
+      1796221851501,
+      -173.1329,
+      52.2658,
+      9.891,
+      3.2,
+      "73 km E of Atka, Alaska",
       "earthquake",
-      "aka2026xvwjnc"
+      "us6000ufqt"
     ],
     [
-      1796221362213,
-      -177.204,
-      51.35,
-      34.3,
-      2.9,
-      "70 km SW of Adak, Alaska",
+      1796221362594,
+      -177.2696,
+      51.4056,
+      35,
+      2.7,
+      "68 km SW of Adak, Alaska",
       "earthquake",
-      "aka2026xvwckj"
+      "us6000ufqe"
     ],
     [
       1796221354946,
@@ -9038,9 +9858,9 @@
       "aka2026xvwckg"
     ],
     [
-      1796220814423,
-      -27.458,
-      45.6407,
+      1796220813220,
+      -27.5468,
+      45.527,
       10,
       4.6,
       "northern Mid-Atlantic Ridge",
@@ -9048,74 +9868,74 @@
       "us6000uflq"
     ],
     [
-      1796220808097,
-      177.001,
-      51.8,
-      0.3,
-      3.9,
-      "284 km ESE of Attu Station, Alaska",
+      1796220808008,
+      177.0149,
+      51.7204,
+      2.357,
+      3.8,
+      "289 km ESE of Attu Station, Alaska",
       "earthquake",
-      "aka2026xvvunu"
+      "us6000uf52"
     ],
     [
-      1796220344362,
-      176.645,
-      51.714,
-      6.1,
-      3.5,
-      "267 km ESE of Attu Station, Alaska",
+      1796220342647,
+      176.5333,
+      51.4082,
+      10,
+      3.3,
+      "279 km SE of Attu Station, Alaska",
       "earthquake",
-      "aka2026xvvnry"
+      "us6000uguj"
     ],
     [
-      1796220235219,
-      177.887,
-      51.948,
-      139.1,
-      2.9,
+      1796220234728,
+      177.8915,
+      51.9187,
+      141.366,
+      3,
       "Rat Islands, Aleutian Islands, Alaska",
       "earthquake",
-      "aka2026xvvmcy"
+      "us6000ugug"
     ],
     [
-      1796219918916,
-      176.878,
-      51.926,
-      3.6,
-      3.1,
-      "271 km ESE of Attu Station, Alaska",
+      1796219918623,
+      176.8517,
+      51.9222,
+      9.18,
+      2.7,
+      "269 km ESE of Attu Station, Alaska",
       "earthquake",
-      "aka2026xvvhoc"
+      "us6000ugua"
     ],
     [
-      1796219865527,
-      177.062,
-      51.694,
-      1.4,
-      3,
+      1796219866191,
+      177.0815,
+      51.7261,
+      8.191,
+      2.5,
       "293 km ESE of Attu Station, Alaska",
       "earthquake",
-      "aka2026xvvgub"
+      "us6000ugu8"
     ],
     [
-      1796219748471,
-      177.383,
-      51.745,
-      9.8,
-      3.1,
+      1796219747326,
+      177.2877,
+      51.8048,
+      9.646,
+      3.2,
       "Rat Islands, Aleutian Islands, Alaska",
       "earthquake",
-      "aka2026xvvfaj"
+      "us6000ufqb"
     ],
     [
-      1796218813789,
-      177.27,
-      51.698,
-      5,
-      2.9,
+      1796218814252,
+      177.3126,
+      51.687,
+      10.557,
+      2.5,
       "Rat Islands, Aleutian Islands, Alaska",
       "earthquake",
-      "aka2026xvurow"
+      "us6000ugu6"
     ],
     [
       1796218214496,
@@ -9128,74 +9948,74 @@
       "aka2026xvuixs"
     ],
     [
-      1796218058986,
-      176.663,
-      51.664,
-      16.2,
-      3.2,
-      "271 km ESE of Attu Station, Alaska",
-      "earthquake",
-      "aka2026xvugrh"
-    ],
-    [
-      1796217819275,
-      -149.968,
-      56.043,
-      5,
-      3.3,
-      "224 km SE of Chiniak, Alaska",
-      "earthquake",
-      "aka2026xvubtq"
-    ],
-    [
-      1796217759885,
-      177.192,
-      51.85,
-      5,
+      1796218057729,
+      176.6251,
+      51.6386,
+      10,
       3,
-      "294 km ESE of Attu Station, Alaska",
+      "270 km ESE of Attu Station, Alaska",
       "earthquake",
-      "aka2026xvucix"
+      "us6000ugu3"
     ],
     [
-      1796217468163,
-      99.9295,
-      -0.6007,
-      111.281,
+      1796217821173,
+      -149.9436,
+      56.1067,
+      10,
+      3.1,
+      "219 km SE of Chiniak, Alaska",
+      "earthquake",
+      "us6000uf51"
+    ],
+    [
+      1796217761339,
+      177.2981,
+      51.8164,
+      10,
+      2.6,
+      "Rat Islands, Aleutian Islands, Alaska",
+      "earthquake",
+      "us6000ugu2"
+    ],
+    [
+      1796217465778,
+      99.9207,
+      -0.6022,
+      89.57,
       5,
-      "21 km W of Pariaman, Indonesia",
+      "22 km W of Pariaman, Indonesia",
       "earthquake",
       "us6000uf1n"
     ],
     [
-      1796216835291,
-      176.959,
-      51.856,
-      2.8,
-      3,
-      "279 km ESE of Attu Station, Alaska",
+      1796216834946,
+      176.914,
+      51.9284,
+      10,
+      2.6,
+      "273 km ESE of Attu Station, Alaska",
       "earthquake",
-      "aka2026xvtozm"
+      "us6000ugu1"
     ],
     [
-      1796216747210,
-      177.11,
-      51.802,
-      1.3,
-      3.1,
+      1796216747510,
+      177.078,
+      51.7684,
+      10,
+      3,
       "291 km ESE of Attu Station, Alaska",
       "earthquake",
-      "aka2026xvtnxh"
+      "us6000ufq9"
     ],
     [
-      1796216515960,
-      177.185,
-      51.468,
-      0.9,
-      3.1,
+      1796216516960,
+      177.1601,
+      51.5454,
+      10,
+      2.9,
       "Rat Islands, Aleutian Islands, Alaska",
       "earthquake",
-      "aka2026xvtkjn"
+      "us6000ugty"
     ],
     [
       1796214150795,
@@ -10278,42 +11098,62 @@
       "us6000ufau"
     ],
     [
-      1796157503776,
-      -166.15,
-      53.868,
-      9.3,
+      1796157504425,
+      -166.2173,
+      53.9398,
+      10.726,
       3.3,
-      "25 km E of Unalaska, Alaska",
+      "22 km ENE of Dutch Harbor, Alaska",
       "earthquake",
-      "aka2026xumppi"
+      "us6000uf76"
     ],
     [
-      1796150748021,
-      -176.5381,
-      51.3852,
-      38.456,
-      4.1,
-      "54 km S of Adak, Alaska",
+      1796156058193,
+      -149.853,
+      56.3096,
+      10,
+      3.1,
+      "206 km SE of Chiniak, Alaska",
+      "earthquake",
+      "us6000uewy"
+    ],
+    [
+      1796152994908,
+      158.0027,
+      -8.7516,
+      10,
+      4.3,
+      "146 km ESE of Gizo, Solomon Islands",
+      "earthquake",
+      "us6000uh01"
+    ],
+    [
+      1796150743065,
+      -176.4348,
+      51.1986,
+      10,
+      4.2,
+      "76 km S of Adak, Alaska",
       "earthquake",
       "us6000uevw"
     ],
     [
-      1796148664267,
-      176.778,
-      51.675,
-      23.7,
-      3.9,
-      "277 km ESE of Attu Station, Alaska",
+      1796148663342,
+      176.8633,
+      51.6943,
+      10,
+      3.6,
+      "281 km ESE of Attu Station, Alaska",
       "earthquake",
-      "aka2026xuhrvv"
+      "us6000ufe7"
     ],
     [
-      1796148170599,
-      -174.1808,
-      -14.3001,
-      9.548,
+      1796148169725,
+      -174.0589,
+      -14.6127,
+      10,
       4.5,
-      "187 km NNW of Hihifo, Tonga",
+      "151 km N of Hihifo, Tonga",
       "earthquake",
       "us6000ufaq"
     ],
@@ -10328,14 +11168,14 @@
       "pr2026335000"
     ],
     [
-      1796147226204,
-      176.946,
-      51.699,
-      17.2,
-      4,
-      "286 km ESE of Attu Station, Alaska",
+      1796147225538,
+      176.9342,
+      51.7599,
+      10,
+      3.8,
+      "282 km ESE of Attu Station, Alaska",
       "earthquake",
-      "aka2026xugxgb"
+      "us6000uf71"
     ],
     [
       1796145314390,
@@ -11498,12 +12338,12 @@
       "us6000uel7"
     ],
     [
-      1796053825277,
-      -91.5825,
-      14.1818,
-      83.91,
+      1796053825642,
+      -91.5417,
+      14.1755,
+      86.779,
       4.7,
-      "26 km WSW of Tiquisate, Guatemala",
+      "22 km WSW of Tiquisate, Guatemala",
       "earthquake",
       "us6000uej0"
     ],
@@ -11548,6 +12388,16 @@
       "us6000ueix"
     ],
     [
+      1796052575162,
+      -178.8703,
+      -33.2462,
+      35,
+      4.4,
+      "south of the Kermadec Islands",
+      "earthquake",
+      "us6000ugs8"
+    ],
+    [
       1796052489300,
       177.45,
       51.782,
@@ -11578,12 +12428,12 @@
       "us6000uel0"
     ],
     [
-      1796051801751,
-      -71.3646,
-      -41.7984,
-      211.722,
-      4.7,
-      "22 km NE of El Bolsón, Argentina",
+      1796051801821,
+      -71.3104,
+      -41.8342,
+      215.324,
+      4.6,
+      "23 km NE of El Bolsón, Argentina",
       "earthquake",
       "us6000ueit"
     ],
@@ -11598,24 +12448,24 @@
       "us6000uevx"
     ],
     [
-      1796050733757,
-      177.328,
-      51.826,
-      8,
-      3.5,
+      1796050734418,
+      177.3605,
+      51.9671,
+      9.659,
+      3.6,
       "Rat Islands, Aleutian Islands, Alaska",
       "earthquake",
-      "aka2026xsfgqt"
+      "us6000uerx"
     ],
     [
-      1796050548987,
-      176.952,
-      51.694,
-      18.4,
+      1796050548190,
+      177.0122,
+      51.5912,
+      10,
       3.6,
-      "287 km ESE of Attu Station, Alaska",
+      "296 km ESE of Attu Station, Alaska",
       "earthquake",
-      "aka2026xsfdzi"
+      "us6000uerw"
     ],
     [
       1796050453326,
@@ -13286,6 +14136,26 @@
       "61 km NNW of Yelizovo, Russia",
       "earthquake",
       "us6000uec7"
+    ],
+    [
+      1795967931439,
+      167.2556,
+      -15.0409,
+      126.175,
+      4.5,
+      "19 km E of Port-Olry, Vanuatu",
+      "earthquake",
+      "us6000ueby"
+    ],
+    [
+      1795965919227,
+      135.0517,
+      -3.1872,
+      10,
+      4.2,
+      "53 km WNW of Nabire, Indonesia",
+      "earthquake",
+      "us6000ufpd"
     ],
     [
       1795965539952,
@@ -16128,12 +16998,12 @@
       "tx2026xeyqni"
     ],
     [
-      1795603057139,
-      -173.7155,
-      51.5078,
-      10,
-      2.7,
-      "83 km SSE of Atka, Alaska",
+      1795603054790,
+      -173.2876,
+      51.4417,
+      35,
+      3,
+      "104 km SE of Atka, Alaska",
       "earthquake",
       "us6000udta"
     ],
@@ -16178,11 +17048,11 @@
       "us6000udeq"
     ],
     [
-      1795600121237,
-      -162.795,
-      54.7172,
-      85.155,
-      3.4,
+      1795600121790,
+      -162.8062,
+      54.7054,
+      81.544,
+      3.5,
       "42 km ESE of False Pass, Alaska",
       "earthquake",
       "us6000udfw"
@@ -16788,12 +17658,12 @@
       "aka2026xgxbxi"
     ],
     [
-      1795521313018,
-      144.4957,
-      13.5637,
-      107.571,
-      5,
-      "24 km WNW of Piti Village, Guam",
+      1795521315263,
+      144.5784,
+      13.903,
+      154.858,
+      4.9,
+      "49 km NNW of Asan-Maina Village, Guam",
       "earthquake",
       "us6000ud73"
     ],
@@ -16838,9 +17708,9 @@
       "tx2026xdcvpg"
     ],
     [
-      1795518374036,
-      65.6995,
-      -17.7049,
+      1795518373590,
+      65.6899,
+      -17.7384,
       10,
       6.4,
       "Mauritius - Reunion region",
@@ -16848,14 +17718,14 @@
       "us6000ud6h"
     ],
     [
-      1795517736859,
-      -160.082,
-      54.583,
-      1,
-      3.4,
-      "88 km SSE of Sand Point, Alaska",
+      1795517740391,
+      -160.0843,
+      54.5647,
+      35,
+      3.3,
+      "89 km SSE of Sand Point, Alaska",
       "earthquake",
-      "aka2026xgvajp"
+      "us6000uds5"
     ],
     [
       1795516388538,
@@ -17408,14 +18278,14 @@
       "aka2026xftavj"
     ],
     [
-      1795466091026,
-      -169.05,
-      52.382,
-      0,
-      4.4,
-      "63 km SSW of Nikolski, Alaska",
+      1795466094270,
+      -169.2347,
+      52.5614,
+      47.714,
+      4.1,
+      "48 km SSW of Nikolski, Alaska",
       "earthquake",
-      "aka2026xfshyn"
+      "us6000ud22"
     ],
     [
       1795461287761,
@@ -17436,6 +18306,16 @@
       "49 km NW of Ninilchik, Alaska",
       "earthquake",
       "aka2026xfozhd"
+    ],
+    [
+      1795457869525,
+      153.678,
+      -4.7794,
+      108.169,
+      4.2,
+      "163 km ESE of Kokopo, Papua New Guinea",
+      "earthquake",
+      "us6000uek3"
     ],
     [
       1795456582168,
@@ -17638,12 +18518,12 @@
       "aka2026xetruw"
     ],
     [
-      1795421404212,
-      82.6405,
-      41.9353,
+      1795421403633,
+      82.7213,
+      41.9724,
       10,
-      4.2,
-      "34 km NW of Kuqa, China",
+      4.7,
+      "33 km NNW of Kuqa, China",
       "earthquake",
       "us6000ucxj"
     ],
@@ -17728,6 +18608,16 @@
       "us6000ucws"
     ],
     [
+      1795412793548,
+      172.3181,
+      -13.6988,
+      631.819,
+      4.3,
+      "Vanuatu region",
+      "earthquake",
+      "us6000ucwp"
+    ],
+    [
       1795411348689,
       157.92,
       49.834,
@@ -17758,12 +18648,32 @@
       "us6000ucwk"
     ],
     [
-      1795407499641,
-      153.6467,
-      -4.7591,
-      98.944,
+      1795408115361,
+      171.5648,
+      -23.3485,
+      10,
+      4.5,
+      "southeast of the Loyalty Islands",
+      "earthquake",
+      "us6000uejn"
+    ],
+    [
+      1795407543526,
+      -175.2116,
+      -24.7868,
+      10,
+      4.8,
+      "south of Tonga",
+      "earthquake",
+      "us6000uejm"
+    ],
+    [
+      1795407501163,
+      153.5953,
+      -4.8331,
+      115.538,
       5,
-      "159 km ESE of Kokopo, Papua New Guinea",
+      "156 km ESE of Kokopo, Papua New Guinea",
       "earthquake",
       "us6000ucwd"
     ],
@@ -17778,11 +18688,11 @@
       "aka2026xekfce"
     ],
     [
-      1795403272031,
-      172.2236,
-      -13.5634,
-      595.973,
-      4.9,
+      1795403273362,
+      172.2542,
+      -13.6292,
+      615.38,
+      4.5,
       "Vanuatu region",
       "earthquake",
       "us6000ucw1"
@@ -17998,14 +18908,14 @@
       "us6000uh13"
     ],
     [
-      1795379130304,
-      -163.422,
-      55.398,
-      183.8,
-      2.8,
-      "50 km WNW of Cold Bay, Alaska",
+      1795379129625,
+      -163.4595,
+      55.385,
+      186.924,
+      3.1,
+      "51 km WNW of Cold Bay, Alaska",
       "earthquake",
-      "aka2026xdvzhu"
+      "us6000uh12"
     ],
     [
       1795377209590,
@@ -18478,24 +19388,44 @@
       "nc75469982"
     ],
     [
-      1795290746507,
-      100.7174,
-      -0.9875,
-      147.806,
-      4.2,
-      "21 km SSE of Solok, Indonesia",
+      1795290845592,
+      -173.5328,
+      -20.1146,
+      10,
+      4.5,
+      "91 km ESE of Fangale’ounga, Tonga",
+      "earthquake",
+      "us6000udxp"
+    ],
+    [
+      1795290744496,
+      100.6431,
+      -0.9713,
+      126.838,
+      4.3,
+      "18 km S of Solok, Indonesia",
       "earthquake",
       "us6000ucnl"
     ],
     [
-      1795290274265,
-      -179.173,
-      51.15,
-      16.8,
-      4,
-      "193 km WSW of Adak, Alaska",
+      1795290274149,
+      -179.2043,
+      51.1738,
+      26.219,
+      3.8,
+      "194 km WSW of Adak, Alaska",
       "earthquake",
-      "aka2026xbypfs"
+      "us6000ucpg"
+    ],
+    [
+      1795288283383,
+      151.4759,
+      46.2548,
+      45.077,
+      4.3,
+      "Kuril Islands",
+      "earthquake",
+      "us6000udxn"
     ],
     [
       1795287783330,
@@ -18508,32 +19438,62 @@
       "us6000ucni"
     ],
     [
-      1795282862389,
-      -68.3927,
-      -21.2842,
-      124.788,
+      1795285716889,
+      126.3965,
+      3.3293,
+      48.59,
       4.3,
-      "15 km WSW of Ollagüe, Chile",
+      "251 km SSE of Sarangani, Philippines",
+      "earthquake",
+      "us6000udxm"
+    ],
+    [
+      1795282861918,
+      -68.3965,
+      -21.3267,
+      130.033,
+      4.3,
+      "18 km SW of Ollagüe, Chile",
       "earthquake",
       "us6000ucn9"
     ],
     [
-      1795282244504,
-      140.131,
-      34.4089,
-      65.465,
-      4.6,
-      "68 km SSE of Tateyama, Japan",
+      1795282633513,
+      167.2497,
+      -14.6922,
+      103.778,
+      4.4,
+      "43 km NNE of Port-Olry, Vanuatu",
+      "earthquake",
+      "us6000udxl"
+    ],
+    [
+      1795282560545,
+      126.4305,
+      9.0232,
+      59.841,
+      4.4,
+      "18 km ENE of Bacolod, Philippines",
+      "earthquake",
+      "us6000udxk"
+    ],
+    [
+      1795282246010,
+      140.0632,
+      34.3926,
+      76.979,
+      4.5,
+      "67 km SSE of Tateyama, Japan",
       "earthquake",
       "us6000ucn8"
     ],
     [
-      1795281261477,
-      -80.988,
-      8.0091,
+      1795281261656,
+      -80.9816,
+      7.9994,
       10,
-      4.5,
-      "0 km SSW of La Colorada, Panama",
+      4.4,
+      "1 km S of La Colorada, Panama",
       "earthquake",
       "us6000ucn2"
     ],
@@ -19018,14 +19978,34 @@
       "us6000udr9"
     ],
     [
-      1795206591959,
-      -31.6011,
-      58.4869,
+      1795207191729,
+      129.142,
+      -7.1788,
+      142.324,
+      4.4,
+      "279 km ENE of Lospalos, Timor Leste",
+      "earthquake",
+      "us6000udr6"
+    ],
+    [
+      1795206591728,
+      -31.6427,
+      58.4664,
       10,
       4.4,
       "Reykjanes Ridge",
       "earthquake",
       "us6000uce0"
+    ],
+    [
+      1795201903885,
+      165.6241,
+      -13.6058,
+      10,
+      4.6,
+      "210 km W of Sola, Vanuatu",
+      "earthquake",
+      "us6000udr5"
     ],
     [
       1795201646037,
@@ -19038,12 +20018,12 @@
       "aka2026xabinn"
     ],
     [
-      1795201494178,
-      166.2638,
-      -47.5959,
+      1795201494336,
+      166.0851,
+      -47.5431,
       10,
       4.2,
-      "192 km SW of Bluff, New Zealand",
+      "198 km SW of Riverton, New Zealand",
       "earthquake",
       "us6000ucdj"
     ],
@@ -19058,14 +20038,24 @@
       "aka2026xaapef"
     ],
     [
-      1795197195442,
-      167.29,
-      -14.835,
-      94.53,
-      5.1,
-      "32 km NE of Port-Olry, Vanuatu",
+      1795197197871,
+      167.2269,
+      -14.8219,
+      115.577,
+      5,
+      "29 km NE of Port-Olry, Vanuatu",
       "earthquake",
       "us6000ucd6"
+    ],
+    [
+      1795197027601,
+      106.8239,
+      -7.5337,
+      43.385,
+      4.1,
+      "67 km SSE of Pelabuhanratu, Indonesia",
+      "earthquake",
+      "us6000udr4"
     ],
     [
       1795193567200,
@@ -19208,19 +20198,19 @@
       "aka2026wzlaba"
     ],
     [
-      1795171975274,
-      -178.0132,
-      -19.4364,
-      622.356,
+      1795171975553,
+      -178.0427,
+      -19.5207,
+      614.01,
       4.4,
       "Fiji region",
       "earthquake",
       "us6000uc8p"
     ],
     [
-      1795171724362,
-      171.1906,
-      -24.6606,
+      1795171724181,
+      171.2297,
+      -24.712,
       10,
       4.7,
       "southeast of the Loyalty Islands",
@@ -19228,9 +20218,9 @@
       "us6000uc8k"
     ],
     [
-      1795170601069,
-      171.4327,
-      -24.7463,
+      1795170600934,
+      171.3902,
+      -24.6964,
       10,
       5,
       "southeast of the Loyalty Islands",
@@ -19458,22 +20448,32 @@
       "aka2026wyyiax"
     ],
     [
-      1795143438070,
-      -69.1883,
-      -31.4302,
-      113.86,
+      1795144612812,
+      20.9923,
+      37.6044,
+      10,
+      4.4,
+      "19 km SE of Lithakiá, Greece",
+      "earthquake",
+      "us6000udql"
+    ],
+    [
+      1795143438063,
+      -69.1891,
+      -31.4137,
+      111.138,
       4.8,
-      "24 km ESE of Calingasta, Argentina",
+      "23 km ESE of Calingasta, Argentina",
       "earthquake",
       "us6000uc5s"
     ],
     [
-      1795137607698,
-      138.4096,
-      31.9627,
-      312.575,
-      4.2,
-      "293 km S of Ōyama, Japan",
+      1795137605720,
+      138.4619,
+      31.9829,
+      291.27,
+      4.1,
+      "291 km S of Ōyama, Japan",
       "earthquake",
       "us6000uc4z"
     ],
@@ -19756,6 +20756,16 @@
       "27 km ESE of Chiniak, Alaska",
       "earthquake",
       "aka2026wxuoaf"
+    ],
+    [
+      1795094000125,
+      167.4763,
+      -15.1861,
+      122.007,
+      4.3,
+      "46 km ESE of Port-Olry, Vanuatu",
+      "earthquake",
+      "us6000udp9"
     ],
     [
       1795093763372,
@@ -22146,676 +23156,6 @@
       "7 km S of Knik, Alaska",
       "earthquake",
       "aka2026wraoug"
-    ],
-    [
-      1794778641794,
-      70.8326,
-      36.4923,
-      196.642,
-      4.9,
-      "41 km S of Jurm, Afghanistan",
-      "earthquake",
-      "us7000tyga"
-    ],
-    [
-      1794776429551,
-      -156.995,
-      56.758,
-      69.6,
-      2.5,
-      "87 km SSE of Ugashik, Alaska",
-      "earthquake",
-      "aka2026wqyzpo"
-    ],
-    [
-      1794775917544,
-      128.7226,
-      -5.9198,
-      318.061,
-      5,
-      "253 km SSE of Ambon, Indonesia",
-      "earthquake",
-      "us7000tyg6"
-    ],
-    [
-      1794773334808,
-      -156.397,
-      58.319,
-      0.1,
-      2.6,
-      "43 km SSE of King Salmon, Alaska",
-      "earthquake",
-      "aka2026wqxgxw"
-    ],
-    [
-      1794772687107,
-      -119.0525,
-      39.31,
-      7.1651,
-      3.05,
-      "18 km SE of Silver Springs, Nevada",
-      "earthquake",
-      "nn00927024"
-    ],
-    [
-      1794772565998,
-      104.0914,
-      -5.7493,
-      60.249,
-      4.2,
-      "134 km WSW of Bandar Lampung, Indonesia",
-      "earthquake",
-      "us6000ud0j"
-    ],
-    [
-      1794772058312,
-      -153.544,
-      57.306,
-      42.9,
-      2.5,
-      "18 km NW of Old Harbor, Alaska",
-      "earthquake",
-      "aka2026wqwoem"
-    ],
-    [
-      1794771518931,
-      126.2344,
-      4.8602,
-      85.512,
-      4.4,
-      "104 km SE of Sarangani, Philippines",
-      "earthquake",
-      "us7000tyg0"
-    ],
-    [
-      1794768741874,
-      -69.7906,
-      -17.5148,
-      164.035,
-      4.1,
-      "24 km E of Estique, Peru",
-      "earthquake",
-      "us7000tyfr"
-    ],
-    [
-      1794767132230,
-      -156.382,
-      55.483,
-      5,
-      2.6,
-      "155 km SE of Chignik, Alaska",
-      "earthquake",
-      "aka2026wqtvhn"
-    ],
-    [
-      1794764916669,
-      70.9939,
-      36.078,
-      97.612,
-      5,
-      "73 km N of Pārūn, Afghanistan",
-      "earthquake",
-      "us7000tyfh"
-    ],
-    [
-      1794762829968,
-      -149.461,
-      62.2,
-      9.4,
-      3.5,
-      "20 km ENE of Susitna North, Alaska",
-      "earthquake",
-      "aka2026wqrlbd"
-    ],
-    [
-      1794758776041,
-      130.3828,
-      -6.0634,
-      133.694,
-      4.2,
-      "266 km W of Tual, Indonesia",
-      "earthquake",
-      "us7000tyfb"
-    ],
-    [
-      1794757964490,
-      -67.8496666666667,
-      19.467,
-      49.52,
-      3.4,
-      "114 km NNE of Punta Cana, Dominican Republic",
-      "earthquake",
-      "pr71539328"
-    ],
-    [
-      1794757274666,
-      122.1839,
-      1.7296,
-      484.486,
-      5.1,
-      "164 km NW of Gorontalo, Indonesia",
-      "earthquake",
-      "us7000tyf4"
-    ],
-    [
-      1794756349835,
-      -150.841,
-      64.971,
-      17.1,
-      2.5,
-      "10 km WSW of Manley Hot Springs, Alaska",
-      "earthquake",
-      "aka2026wqnvmg"
-    ],
-    [
-      1794753123512,
-      94.6731,
-      19.9902,
-      80.226,
-      4.4,
-      "29 km SW of Minbu, Burma (Myanmar)",
-      "earthquake",
-      "us7000tyeu"
-    ],
-    [
-      1794752996341,
-      -106.8021,
-      36.2525,
-      10,
-      3,
-      "2 km N of Capulin, New Mexico",
-      "earthquake",
-      "us7000tyet"
-    ],
-    [
-      1794752430226,
-      -148.187,
-      62.973,
-      68.3,
-      2.6,
-      "60 km SE of Cantwell, Alaska",
-      "earthquake",
-      "aka2026wqlqvn"
-    ],
-    [
-      1794752275575,
-      126.2461,
-      9.7806,
-      35,
-      4.6,
-      "15 km E of Union, Philippines",
-      "earthquake",
-      "us7000tyes"
-    ],
-    [
-      1794750135042,
-      126.11,
-      9.6799,
-      35,
-      5.5,
-      "8 km S of Union, Philippines",
-      "earthquake",
-      "us6000ud0r"
-    ],
-    [
-      1794750099470,
-      126.2599,
-      9.8669,
-      35,
-      5.5,
-      "17 km E of Pilar, Philippines",
-      "earthquake",
-      "us7000tyek"
-    ],
-    [
-      1794749076555,
-      -144.284,
-      67.242,
-      1.9,
-      3.4,
-      "69 km NNW of Chalkyitsik, Alaska",
-      "earthquake",
-      "aka2026wqjupw"
-    ],
-    [
-      1794747098361,
-      -156.278,
-      56.326,
-      46.8,
-      2.6,
-      "131 km E of Chignik, Alaska",
-      "earthquake",
-      "aka2026wqirnq"
-    ],
-    [
-      1794742148070,
-      -98.04283333,
-      35.61283333,
-      6.34,
-      3.06,
-      "6 km E of Calumet, Oklahoma",
-      "earthquake",
-      "ok2026wjws"
-    ],
-    [
-      1794741836446,
-      -70.3062,
-      -20.6013,
-      30.187,
-      4.1,
-      "39 km SSW of La Tirana, Chile",
-      "earthquake",
-      "us7000tye3"
-    ],
-    [
-      1794738551658,
-      -72.2107,
-      -33.0266,
-      17.502,
-      4.1,
-      "54 km W of Valparaíso, Chile",
-      "earthquake",
-      "us7000tydr"
-    ],
-    [
-      1794734691111,
-      120.0246,
-      -8.9514,
-      10,
-      4.3,
-      "52 km SSE of Labuan Bajo, Indonesia",
-      "earthquake",
-      "us7000tydm"
-    ],
-    [
-      1794734327165,
-      -153.105,
-      59.797,
-      104.4,
-      2.7,
-      "56 km E of Pedro Bay, Alaska",
-      "earthquake",
-      "aka2026wqbozu"
-    ],
-    [
-      1794732606040,
-      179.905,
-      -24.0548,
-      537.421,
-      4.4,
-      "south of the Fiji Islands",
-      "earthquake",
-      "us7000tyde"
-    ],
-    [
-      1794732548384,
-      -115.4286,
-      43.3838,
-      9.815,
-      2.5,
-      "35 km NE of Mountain Home, Idaho",
-      "earthquake",
-      "us7000tydd"
-    ],
-    [
-      1794730506997,
-      -153.045,
-      59.392,
-      78.6,
-      2.5,
-      "64 km W of Nanwalek, Alaska",
-      "earthquake",
-      "aka2026wpzmaj"
-    ],
-    [
-      1794728189358,
-      -175.8151,
-      -20.4942,
-      108.229,
-      4.8,
-      "91 km NW of Houma, Tonga",
-      "earthquake",
-      "us7000tyd3"
-    ],
-    [
-      1794726077140,
-      -64.9756,
-      19.2088,
-      29,
-      3.65,
-      "96 km N of Charlotte Amalie, U.S. Virgin Islands",
-      "earthquake",
-      "pr2026319000"
-    ],
-    [
-      1794722775513,
-      160.6521,
-      53.6522,
-      61.599,
-      4.5,
-      "149 km ENE of Petropavlovsk-Kamchatsky, Russia",
-      "earthquake",
-      "us6000uczn"
-    ],
-    [
-      1794722053361,
-      -150.941,
-      63.045,
-      114.9,
-      2.5,
-      "61 km N of Petersville, Alaska",
-      "earthquake",
-      "aka2026wputwc"
-    ],
-    [
-      1794719740008,
-      -147.799,
-      60.073,
-      14.4,
-      3.9,
-      "11 km E of Chenega, Alaska",
-      "earthquake",
-      "aka2026wptmlc"
-    ],
-    [
-      1794719701238,
-      -177.8542,
-      -19.5159,
-      450.741,
-      5.5,
-      "Fiji region",
-      "earthquake",
-      "us7000tyca"
-    ],
-    [
-      1794718626083,
-      146.4709,
-      -5.8692,
-      110.146,
-      4.1,
-      "81 km NE of Kainantu, Papua New Guinea",
-      "earthquake",
-      "us6000uczi"
-    ],
-    [
-      1794717509407,
-      -67.996,
-      -23.5308,
-      147.468,
-      4.2,
-      "71 km SSE of San Pedro de Atacama, Chile",
-      "earthquake",
-      "us7000tyc3"
-    ],
-    [
-      1794717134160,
-      -98.047,
-      35.61016667,
-      6.77,
-      3.44,
-      "6 km E of Calumet, Oklahoma",
-      "earthquake",
-      "ok2026wjiy"
-    ],
-    [
-      1794716627924,
-      -66.8385,
-      -23.4043,
-      223.498,
-      4.3,
-      "104 km NNW of San Antonio de los Cobres, Argentina",
-      "earthquake",
-      "us7000tyc0"
-    ],
-    [
-      1794715441782,
-      -12.0242,
-      32.8064,
-      10,
-      4.2,
-      "256 km WNW of Essaouira, Morocco",
-      "earthquake",
-      "us6000uczg"
-    ],
-    [
-      1794715340087,
-      -27.6696,
-      -56.0246,
-      110.59,
-      4.5,
-      "South Sandwich Islands region",
-      "earthquake",
-      "us6000uczf"
-    ],
-    [
-      1794715199578,
-      -68.6644,
-      -31.2811,
-      107.474,
-      4.6,
-      "21 km NW of Albardón, Argentina",
-      "earthquake",
-      "us7000tybx"
-    ],
-    [
-      1794715048575,
-      139.3889,
-      -51.4307,
-      10,
-      4.1,
-      "western Indian-Antarctic Ridge",
-      "earthquake",
-      "us6000ucze"
-    ],
-    [
-      1794714829757,
-      -68.9199,
-      -21.2839,
-      122.712,
-      4.2,
-      "69 km W of Ollagüe, Chile",
-      "earthquake",
-      "us7000tybv"
-    ],
-    [
-      1794711767509,
-      179.3784,
-      50.9761,
-      43.149,
-      4.2,
-      "294 km WSW of Adak, Alaska",
-      "earthquake",
-      "us7000tybs"
-    ],
-    [
-      1794711703074,
-      -82.9788,
-      8.5639,
-      15.418,
-      4.3,
-      "9 km SSW of Corredor, Costa Rica",
-      "earthquake",
-      "us7000tybq"
-    ],
-    [
-      1794709479644,
-      -103.801,
-      32.011,
-      8.0865,
-      3,
-      "34 km SE of Malaga, New Mexico",
-      "earthquake",
-      "tx2026wlxsjc"
-    ],
-    [
-      1794709042022,
-      -80.0034,
-      -44.3216,
-      10,
-      4.3,
-      "Off the coast of Aisen, Chile",
-      "earthquake",
-      "us7000tybj"
-    ],
-    [
-      1794706803000,
-      -111.647833333333,
-      41.189,
-      12.07,
-      3.41,
-      "12 km NE of Enterprise, Utah",
-      "earthquake",
-      "uu80164656"
-    ],
-    [
-      1794705989010,
-      -67.8105,
-      19.156,
-      3.37,
-      3.09,
-      "89 km NE of Punta Cana, Dominican Republic",
-      "earthquake",
-      "pr71539283"
-    ],
-    [
-      1794700695960,
-      -169.1423,
-      52.7288,
-      59.449,
-      2.9,
-      "30 km SW of Nikolski, Alaska",
-      "earthquake",
-      "us6000ubwu"
-    ],
-    [
-      1794698524318,
-      -125.5572,
-      42.0713,
-      10,
-      3.4,
-      "98 km WSW of Pistol River, Oregon",
-      "earthquake",
-      "us7000tyb5"
-    ],
-    [
-      1794695604252,
-      -171.3466,
-      52.0141,
-      35,
-      3.2,
-      "196 km E of Atka, Alaska",
-      "earthquake",
-      "us6000ubwm"
-    ],
-    [
-      1794695026902,
-      -99.0048,
-      3.7755,
-      10,
-      4.7,
-      "east central Pacific Ocean",
-      "earthquake",
-      "us7000tyay"
-    ],
-    [
-      1794694628384,
-      142.7868,
-      35.2512,
-      10,
-      4.5,
-      "185 km ESE of Hasaki, Japan",
-      "earthquake",
-      "us6000uccm"
-    ],
-    [
-      1794693618823,
-      -147.394,
-      60.009,
-      2,
-      3.5,
-      "35 km E of Chenega, Alaska",
-      "earthquake",
-      "aka2026wpeyzd"
-    ],
-    [
-      1794693463570,
-      -178.5571,
-      -17.9098,
-      591.895,
-      4.2,
-      "225 km E of Levuka, Fiji",
-      "earthquake",
-      "us6000uccl"
-    ],
-    [
-      1794691459721,
-      120.3838,
-      -8.3977,
-      10,
-      4.4,
-      "25 km NNW of Ruteng, Indonesia",
-      "earthquake",
-      "us7000tyan"
-    ],
-    [
-      1794688825910,
-      -66.934,
-      18.6018333333333,
-      19.63,
-      2.87,
-      "14 km N of Quebradillas, Puerto Rico",
-      "earthquake",
-      "pr71539273"
-    ],
-    [
-      1794686939461,
-      -160.48,
-      54.451,
-      1.6,
-      2.7,
-      "98 km S of Sand Point, Alaska",
-      "earthquake",
-      "aka2026wpbgrq"
-    ],
-    [
-      1794685876764,
-      -119.3005,
-      40.7571,
-      5.2237,
-      2.99,
-      "6 km W of Burning Man Earth, Nevada",
-      "earthquake",
-      "nn00926979"
-    ],
-    [
-      1794681113481,
-      -160.393,
-      54.4011,
-      35,
-      2.8,
-      "104 km S of Sand Point, Alaska",
-      "earthquake",
-      "us6000ubvw"
-    ],
-    [
-      1794679442133,
-      -63.7792,
-      -22.2626,
-      522.44,
-      4.6,
-      "28 km N of Tartagal, Argentina",
-      "earthquake",
-      "us7000ty9z"
-    ],
-    [
-      1794678689463,
-      176.3549,
-      -40.0153,
-      29.943,
-      3.9,
-      "30 km NE of Dannevirke, New Zealand",
-      "earthquake",
-      "us7000ty9x"
     ]
   ]
 }
