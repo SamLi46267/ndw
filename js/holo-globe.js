@@ -115,10 +115,11 @@
     // the same frame. No layout properties are changed by the animation.
     function updateScroll() {
       if (!visible || !height) return;
-      // Keep the sphere centered in the remaining visible banner. Once
-      // 37% has scrolled away, ease the camera to its minimum size and
-      // let the whole scene scroll out. Both position and speed join
-      // continuously, with no extra animation after the gesture stops.
+      // Keep the sphere centered in the remaining visible banner while
+      // enlarging as the page scrolls down. Once 37% has scrolled away,
+      // ease the scale to its maximum size and let the whole scene scroll
+      // out. Both position and speed join continuously, with no extra
+      // animation after the gesture stops.
       const travel = reduced ? 0 : Math.min(.55, Math.max(0, root.scrollY / height));
       const tail = Math.max(0, travel - .37);
       const progress = travel - tail * tail / .36;
@@ -164,7 +165,7 @@
         }
         const dive = reduced ? 0 : scroll;
         const dy = dive * height * .5;
-        const scale = 1 - dive;
+        const scale = 1 + dive;
         disc.style.transform = 'translate3d(0,' + dy + 'px,0) scale(' + scale + ')';
         project(lon, scale, dy);
         dirty = false;
