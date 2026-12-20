@@ -1,19 +1,19 @@
 {
   "type": "FeatureCollection",
-  "generatedAt": "2026-12-20T09:08:43.908Z",
+  "generatedAt": "2026-12-20T11:13:39.336Z",
   "source": "GDACS",
   "endpoint": "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=WF%3BFL%3BTC%3BDR&fromDate=2026-10-21&toDate=2026-12-20&alertlevel=Green%3BOrange%3BRed",
   "currentFeed": "https://www.gdacs.org/xml/rss.xml",
-  "checkedAt": "2026-12-20T09:08:43.908Z",
-  "feedPublishedAt": "Sun, 20 Dec 2026 09:05:02 GMT",
+  "checkedAt": "2026-12-20T11:13:39.336Z",
+  "feedPublishedAt": "Sun, 20 Dec 2026 11:05:01 GMT",
   "fromDate": "2026-10-21",
   "toDate": "2026-12-20",
-  "count": 241,
+  "count": 245,
   "bbox": [
     -165.7,
     -42.46937086269229,
     147.8485801787643,
-    31.673851
+    44.4113105
   ],
   "features": [
     {
@@ -67,62 +67,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
-        "_active": true
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          100.6133379,
-          -0.5827529
-        ]
-      },
-      "properties": {
-        "eventtype": "FL",
-        "eventid": "1104253",
-        "episodeid": "138",
-        "eventname": "",
-        "glide": "",
-        "name": "Flood in Indonesia",
-        "description": "Flood in Indonesia",
-        "htmldescription": "Green Flood in Indonesia from: 24 Oct 2026 01 to: 19 Dec 2026 01.",
-        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
-        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
-        "url": {
-          "report": "http://www.gdacs.org/report.aspx?eventtype=FL&eventid=1104253"
-        },
-        "alertlevel": "Green",
-        "alertscore": 1,
-        "episodealertlevel": "Green",
-        "episodealertscore": 0.5,
-        "istemporary": "false",
-        "iscurrent": true,
-        "country": "Indonesia",
-        "fromdate": "Sat, 24 Oct 2026 01:00:00 GMT",
-        "todate": "Sat, 19 Dec 2026 01:00:00 GMT",
-        "datemodified": "Thu, 29 Oct 2026 09:29:04 GMT",
-        "iso3": "IDN",
-        "source": "GLOFAS",
-        "sourceid": "",
-        "polygonlabel": "Centroid",
-        "Class": "Point_Centroid",
-        "affectedcountries": [
-          {
-            "iso2": "ID",
-            "iso3": "IDN",
-            "countryname": "Indonesia"
-          }
-        ],
-        "severitydata": {
-          "severity": 0,
-          "severitytext": "Magnitude 0 ",
-          "severityunit": ""
-        },
-        "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -177,7 +122,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -232,7 +177,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -287,7 +232,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -316,7 +261,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=FL&eventid=1104216"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -371,7 +316,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -426,7 +371,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -486,7 +431,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -541,7 +486,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -601,7 +546,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -656,7 +601,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -716,7 +661,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -771,7 +716,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -826,7 +771,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -881,7 +826,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -941,7 +886,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -996,7 +941,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -1051,7 +996,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -1106,7 +1051,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -1166,7 +1111,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -1221,7 +1166,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -1276,7 +1221,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -1331,7 +1276,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -1386,7 +1331,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -1446,7 +1391,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -1501,7 +1446,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -1556,7 +1501,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -1611,7 +1556,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -1666,7 +1611,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -1721,7 +1666,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -1776,7 +1721,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -1831,7 +1776,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -1886,7 +1831,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -1941,7 +1886,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -2001,7 +1946,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -2056,7 +2001,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -2111,7 +2056,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -2166,7 +2111,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -2221,7 +2166,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -2276,7 +2221,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -2331,7 +2276,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -2386,7 +2331,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -2441,7 +2386,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -2496,7 +2441,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -2545,7 +2490,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -2600,7 +2545,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -2655,7 +2600,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -2710,7 +2655,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -2765,7 +2710,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -2820,7 +2765,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -2880,7 +2825,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -2935,7 +2880,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -2995,7 +2940,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -3050,7 +2995,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -3105,7 +3050,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -3200,7 +3145,7 @@
           "severityunit": "km2"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -3255,7 +3200,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -3310,7 +3255,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -3346,7 +3291,7 @@
         "country": "Ethiopia, South Sudan",
         "fromdate": "Sat, 05 Dec 2026 00:00:00 GMT",
         "todate": "Fri, 18 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sun, 20 Dec 2026 05:16:03 GMT",
+        "datemodified": "Sun, 20 Dec 2026 10:26:39 GMT",
         "iso3": "ETH",
         "source": "GWIS",
         "sourceid": "",
@@ -3370,7 +3315,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -3419,7 +3364,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -3474,7 +3419,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -3534,7 +3479,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -3594,7 +3539,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -3654,7 +3599,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -3709,7 +3654,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -3764,7 +3709,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -3819,7 +3764,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -3874,7 +3819,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -3934,7 +3879,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -3989,7 +3934,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4018,7 +3963,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034516"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4073,7 +4018,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4128,67 +4073,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
-        "_active": true
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          3.951523957075954,
-          10.255906768751547
-        ]
-      },
-      "properties": {
-        "eventtype": "WF",
-        "eventid": "1034639",
-        "episodeid": "2",
-        "eventname": "",
-        "glide": "",
-        "name": "Forest fires in Benin, Nigeria",
-        "description": "Forest fires in Benin, Nigeria",
-        "htmldescription": "Green Forest fires in Benin, Nigeria from: 06 Dec 2026 to: 19 Dec 2026.",
-        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
-        "url": {
-          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034639"
-        },
-        "alertlevel": "Green",
-        "alertscore": 1,
-        "episodealertlevel": "Green",
-        "episodealertscore": 0.5,
-        "istemporary": "false",
-        "iscurrent": true,
-        "country": "Benin, Nigeria",
-        "fromdate": "Sun, 06 Dec 2026 00:00:00 GMT",
-        "todate": "Sat, 19 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sat, 19 Dec 2026 17:54:20 GMT",
-        "iso3": "BEN",
-        "source": "GWIS",
-        "sourceid": "",
-        "polygonlabel": "Centroid",
-        "Class": "Point_Centroid",
-        "affectedcountries": [
-          {
-            "iso2": "BJ",
-            "iso3": "BEN",
-            "countryname": "Benin"
-          },
-          {
-            "iso2": "NG",
-            "iso3": "NGA",
-            "countryname": "Nigeria"
-          }
-        ],
-        "severitydata": {
-          "severity": 7385,
-          "severitytext": "Green impact for forestfire in 7385 ha",
-          "severityunit": "ha"
-        },
-        "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4224,7 +4109,7 @@
         "country": "Ghana",
         "fromdate": "Mon, 07 Dec 2026 00:00:00 GMT",
         "todate": "Sat, 19 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sun, 20 Dec 2026 05:09:53 GMT",
+        "datemodified": "Sun, 20 Dec 2026 10:03:21 GMT",
         "iso3": "GHA",
         "source": "GWIS",
         "sourceid": "",
@@ -4243,7 +4128,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4298,7 +4183,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4327,7 +4212,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034472"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4382,7 +4267,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4411,7 +4296,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034362"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4440,7 +4325,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034515"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4469,7 +4354,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034473"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4524,7 +4409,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4553,7 +4438,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034421"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4608,7 +4493,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4663,7 +4548,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4692,7 +4577,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034431"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4721,7 +4606,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034430"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4776,7 +4661,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4805,7 +4690,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034390"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4860,7 +4745,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4915,7 +4800,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -4975,7 +4860,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -5030,7 +4915,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -5085,7 +4970,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -5114,7 +4999,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034553"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -5169,7 +5054,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -5205,7 +5090,7 @@
         "country": "Ghana",
         "fromdate": "Tue, 08 Dec 2026 00:00:00 GMT",
         "todate": "Fri, 18 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sun, 20 Dec 2026 05:05:32 GMT",
+        "datemodified": "Sun, 20 Dec 2026 09:26:16 GMT",
         "iso3": "GHA",
         "source": "GWIS",
         "sourceid": "",
@@ -5224,36 +5109,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
-        "_active": true
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          145.53892427756,
-          -18.13324958060677
-        ]
-      },
-      "properties": {
-        "eventtype": "WF",
-        "eventid": "1034484",
-        "episodeid": "15",
-        "name": "Green forest fire notification in Australia",
-        "description": "On 08/12/2026, a forest fire started in Australia,  until 19/12/2026.",
-        "country": "Australia",
-        "alertlevel": "Green",
-        "fromdate": "Tue, 08 Dec 2026 00:00:00 GMT",
-        "todate": "Sat, 19 Dec 2026 00:00:00 GMT",
-        "datemodified": "Tue, 15 Dec 2026 16:17:52 GMT",
-        "iscurrent": true,
-        "url": {
-          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034484"
-        },
-        "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -5282,7 +5138,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034498"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -5305,13 +5161,13 @@
         "alertlevel": "Green",
         "fromdate": "Tue, 08 Dec 2026 00:00:00 GMT",
         "todate": "Thu, 17 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sun, 20 Dec 2026 05:04:58 GMT",
+        "datemodified": "Sun, 20 Dec 2026 09:29:45 GMT",
         "iscurrent": true,
         "url": {
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034583"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -5366,7 +5222,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -5395,7 +5251,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034513"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -5450,7 +5306,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -5505,7 +5361,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -5560,7 +5416,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -5589,7 +5445,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034582"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -5618,7 +5474,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034497"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -5673,7 +5529,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -5733,7 +5589,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -5788,7 +5644,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -5843,7 +5699,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -5898,7 +5754,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -5958,7 +5814,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -6013,7 +5869,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -6073,7 +5929,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -6133,7 +5989,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -6188,7 +6044,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -6224,7 +6080,7 @@
         "country": "South Sudan",
         "fromdate": "Thu, 10 Dec 2026 00:00:00 GMT",
         "todate": "Sat, 19 Dec 2026 00:00:00 GMT",
-        "datemodified": "Sun, 20 Dec 2026 05:02:30 GMT",
+        "datemodified": "Sun, 20 Dec 2026 09:11:12 GMT",
         "iso3": "SSD",
         "source": "GWIS",
         "sourceid": "",
@@ -6243,7 +6099,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -6272,7 +6128,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034459"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -6327,7 +6183,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -6356,7 +6212,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034492"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -6411,7 +6267,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -6466,7 +6322,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -6495,7 +6351,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034568"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -6555,7 +6411,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -6584,7 +6440,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034439"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -6639,7 +6495,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -6694,7 +6550,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -6723,7 +6579,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034448"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -6778,7 +6634,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -6838,7 +6694,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -6898,7 +6754,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -6953,7 +6809,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -7008,7 +6864,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -7068,7 +6924,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -7123,7 +6979,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -7178,7 +7034,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -7233,7 +7089,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -7288,7 +7144,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -7343,7 +7199,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -7398,7 +7254,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -7453,7 +7309,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -7508,7 +7364,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -7537,7 +7393,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034485"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -7597,7 +7453,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -7657,7 +7513,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -7712,7 +7568,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -7767,7 +7623,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -7827,7 +7683,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -7882,7 +7738,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -7937,7 +7793,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -7992,7 +7848,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -8052,7 +7908,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -8107,7 +7963,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -8156,7 +8012,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -8211,7 +8067,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -8271,7 +8127,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -8326,7 +8182,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -8381,7 +8237,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -8436,7 +8292,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -8491,7 +8347,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -8556,7 +8412,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -8611,7 +8467,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -8671,7 +8527,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -8720,7 +8576,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -8775,7 +8631,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -8830,7 +8686,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -8885,7 +8741,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -8940,7 +8796,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -8995,7 +8851,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -9050,7 +8906,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -9105,7 +8961,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -9160,7 +9016,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -9220,7 +9076,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -9275,7 +9131,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -9330,7 +9186,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -9390,7 +9246,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -9439,7 +9295,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -9494,7 +9350,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -9554,7 +9410,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -9609,7 +9465,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -9669,7 +9525,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -9724,7 +9580,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -9779,7 +9635,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -9834,7 +9690,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -9889,7 +9745,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -9944,7 +9800,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -9999,7 +9855,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -10054,7 +9910,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -10109,7 +9965,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -10164,7 +10020,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -10219,7 +10075,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -10279,7 +10135,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -10334,7 +10190,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -10389,7 +10245,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -10444,7 +10300,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -10480,7 +10336,7 @@
         "country": "Bolivia",
         "fromdate": "Tue, 15 Dec 2026 01:00:00 GMT",
         "todate": "Fri, 18 Dec 2026 01:00:00 GMT",
-        "datemodified": "Sun, 20 Dec 2026 08:30:38 GMT",
+        "datemodified": "Sun, 20 Dec 2026 10:01:17 GMT",
         "iso3": "BOL",
         "source": "GLOFAS",
         "sourceid": "",
@@ -10499,7 +10355,7 @@
           "severityunit": ""
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -10554,7 +10410,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -10609,7 +10465,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -10664,7 +10520,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -10719,7 +10575,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -10774,7 +10630,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -10829,7 +10685,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -10884,7 +10740,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -10939,7 +10795,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -10994,7 +10850,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -11049,7 +10905,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -11104,7 +10960,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -11159,67 +11015,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
-        "_active": true
-      }
-    },
-    {
-      "type": "Feature",
-      "geometry": {
-        "type": "Point",
-        "coordinates": [
-          112.4330618,
-          -7.4628063
-        ]
-      },
-      "properties": {
-        "eventtype": "FL",
-        "eventid": "1104325",
-        "episodeid": "10",
-        "eventname": "",
-        "glide": "",
-        "name": "Flood in Ecuador, Indonesia",
-        "description": "Flood in Ecuador, Indonesia",
-        "htmldescription": "Green Flood in Ecuador, Indonesia from: 16 Dec 2026 01 to: 18 Dec 2026 01.",
-        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
-        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
-        "url": {
-          "report": "http://www.gdacs.org/report.aspx?eventtype=FL&eventid=1104325"
-        },
-        "alertlevel": "Green",
-        "alertscore": 1,
-        "episodealertlevel": "Green",
-        "episodealertscore": 0.5,
-        "istemporary": "false",
-        "iscurrent": true,
-        "country": "Ecuador, Indonesia",
-        "fromdate": "Wed, 16 Dec 2026 01:00:00 GMT",
-        "todate": "Fri, 18 Dec 2026 01:00:00 GMT",
-        "datemodified": "Fri, 18 Dec 2026 11:35:45 GMT",
-        "iso3": "ECU",
-        "source": "GLOFAS",
-        "sourceid": "",
-        "polygonlabel": "Centroid",
-        "Class": "Point_Centroid",
-        "affectedcountries": [
-          {
-            "iso2": "EC",
-            "iso3": "ECU",
-            "countryname": "Ecuador"
-          },
-          {
-            "iso2": "ID",
-            "iso3": "IDN",
-            "countryname": "Indonesia"
-          }
-        ],
-        "severitydata": {
-          "severity": 0,
-          "severitytext": "Magnitude 0 ",
-          "severityunit": ""
-        },
-        "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -11248,7 +11044,7 @@
           "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034511"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -11308,7 +11104,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -11363,7 +11159,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -11418,7 +11214,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -11473,7 +11269,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -11528,7 +11324,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -11588,7 +11384,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -11643,7 +11439,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -11698,7 +11494,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -11753,7 +11549,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -11808,7 +11604,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -11863,7 +11659,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -11918,7 +11714,7 @@
           "severityunit": ""
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -11973,7 +11769,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -12033,7 +11829,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -12093,7 +11889,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -12148,7 +11944,7 @@
           "severityunit": ""
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -12198,7 +11994,7 @@
           "severityunit": "km/h"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -12258,7 +12054,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -12313,7 +12109,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -12368,7 +12164,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -12428,7 +12224,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -12488,7 +12284,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -12548,7 +12344,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -12603,7 +12399,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -12652,7 +12448,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -12707,7 +12503,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -12762,7 +12558,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -12817,7 +12613,7 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     },
@@ -12872,7 +12668,426 @@
           "severityunit": "ha"
         },
         "_currentFeed": true,
-        "_verifiedAt": "2026-12-20T09:08:43.908Z",
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -80.2631268,
+          -1.1944701
+        ]
+      },
+      "properties": {
+        "eventtype": "FL",
+        "eventid": "1104167",
+        "episodeid": "40",
+        "eventname": "",
+        "glide": "FL-2026-000214-ECU",
+        "name": "Flood in Ecuador",
+        "description": "Flood in Ecuador",
+        "htmldescription": "Green Flood in Ecuador from: 15 Sep 2026 01 to: 20 Dec 2026 01.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=FL&eventid=1104167"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Ecuador",
+        "fromdate": "Tue, 15 Sep 2026 01:00:00 GMT",
+        "todate": "Sun, 20 Dec 2026 01:00:00 GMT",
+        "datemodified": "Thu, 17 Sep 2026 10:54:34 GMT",
+        "iso3": "ECU",
+        "source": "GLOFAS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "EC",
+            "iso3": "ECU",
+            "countryname": "Ecuador"
+          }
+        ],
+        "severitydata": {
+          "severity": 0,
+          "severitytext": "Magnitude 0 ",
+          "severityunit": ""
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          100.6133379,
+          -0.5827529
+        ]
+      },
+      "properties": {
+        "eventtype": "FL",
+        "eventid": "1104253",
+        "episodeid": "142",
+        "eventname": "",
+        "glide": "",
+        "name": "Flood in Indonesia",
+        "description": "Flood in Indonesia",
+        "htmldescription": "Green Flood in Indonesia from: 24 Oct 2026 01 to: 20 Dec 2026 01.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=FL&eventid=1104253"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Indonesia",
+        "fromdate": "Sat, 24 Oct 2026 01:00:00 GMT",
+        "todate": "Sun, 20 Dec 2026 01:00:00 GMT",
+        "datemodified": "Thu, 29 Oct 2026 09:29:04 GMT",
+        "iso3": "IDN",
+        "source": "GLOFAS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "ID",
+            "iso3": "IDN",
+            "countryname": "Indonesia"
+          }
+        ],
+        "severitydata": {
+          "severity": 0,
+          "severitytext": "Magnitude 0 ",
+          "severityunit": ""
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -58.5390452,
+          -34.4599649
+        ]
+      },
+      "properties": {
+        "eventtype": "FL",
+        "eventid": "1104305",
+        "episodeid": "9",
+        "eventname": "",
+        "glide": "",
+        "name": "Flood in Argentina",
+        "description": "Flood in Argentina",
+        "htmldescription": "Green Flood in Argentina from: 26 Nov 2026 01 to: 20 Dec 2026 01.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=FL&eventid=1104305"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Argentina",
+        "fromdate": "Thu, 26 Nov 2026 01:00:00 GMT",
+        "todate": "Sun, 20 Dec 2026 01:00:00 GMT",
+        "datemodified": "Sun, 29 Nov 2026 09:07:43 GMT",
+        "iso3": "ARG",
+        "source": "GLOFAS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AR",
+            "iso3": "ARG",
+            "countryname": "Argentina"
+          }
+        ],
+        "severitydata": {
+          "severity": 0,
+          "severitytext": "Magnitude 0 ",
+          "severityunit": ""
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -57.4926928,
+          -25.2665417
+        ]
+      },
+      "properties": {
+        "eventtype": "FL",
+        "eventid": "1104311",
+        "episodeid": "7",
+        "eventname": "",
+        "glide": "",
+        "name": "Flood in Paraguay",
+        "description": "Flood in Paraguay",
+        "htmldescription": "Green Flood in Paraguay from: 27 Nov 2026 01 to: 20 Dec 2026 01.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=FL&eventid=1104311"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Paraguay",
+        "fromdate": "Fri, 27 Nov 2026 01:00:00 GMT",
+        "todate": "Sun, 20 Dec 2026 01:00:00 GMT",
+        "datemodified": "Wed, 02 Dec 2026 08:19:22 GMT",
+        "iso3": "PRY",
+        "source": "GLOFAS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "PY",
+            "iso3": "PRY",
+            "countryname": "Paraguay"
+          }
+        ],
+        "severitydata": {
+          "severity": 0,
+          "severitytext": "Magnitude 0 ",
+          "severityunit": ""
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          145.53859654938026,
+          -18.133074210864315
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034484",
+        "episodeid": "16",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Australia",
+        "description": "Forest fires in Australia",
+        "htmldescription": "Green Forest fires in Australia from: 08 Dec 2026 to: 20 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034484"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Australia",
+        "fromdate": "Tue, 08 Dec 2026 00:00:00 GMT",
+        "todate": "Sun, 20 Dec 2026 00:00:00 GMT",
+        "datemodified": "Tue, 15 Dec 2026 16:17:52 GMT",
+        "iso3": "AUS",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "AU",
+            "iso3": "AUS",
+            "countryname": "Australia"
+          }
+        ],
+        "severitydata": {
+          "severity": 11794,
+          "severitytext": "Green impact for forestfire in 11794 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          3.952647533213568,
+          10.255130583668494
+        ]
+      },
+      "properties": {
+        "eventtype": "WF",
+        "eventid": "1034639",
+        "episodeid": "3",
+        "eventname": "",
+        "glide": "",
+        "name": "Forest fires in Benin, Nigeria",
+        "description": "Forest fires in Benin, Nigeria",
+        "htmldescription": "Green Forest fires in Benin, Nigeria from: 06 Dec 2026 to: 20 Dec 2026.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/WF.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=WF&eventid=1034639"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Benin, Nigeria",
+        "fromdate": "Sun, 06 Dec 2026 00:00:00 GMT",
+        "todate": "Sun, 20 Dec 2026 00:00:00 GMT",
+        "datemodified": "Sat, 19 Dec 2026 17:54:20 GMT",
+        "iso3": "BEN",
+        "source": "GWIS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "BJ",
+            "iso3": "BEN",
+            "countryname": "Benin"
+          },
+          {
+            "iso2": "NG",
+            "iso3": "NGA",
+            "countryname": "Nigeria"
+          }
+        ],
+        "severitydata": {
+          "severity": 7732,
+          "severitytext": "Green impact for forestfire in 7732 ha",
+          "severityunit": "ha"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          9.157995,
+          44.4113105
+        ]
+      },
+      "properties": {
+        "eventtype": "FL",
+        "eventid": "1104328",
+        "episodeid": "1",
+        "eventname": "",
+        "glide": "",
+        "name": "Flood in Italy",
+        "description": "Flood in Italy",
+        "htmldescription": "Green Flood in Italy from: 17 Dec 2026 01 to: 19 Dec 2026 01.",
+        "icon": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+        "iconoverall": "https://www.gdacs.org/images/gdacs_icons/maps/Green/FL.png",
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=FL&eventid=1104328"
+        },
+        "alertlevel": "Green",
+        "alertscore": 1,
+        "episodealertlevel": "Green",
+        "episodealertscore": 0.5,
+        "istemporary": "false",
+        "iscurrent": true,
+        "country": "Italy",
+        "fromdate": "Thu, 17 Dec 2026 01:00:00 GMT",
+        "todate": "Sat, 19 Dec 2026 01:00:00 GMT",
+        "datemodified": "Sun, 20 Dec 2026 10:06:47 GMT",
+        "iso3": "ITA",
+        "source": "GLOFAS",
+        "sourceid": "",
+        "polygonlabel": "Centroid",
+        "Class": "Point_Centroid",
+        "affectedcountries": [
+          {
+            "iso2": "IT",
+            "iso3": "ITA",
+            "countryname": "Italy"
+          }
+        ],
+        "severitydata": {
+          "severity": 0,
+          "severitytext": "Magnitude 0 ",
+          "severityunit": ""
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
+        "_active": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          120.8088555,
+          -1.6937786
+        ]
+      },
+      "properties": {
+        "eventtype": "FL",
+        "eventid": "1104325",
+        "episodeid": "11",
+        "name": "Green flood alert in Ecuador, Indonesia",
+        "description": "On 16/12/2026, a flood started in Ecuador, Indonesia, lasting until 18/12/2026 (last update). The flood caused 1 deaths and 67 displaced .",
+        "country": "Ecuador, Indonesia",
+        "alertlevel": "Green",
+        "fromdate": "Wed, 16 Dec 2026 01:00:00 GMT",
+        "todate": "Fri, 18 Dec 2026 01:00:00 GMT",
+        "datemodified": "Fri, 18 Dec 2026 11:35:45 GMT",
+        "iscurrent": true,
+        "url": {
+          "report": "http://www.gdacs.org/report.aspx?eventtype=FL&eventid=1104325"
+        },
+        "_currentFeed": true,
+        "_verifiedAt": "2026-12-20T11:13:39.336Z",
         "_active": true
       }
     }
