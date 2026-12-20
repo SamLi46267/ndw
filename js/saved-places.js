@@ -585,9 +585,9 @@
 
     function usReport(code, result) {
       if (!result) return null;
-      const now = Date.now();
-      const tooOld = result.published && now - result.checkedAt >= 30 * 60000;
-      return { checkedAt: result.checkedAt, uncertain: tooOld || result.retained, fallback: result.published || result.retained, rows: root.NDLiveBulletins.activeRows(result, now).filter(row => row.states.includes(code)).map(row => ({
+      const snapshot = root.NDLiveBulletins.status(result);
+      if (!snapshot) return null;
+      return { checkedAt: snapshot.checkedAt, uncertain: !snapshot.fresh, fallback: result.published || result.retained, rows: snapshot.rows.filter(row => row.states.includes(code)).map(row => ({
         id: row.incidentId || row.id, messageId: row.id, rank: ranks.us[row.severity] || 0, level: row.severity, notify: true, title: row.event,
         href: '#/bulletins/all?state=' + code + '&alert=' + encodeURIComponent(row.id)
       })) };
@@ -597,8 +597,8 @@
       const [seismic, disasters] = feeds;
       const now = Date.now();
       const freshQuakes = GdacsStatus.quakeSnapshotFresh(seismic.data, now);
-      const disasterTime = Date.parse(disasters.data?.checkedAt);
-      const freshDisasters = Number.isFinite(disasterTime) && now - disasterTime < 30 * 60000;
+      const gdacsView = root.NDGlobalFeeds.gdacsWindow(disasters.data, now);
+      const freshDisasters = !!gdacsView?.fresh;
       if (!freshQuakes && !freshDisasters) return null;
       const near = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) &&
         distanceKm(place.lat, place.lon, lat, lon) <= radiusKm;
@@ -607,10 +607,10 @@
         title: 'M' + quake.magnitude + ' · ' + (quake.place || 'USGS'), location: quake.place || 'USGS',
         href: '#/disasters?mode=live&event=' + encodeURIComponent(quake.id)
       })) : [];
-      const gdacs = freshDisasters ? (disasters.data.features || []).flatMap(feature => {
+      const gdacs = freshDisasters ? gdacsView.events.flatMap(feature => {
         const p = feature.properties;
         const [lon, lat] = feature.geometry?.coordinates || [];
-        if (!p || !GdacsStatus.active(p, now) || !GdacsStatus.fresh(p, now) || !near(lat, lon)) return [];
+        if (!near(lat, lon)) return [];
         const level = String(p.alertlevel).toLowerCase();
         return [{
           lat, lon, id: p.eventtype + ':' + p.eventid, rank: ranks.gdacs[level] || 0, level, notify: true, source: 'gdacs',
@@ -618,8 +618,8 @@
           href: '#/disasters?mode=live&event=' + encodeURIComponent([p.eventtype, p.eventid, p.episodeid].join(':'))
         }];
       }) : [];
-      const checkedAt = Math.min(...[freshQuakes && Date.parse(seismic.data.fetchedAt), freshDisasters && disasterTime].filter(Boolean));
-      return { checkedAt, uncertain: !freshQuakes || !freshDisasters, fallback: !seismic.live || !disasters.live,
+      const checkedAt = Math.min(...[freshQuakes && Date.parse(seismic.data.fetchedAt), freshDisasters && gdacsView?.checkedAt].filter(Boolean));
+      return { checkedAt, uncertain: !freshQuakes || !freshDisasters, fallback: feeds.some(root.NDGlobalFeeds.usesFallback),
         rows: quakes.concat(gdacs), sources: { usgs: freshQuakes, gdacs: freshDisasters } };
     }
 

@@ -2,6 +2,21 @@
 (function (root) {
   'use strict';
   const copy = {
+    mapBreakdown: [
+      '全美通告分布 · 州及华盛顿特区 {states} · 仅属地 {territories} · 无匹配代码 {other}',
+      'National coverage · States and D.C. {states} · Territories only {territories} · No matching code {other}',
+      'Cobertura nacional · Estados y D. C. {states} · Solo territorios {territories} · Sin código coincidente {other}',
+      'Couverture nationale · États et D.C. {states} · Territoires seuls {territories} · Code non reconnu {other}',
+      'Copertura nazionale · Stati e D.C. {states} · Solo territori {territories} · Nessun codice corrispondente {other}'
+    ],
+    confirmedCities: ['状态已确认', 'Cities confirmed', 'Ciudades confirmadas', 'Villes confirmées', 'Città confermate'],
+    mapSymbols: [
+      '数字表示附近的报告数，点按可查看每条报告。彩色外圈表示地震震级或来源给出的预警等级。虚线表示上次报告的数据。',
+      'Numbers group nearby reports. Select a group to see each report. Colored rings show earthquake magnitude or a published alert level. Dashed rings mark older data.',
+      'Los números agrupan informes cercanos. Selecciona un grupo para verlos. El borde de color indica la magnitud del sismo o el nivel de alerta publicado. Las líneas discontinuas indican datos anteriores.',
+      'Les nombres regroupent les signalements proches. Sélectionnez un groupe pour les consulter. La couleur du contour indique la magnitude ou le niveau d’alerte publié. Les pointillés signalent des données antérieures.',
+      'I numeri raggruppano le segnalazioni vicine. Seleziona un gruppo per consultarle. Il bordo colorato indica la magnitudo o il livello di allerta pubblicato. I bordi tratteggiati indicano dati precedenti.'
+    ],
     checked: ['上次检查', 'Last checked', 'Última comprobación', 'Dernière vérification', 'Ultimo controllo'],
     reported: ['最新报告', 'Latest report', 'Último informe', 'Dernier signalement', 'Ultima segnalazione'],
     observed: ['观察到变更', 'Change observed', 'Cambio observado', 'Changement observé', 'Cambiamento osservato'],
@@ -50,8 +65,8 @@
       box.left < viewport.right && box.bottom > viewport.top && box.top < viewport.bottom;
   }
 
-  function mapList(lang) {
-    return '<details class="map-alert-sheet"><summary>' + t('inView', lang) +
+  function mapList(lang, title) {
+    return '<details class="map-alert-sheet"><summary>' + (title || t('inView', lang)) +
       ' <span data-map-count></span></summary><div class="map-alert-rows"></div></details>';
   }
 
@@ -66,9 +81,10 @@
       frame = null;
       if (!sheet.isConnected) return;
       const rows = getRows(viewport.getBoundingClientRect());
-      if (count.textContent !== String(rows.length)) count.textContent = String(rows.length);
+      const value = rows ? String(rows.length) : '—';
+      if (count.textContent !== value) count.textContent = value;
       if (!sheet.open) return;
-      const next = rows.map(row => row.html).join('') || '<p>' + t('emptyView', lang) + '</p>';
+      const next = rows?.map(row => row.html).join('') || '<p>' + t(rows ? 'emptyView' : 'unavailable', lang) + '</p>';
       if (next === html) return;
       const focused = list.contains(document.activeElement) && document.activeElement.dataset.mapRow;
       html = next;

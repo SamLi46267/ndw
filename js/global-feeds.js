@@ -17,6 +17,7 @@
     const generated = data?.metadata?.generated;
     const now = Date.now();
     if (data?.type !== 'FeatureCollection' || !Array.isArray(data.features) ||
+        (data.metadata?.count != null && data.metadata.count !== data.features.length) ||
         !Number.isFinite(generated) || generated > now + 300000 || now - generated >= 3600000) {
       throw Error('Invalid or overdue USGS feed');
     }
@@ -25,12 +26,13 @@
       const [longitude, latitude, depth_km] = feature?.geometry?.coordinates || [];
       if (!p || !feature.id || !Number.isFinite(p.mag) || !Number.isFinite(p.time) ||
           !Number.isFinite(longitude) || Math.abs(longitude) > 180 ||
-          !Number.isFinite(latitude) || Math.abs(latitude) > 90) return null;
+          !Number.isFinite(latitude) || Math.abs(latitude) > 90) {
+        throw Error('Incomplete USGS earthquake feed');
+      }
       return { id: feature.id, magnitude: p.mag, updated: p.updated, place: p.place, timestamp: p.time,
         longitude, latitude, depth_km, alert: p.alert, tsunami: p.tsunami == null ? null : Boolean(p.tsunami),
         intensity_mmi: p.mmi, significance: p.sig, event_type: p.type, url: p.url };
-    }).filter(Boolean);
-    if (data.features.length && !earthquakes.length) throw Error('Invalid USGS earthquake records');
+    });
     return { source: 'USGS', sourceName: 'USGS Earthquake Hazards Program',
       fetchedAt: new Date(generated).toISOString(), earthquakes };
   }
@@ -55,10 +57,15 @@
     }
     const checkedAt = new Date(now).toISOString();
     const published = new Map((snapshot?.features || []).map(feature => [episodeKey(feature.properties), feature.properties]));
-    const latest = new Map();
-    for (const item of channel.querySelectorAll(':scope > item')) {
+    const features = [];
+    const items = channel.querySelectorAll(':scope > item');
+    // A bare RSS channel without a publication date or items is not a
+    // verified all-clear. Retain the last good publication in this case.
+    if (!publication && !items.length) throw Error('Incomplete GDACS channel');
+    for (const item of items) {
       const fields = Object.fromEntries(Array.from(item.children, node => [node.localName, node.textContent.trim()]));
       const eventtype = fields.eventtype;
+      if (!eventtype) throw Error('Missing GDACS event type');
       if (!gdacsTypes.includes(eventtype) || fields.iscurrent?.toLowerCase() === 'false') continue;
       const eventid = fields.eventid;
       const geo = name => item.getElementsByTagNameNS('*', name)[0]?.textContent.trim();
@@ -76,12 +83,11 @@
         datemodified: fields.pubDate, url: { report: fields.link || detail.url?.report },
         _active: true, _currentFeed: true, iscurrent: true, _verifiedAt: checkedAt
       };
-      const key = eventtype + ':' + eventid;
-      if (!latest.has(key) || Number(episodeid) > Number(latest.get(key).properties.episodeid)) {
-        latest.set(key, { type: 'Feature', geometry: { type: 'Point', coordinates: [longitude, latitude] }, properties });
-      }
+      // The common normalizer compares both episode number and modification
+      // time, including corrections issued under the same episode number.
+      features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [longitude, latitude] }, properties });
     }
-    return { source: 'GDACS', currentFeed: gdacsUrl, checkedAt, features: Array.from(latest.values()) };
+    return { source: 'GDACS', currentFeed: gdacsUrl, checkedAt, features };
   }
 
   function validGdacs(data) {
@@ -93,49 +99,96 @@
       const [lon, lat] = coordinates;
       return p?._currentFeed === true && p.eventid != null && String(p.eventid).trim() &&
         gdacsTypes.includes(p.eventtype) && Number.isFinite(Date.parse(p._verifiedAt)) &&
+        Date.parse(p._verifiedAt) <= Date.parse(data.checkedAt) + 300000 &&
+        ['true', 'false'].includes(String(p.iscurrent).toLowerCase()) &&
         Number.isFinite(lon) && Math.abs(lon) <= 180 && Number.isFinite(lat) && Math.abs(lat) <= 90;
     });
   }
 
+  // Deduplicate before any view (including saved places) can count the feed.
+  // An invalid publication is missing evidence, never a zero-event day.
+  function normalize(value, index, timestamp, recordsKey) {
+    const time = Date.parse(value?.[timestamp]);
+    const rows = value?.[recordsKey];
+    if (!Array.isArray(rows) || !Number.isFinite(time) || time > Date.now() + 300000) return null;
+    const count = index === 0 ? value.summary?.count : value.count;
+    if (count != null && count !== rows.length) return null;
+    if (index === 1 && !validGdacs(value)) return null;
+    const latest = new Map();
+    // Published USGS revisions are ISO strings. The direct feed uses
+    // epoch milliseconds. GDACS can also revise a single episode in place.
+    function revision(entry) {
+      return index === 0 ? Number(entry.updated) || Date.parse(entry.updated) || entry.timestamp :
+        Date.parse(entry.properties.datemodified) || Date.parse(entry.properties._verifiedAt);
+    }
+    function newer(row, old) {
+      if (index === 1) {
+        const episode = p => Number(p.episodeid) || 0;
+        const diff = episode(row.properties) - episode(old.properties);
+        if (diff) return diff > 0;
+      }
+      return revision(row) >= revision(old);
+    }
+    for (const row of rows) {
+      const p = row?.properties;
+      if (index === 0 && (!row?.id || !Number.isFinite(row.timestamp) || row.timestamp > time + 300000 || !Number.isFinite(row.magnitude) ||
+          !Number.isFinite(row.longitude) || Math.abs(row.longitude) > 180 ||
+          !Number.isFinite(row.latitude) || Math.abs(row.latitude) > 90)) return null;
+      const id = index === 0 ? String(row.id) : p.eventtype + ':' + p.eventid;
+      const old = latest.get(id);
+      if (!old || newer(row, old)) latest.set(id, row);
+    }
+    if (latest.size === rows.length) return value;
+    const unique = { ...value, [recordsKey]: [...latest.values()] };
+    if (index === 0 && value.summary) unique.summary = { ...value.summary, count: latest.size };
+    if (index === 1) unique.count = latest.size;
+    return unique;
+  }
+
   function loader(url, format, path, convert, recordsKey, timestamp, index) {
-    let pending;
+    let pending, publication;
     let cached;
-    return () => {
+    function accept(received, live) {
+      const accepted = received && (!cached || Date.parse(received[timestamp]) >= Date.parse(cached[timestamp]));
+      if (accepted) {
+        cached = received;
+        root.NDCore.recordDataCheck(index === 0 ? (cached.source || 'USGS') : 'GDACS', cached[timestamp]);
+        if (index === 1) root.NDAlertRevisions.rememberGdacsLive(cached);
+      }
+      return { data: cached || null, fetched: Boolean(accepted), live: Boolean(accepted && live) };
+    }
+    function load({ publishedOnly = false } = {}) {
       if (pending) return pending;
+      // The landing page can share an in-flight read but never opens a
+      // third-party connection just to populate the summary.
+      if (!publication) publication = get(path, 'json', 4000)
+        .then(data => normalize(data, index, timestamp, recordsKey)).catch(() => null)
+        .finally(() => { publication = null; });
+      if (publishedOnly) return publication.then(snapshot => accept(snapshot, false));
       pending = (async () => {
-        const published = await get(path, 'json', 4000).catch(() => null);
+        const snapshot = await publication;
         const now = Date.now();
-        const valid = value => {
-          const time = Date.parse(value?.[timestamp]);
-          return Array.isArray(value?.[recordsKey]) && Number.isFinite(time) && time <= Date.now() + 300000 &&
-            (index !== 1 || validGdacs(value));
-        };
-        const snapshot = valid(published) ? published : null;
         let live;
         // A recent same-origin snapshot provides the current view without
         // requiring a second connection to an external feed.
         if (!snapshot || now - Date.parse(snapshot[timestamp]) >= interval) {
           try {
             const raw = await get(url, format);
-            live = convert(raw, snapshot);
+            live = normalize(convert(raw, snapshot), index, timestamp, recordsKey);
           } catch (_) { /* Keep usable published data. */ }
         }
-        const received = [live, snapshot].filter(valid).sort((a, b) => Date.parse(b[timestamp]) - Date.parse(a[timestamp]))[0];
-        const accepted = received && (!cached || Date.parse(received[timestamp]) >= Date.parse(cached[timestamp]));
-        if (accepted) {
-          cached = received;
-          root.NDCore.recordDataCheck(index === 0 ? 'USGS' : 'GDACS', cached[timestamp]);
-          if (index === 1) root.NDAlertRevisions.rememberGdacsLive(cached);
-        }
-        return { data: cached || null, fetched: Boolean(accepted), live: Boolean(accepted && received === live) };
+        const received = [live, snapshot].filter(Boolean).sort((a, b) => Date.parse(b[timestamp]) - Date.parse(a[timestamp]))[0];
+        return accept(received, received === live);
       })().finally(() => { pending = null; });
       return pending;
-    };
+    }
+    load.latest = () => cached;
+    return load;
   }
 
   function records(data, index) {
     if (index === 0) return (data?.earthquakes || []).map(quake => ({
-      id: 'usgs:' + quake.id,
+      id: String(data.source || 'USGS').toLowerCase() + ':' + quake.id,
       revision: [quake.magnitude, quake.timestamp, quake.latitude, quake.longitude, quake.alert, quake.tsunami, quake.place].join('|'),
       reported: quake.timestamp
     }));
@@ -149,14 +202,24 @@
     });
   }
 
+  function usesFallback(result, index) {
+    if (!result.fetched || !result.data) return true;
+    if (result.live) return false;
+    const timestamp = index === 0 ? result.data.fetchedAt : result.data.checkedAt;
+    return Date.now() - Date.parse(timestamp) >= interval;
+  }
+
+  function gdacsWindow(data, now) {
+    const checkedAt = Date.parse(data?.checkedAt);
+    if (!Array.isArray(data?.features) || !Number.isFinite(checkedAt) || checkedAt > now + 300000) return null;
+    const events = data.features.filter(row => root.GdacsStatus.active(row.properties, now));
+    const fresh = now - checkedAt < 1800000 && events.every(row => root.GdacsStatus.fresh(row.properties, now));
+    return { checkedAt, events, fresh };
+  }
+
   function summary(results, previous, lang) {
     const tools = root.NDAlertTools;
-    const fallback = results.some((result, index) => {
-      if (!result.fetched || !result.data) return true;
-      if (result.live) return false;
-      const timestamp = index === 0 ? result.data.fetchedAt : result.data.checkedAt;
-      return Date.now() - Date.parse(timestamp) >= interval;
-    });
+    const fallback = results.some(usesFallback);
     const known = previous.some(Boolean);
     const next = results.flatMap((result, index) => records(result.data, index));
     const before = known ? previous.flatMap(records) : null;
@@ -167,7 +230,7 @@
   }
 
   root.NDGlobalFeeds = {
-    interval, summary,
+    interval, summary, usesFallback, gdacsWindow,
     latest: (data, index) => records(data, index).reduce((latest, row) => Math.max(latest, row.reported || 0), 0),
     quakes: loader(usgsUrl, 'json', 'public-data/global-earthquakes.json', readUsgs, 'earthquakes', 'fetchedAt', 0),
     gdacs: loader(gdacsUrl, 'text', 'public-data/gdacs-events.json', readGdacs, 'features', 'checkedAt', 1)

@@ -331,29 +331,15 @@
   function renderGdacs(panel, gdacs) {
     const now = Date.now();
     const types = ['WF', 'FL', 'TC', 'DR', 'VO', 'TS'];
-    const entries = gdacs?.data?.features;
-    const checkedAt = status.time(gdacs?.data?.checkedAt);
-    const complete = Array.isArray(entries) && entries.every(feature => {
-      const p = feature?.properties;
-      return p?.eventid != null && p.eventid !== '' && typeof p.eventtype === 'string' &&
-        (p._currentFeed !== true || p._active === false || Number.isFinite(status.time(p._verifiedAt)));
-    });
-    const latest = new Map();
-    if (complete) entries.forEach(({ properties: p }) => {
-      if (!types.includes(p.eventtype) || !status.active(p, checkedAt)) return;
-      const id = p.eventtype + ':' + p.eventid;
-      if (!latest.has(id) || status.reportTime(latest.get(id)) < status.reportTime(p)) latest.set(id, p);
-    });
-    const reports = Array.from(latest.values());
-    const fresh = complete && checkedAt <= now + 300000 && checkedAt > now - 1800000 &&
-      reports.every(p => status.fresh(p, now));
-    const typeRows = complete ? types.map(type => ({
+    const snapshot = feeds.gdacsWindow(gdacs?.data, now);
+    const reports = snapshot?.events.map(row => row.properties);
+    const typeRows = reports ? types.map(type => ({
       label: root.NDGlobal.typeLabel(type),
       value: reports.filter(p => p.eventtype === type).length,
       color: ({ DR: 'var(--gdacs-other, #c9a227)', VO: 'var(--red)', TS: 'var(--holo)' })[type] || root.NDGlobal.typeColor(type, true)
     })) : null;
     updateChartCards(panel, card('gdacs', text('gdacs'), text('gdacsCurrent'), 'GDACS',
-      complete ? checkedAt : null, phase(gdacs, fresh, complete && checkedAt),
+      snapshot?.checkedAt, phase(gdacs, snapshot?.fresh, snapshot?.checkedAt),
       gdacs?.live ? 'live' : 'published', typeRows, 'https://www.gdacs.org/'));
   }
 
@@ -372,20 +358,18 @@
       quakeRows, 'https://earthquake.usgs.gov/earthquakes/map/'));
   }
 
-  function renderUS(panel, feed) {
-    const now = Date.now();
-    const at = feed?.checkedAt;
-    const sourceFresh = at <= now + 300000 && at > now - 1800000 && !feed.retained;
-    const current = phase({ fetched: sourceFresh }, sourceFresh, at);
+  function renderUS(panel, feed, snapshot) {
+    const at = snapshot?.checkedAt;
+    const current = !snapshot ? 'unavailable' : snapshot.fresh ? 'current' : 'previous';
     const levels = { extreme: 'var(--red)', severe: 'var(--orange)', moderate: 'var(--yellow)', minor: 'var(--blue)', '': 'var(--text-mid)' };
     const palette = ['var(--blue)', 'var(--orange)', 'var(--holo)', 'var(--yellow)', 'var(--red)', '#ac9cfa'];
-    const rows = feed ? bulletins.activeRows(feed, current === 'current' ? now : at) : [];
+    const rows = snapshot?.rows || [];
     const byType = new Map();
     for (const row of rows) byType.set(row.event, (byType.get(row.event) || 0) + 1);
-    const series = feed ? Array.from(byType, ([label, value]) => ({ label, value }))
+    const series = snapshot ? Array.from(byType, ([label, value]) => ({ label, value }))
       .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label))
       .map((row, index) => ({ ...row, color: palette[index % palette.length] })) : null;
-    const severity = feed ? Object.entries(levels).map(([level, color]) => ({
+    const severity = snapshot ? Object.entries(levels).map(([level, color]) => ({
       color, label: bulletins.severityLabel(level, lang()), value: rows.filter(row => row.severity === level).length
     })) : null;
     const official = 'https://www.weather.gov/';
@@ -535,13 +519,10 @@
     let expiryTimer;
     function paintUS() {
       clearTimeout(expiryTimer);
-      renderUS(usPanel, usResult);
-      if (!usResult) return;
       const now = Date.now();
-      const boundaries = Array.from(usResult.reports.values(), row => [row.effective, row.expires]).flat();
-      boundaries.push(...usResult.replacements.map(row => row.at), usResult.checkedAt + 1800000);
-      const next = Math.min(...boundaries.filter(time => time > now));
-      if (Number.isFinite(next)) expiryTimer = setTimeout(paintUS, next - now);
+      const snapshot = bulletins.status(usResult ?? null, now);
+      renderUS(usPanel, usResult, snapshot);
+      if (snapshot) expiryTimer = setTimeout(paintUS, snapshot.nextChange - now + 1);
     }
     function refresh() {
       if (pending || document.hidden || root.navigator.onLine === false) return;

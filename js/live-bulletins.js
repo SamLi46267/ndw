@@ -10,7 +10,10 @@
   const pageSize = 40;
   const snapshotPath = 'public-data/nws-active-alerts.json';
   const maxSnapshotAge = 6 * 3600000;
+  const freshAge = 30 * 60000;
   const severityLevels = ['extreme', 'severe', 'moderate', 'minor'];
+  const territoryCodes = new Set(['AS', 'GU', 'PR', 'VI']);
+  const externalIcon = '<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3h9v9"/></svg>';
   // The compact northeastern states use callouts in the open Atlantic.
   const calloutPositions = { VT: 145, NH: 176, MA: 207, RI: 238, CT: 269, NJ: 300, DE: 331, MD: 362, DC: 393 };
   const areas = {
@@ -32,6 +35,7 @@
       filter: 'State or territory', all: 'All covered areas', refresh: 'Refresh', map: 'Official NWS map',
       loading: 'Checking the NWS feed…', failed: 'The NWS feed is unavailable. Check the official map for current warnings.',
       empty: 'No qualifying unexpired messages in this response.', issued: 'Issued', expires: 'Message expires', issuer: 'Issued by',
+      lastTitle: 'Unexpired bulletins', noMatches: 'No matching bulletins',
       updated: 'Feed last changed', agency: 'Official message', instructions: 'Issuer instructions',
       published: 'Published NWS snapshot', overdue: 'Snapshot update overdue',
       mapTitle: "Alerts by state", mapHelp: "Choose a state to filter the list. Color shows the highest severity reported by the NWS for that state.", mapCount: "Alert count", bulletinsTitle: "Active bulletins", mapFailed: "Map unavailable",
@@ -46,6 +50,7 @@
       filter: '州或属地', all: '全部覆盖地区', refresh: '刷新', map: 'NWS 官方地图',
       loading: '正在查询 NWS 通报…', failed: '暂时无法获取 NWS 数据。请查看官方地图了解当前预警。',
       empty: '此次响应中没有符合条件且尚未过期的通报。', issued: '发布', expires: '通报到期', issuer: '发布机构',
+      lastTitle: '未到期通告', noMatches: '无匹配通告',
       updated: '数据源最后变更', agency: '官方通报原文', instructions: '发布机构建议',
       published: '已发布的 NWS 快照', overdue: '快照更新已延迟',
       mapTitle: "按州查看预警", mapHelp: "选择州以筛选列表。颜色表示 NWS 在该州报告的最高预警等级。", mapCount: "通告数量", bulletinsTitle: "有效通告", mapFailed: "地图不可用",
@@ -60,6 +65,7 @@
       filter: 'Estado o territorio', all: 'Todas las zonas cubiertas', refresh: 'Actualizar', map: 'Mapa oficial del NWS',
       loading: 'Consultando el NWS…', failed: 'El servicio del NWS no está disponible. Consulta el mapa oficial para ver los avisos actuales.',
       empty: 'Esta respuesta no contiene mensajes vigentes que cumplan los criterios.', issued: 'Emisión', expires: 'Caducidad del mensaje', issuer: 'Emisor',
+      lastTitle: 'Avisos sin caducar', noMatches: 'Sin avisos coincidentes',
       updated: 'Último cambio en la fuente', agency: 'Mensaje oficial', instructions: 'Instrucciones del emisor',
       published: 'Instantánea publicada del NWS', overdue: 'Actualización de la instantánea retrasada',
       mapTitle: "Alertas por estado", mapHelp: "Elige un estado para filtrar la lista. El color indica la gravedad más alta comunicada por el NWS para ese estado.", mapCount: "Número de alertas", bulletinsTitle: "Boletines vigentes", mapFailed: "Mapa no disponible",
@@ -74,6 +80,7 @@
       filter: 'État ou territoire', all: 'Toutes les zones couvertes', refresh: 'Actualiser', map: 'Carte officielle du NWS',
       loading: 'Consultation du NWS…', failed: 'Le flux du NWS est indisponible. Consultez la carte officielle pour les alertes en cours.',
       empty: 'Cette réponse ne contient aucun message en cours de validité répondant aux critères.', issued: 'Émission', expires: 'Expiration du message', issuer: 'Émetteur',
+      lastTitle: 'Bulletins non expirés', noMatches: 'Aucun bulletin correspondant',
       updated: 'Dernière modification du flux', agency: 'Message officiel', instructions: 'Consignes de l’émetteur',
       published: 'Instantané publié du NWS', overdue: 'Actualisation de l’instantané en retard',
       mapTitle: "Alertes par État", mapHelp: "Choisissez un État pour filtrer la liste. La couleur indique la gravité maximale signalée par le NWS pour cet État.", mapCount: "Nombre d’alertes", bulletinsTitle: "Bulletins en vigueur", mapFailed: "Carte indisponible",
@@ -88,6 +95,7 @@
       filter: 'Stato o territorio', all: 'Tutte le aree coperte', refresh: 'Aggiorna', map: 'Mappa ufficiale del NWS',
       loading: 'Consultazione del NWS…', failed: 'Il servizio NWS non è disponibile. Consulta la mappa ufficiale per le allerte in corso.',
       empty: 'Questa risposta non contiene messaggi validi che soddisfino i criteri.', issued: 'Emissione', expires: 'Scadenza del messaggio', issuer: 'Ente emittente',
+      lastTitle: 'Bollettini non scaduti', noMatches: 'Nessun bollettino corrispondente',
       updated: 'Ultima modifica alla fonte', agency: 'Messaggio ufficiale', instructions: 'Istruzioni dell’ente emittente',
       published: 'Dati NWS pubblicati', overdue: 'Aggiornamento dei dati in ritardo',
       mapTitle: "Allerte per Stato", mapHelp: "Scegli uno Stato per filtrare l’elenco. Il colore indica il livello più alto segnalato dal NWS per quello Stato.", mapCount: "Numero di allerte", bulletinsTitle: "Bollettini in vigore", mapFailed: "Mappa non disponibile",
@@ -116,6 +124,8 @@
 
   function readFeed(payload, now, area) {
     if (!payload || payload.type !== 'FeatureCollection' || !Array.isArray(payload.features)) throw Error('Invalid NWS response');
+    if (payload.pagination?.next || [payload.numberMatched, payload.numberReturned, payload.count]
+        .some(count => count != null && count !== payload.features.length)) throw Error('Incomplete NWS response');
     const replacements = [];
     const entries = new Map();
     const cancellations = new Map();
@@ -148,8 +158,8 @@
       const row = { severity: severityLevels.includes(severity) ? severity : '', id: p.id, incidentId: incidentId || p.id,
         sent, effective: cancelled ? at : effective, expires, states, zones, references, cancelled, revised,
         event: p.event, area: p.areaDesc, issuer: p.senderName, headline: p.headline, description: p.description, instruction: p.instruction };
-      if (cancelled) cancellations.set(p.id, row);
-      else entries.set(p.id, row);
+      const collection = cancelled ? cancellations : entries;
+      if (!collection.has(row.id) || collection.get(row.id).sent < sent) collection.set(row.id, row);
     }
     const updated = stamp(payload.updated);
     const result = { updated: updated <= now ? updated : null, reports: entries, replacements,
@@ -198,7 +208,7 @@
     return result;
   }
 
-  async function loadBulletins(area, signal, fetcher = fetch, now = Date.now) {
+  async function loadBulletins(area, signal, fetcher = fetch, now = Date.now, publishedOnly = false) {
     async function get(url, timeout, options) {
       const response = await fetcher(url, {
         ...options, cache: 'no-cache', signal: AbortSignal.any([signal, AbortSignal.timeout(timeout)])
@@ -207,30 +217,33 @@
       return response.json();
     }
 
-    try {
-      const payload = await get(endpoint, 4500, {
-        headers: { Accept: 'application/geo+json' }, credentials: 'omit'
-      });
-      if (payload?.pagination?.next) throw Error('Use the complete published NWS snapshot');
-      const checkedAt = now();
-      const result = { ...readFeed(payload, checkedAt, area), checkedAt, published: false };
-      root.NDCore?.recordDataCheck?.('NWS', checkedAt);
-      return result;
-    } catch (error) {
-      if (signal.aborted) throw error;
-      const payload = await get(snapshotPath, 8000);
-      const checkedAt = stamp(payload?.checkedAt);
-      const readAt = now();
-      if (!Number.isFinite(checkedAt) || checkedAt > readAt + 300000 || readAt - checkedAt >= maxSnapshotAge) {
-        throw Error('NWS snapshot unavailable or too old');
+    if (!publishedOnly) {
+      try {
+        const payload = await get(endpoint, 4500, {
+          headers: { Accept: 'application/geo+json' }, credentials: 'omit'
+        });
+        if (payload?.pagination?.next) throw Error('Use the complete published NWS snapshot');
+        const checkedAt = now();
+        const result = { ...readFeed(payload, checkedAt, area), checkedAt, published: false };
+        root.NDCore?.recordDataCheck?.('NWS', checkedAt);
+        return result;
+      } catch (error) {
+        if (signal.aborted) throw error;
       }
-      const result = {
-        ...readFeed(payload, readAt, Object.hasOwn(areas, area) ? area : ''),
-        checkedAt, published: true
-      };
-      root.NDCore?.recordDataCheck?.('NWS', checkedAt);
-      return result;
     }
+    const payload = await get(snapshotPath, 8000);
+    const checkedAt = stamp(payload?.checkedAt);
+    const readAt = now();
+    if (payload?.pagination?.next || !Number.isFinite(checkedAt) ||
+        checkedAt > readAt + 300000 || readAt - checkedAt >= maxSnapshotAge) {
+      throw Error('NWS snapshot unavailable, partial or too old');
+    }
+    const result = {
+      ...readFeed(payload, readAt, Object.hasOwn(areas, area) ? area : ''),
+      checkedAt, published: true
+    };
+    root.NDCore?.recordDataCheck?.('NWS', checkedAt);
+    return result;
   }
 
   function newestBulletins(previous, received, now) {
@@ -243,14 +256,17 @@
   }
 
   let lastBulletins;
-  async function loadCurrentBulletins(signal) {
+  async function loadCurrentBulletins(signal, { publishedOnly = false } = {}) {
     let received;
     try {
-      received = await loadBulletins('', signal);
+      received = await loadBulletins('', signal, fetch, Date.now, publishedOnly);
     } catch (error) {
       if (signal.aborted) throw error;
       const retained = newestBulletins(lastBulletins, null, Date.now());
-      if (retained) return retained;
+      if (retained) {
+        if (!publishedOnly || lastBulletins.published) lastBulletins = retained;
+        return retained;
+      }
       throw error;
     }
     const result = newestBulletins(lastBulletins, received, Date.now());
@@ -265,8 +281,33 @@
         result.rows = result.allRows.slice(0, pageSize);
       }
       lastBulletins = withRevisions(result, lastBulletins);
+    } else if (!publishedOnly) {
+      lastBulletins = result;
     }
     return result;
+  }
+
+  // Classify once per CAP message, even when it spans several states.
+  function mapBreakdown(rows, lang) {
+    let states = 0, territories = 0;
+    for (const row of rows) {
+      if (row.states.some(code => !territoryCodes.has(code))) states++;
+      else if (row.states.length) territories++;
+    }
+    return tools.t('mapBreakdown', lang).replace('{states}', states)
+      .replace('{territories}', territories).replace('{other}', rows.length - states - territories);
+  }
+
+  function summaryHtml(rows, t) {
+    const total = rows ? rows.length : null;
+    const counts = { extreme: 0, severe: 0, moderate: 0, minor: 0, unspecified: 0 };
+    for (const row of rows || []) counts[row.severity || 'unspecified']++;
+    const item = (key, label, value) => '<div class="us-metric" data-level="' + key + '">' +
+      '<dt>' + esc(label) + '</dt><dd>' + (rows ? value : '—') + '</dd>' +
+      '<i aria-hidden="true" style="--share:' + (total ? value / total : 0) + '"></i></div>';
+    return item('all', t.mapCount, total) + severityLevels.map(level =>
+      item(level, t.severity[level], counts[level])).join('') +
+      item('unspecified', t.mapSeverityUnknown, counts.unspecified);
   }
 
   function render(lang, listOnly = false) {
@@ -275,11 +316,14 @@
     const pageTitle = listOnly ? t.allTitle : t.title;
     return '<section class="live-bulletins' + (listOnly ? ' bulletin-list-page' : '') + '" data-nws-bulletins><div class="container">' +
       (listOnly ? '<a class="back-link" href="#/bulletins">← ' + t.backToMap + '</a>' : '') +
-      '<header class="bulletin-head"><h1>' + pageTitle + '</h1>' +
+      '<div class="bulletin-heading-row"><header class="bulletin-head"><div class="feed-kicker">' +
+        (root.ND_ICONS?.iWind || '') + 'National Weather Service · NWS</div><h1>' + pageTitle + '</h1>' +
         explanations.disclosure(lang, 'us-bulletins-overview', pageTitle, [t.lead, t.cadence]) + '</header>' +
       '<div class="bulletin-actions"><label>' + t.filter + ' <select><option value="">' + t.all + '</option>' + options + '</select></label>' +
-      '<button type="button">' + t.refresh + '</button><a href="https://www.weather.gov/" target="_blank" rel="noopener noreferrer">' + t.map + ' ↗</a></div>' +
+      '<button type="button" class="btn btn-outline">' + (root.ND_ICONS?.refresh || '') + t.refresh +
+        '</button><a href="https://www.weather.gov/" target="_blank" rel="noopener noreferrer">' + t.map + ' ' + externalIcon + '</a></div></div>' +
       '<p class="bulletin-status" role="status">' + t.loading + '</p>' +
+      '<dl class="us-metrics">' + summaryHtml(null, t) + '</dl>' +
       (listOnly ? '' : '<div class="bulletin-dashboard">' + mapPanel(t, lang)) +
       '<section class="bulletin-records" aria-labelledby="nwsRecordsTitle">' +
         '<div class="bulletin-records-heading"><h2 id="nwsRecordsTitle">' + t.bulletinsTitle + '</h2><span class="bulletin-total"></span></div>' +
@@ -293,17 +337,19 @@
     const territories = ['美国属地', 'U.S. territories', 'Territorios de EE. UU.', 'Territoires américains', 'Territori degli Stati Uniti'][locale];
     const otherCountries = ['其他国家', 'Other countries', 'Otros países', 'Autres pays', 'Altri paesi'][locale];
     return '<section class="bulletin-map-card" aria-labelledby="nwsMapTitle">' +
-        '<h2 id="nwsMapTitle">' + t.mapTitle + '</h2>' +
+        '<div class="bulletin-map-heading"><h2 id="nwsMapTitle">' + (root.ND_ICONS?.iGlobe || '') + t.mapTitle + '</h2>' +
         explanations.disclosure(lang, 'us-map-controls', t.mapTitle, [tools.t('activateHint', lang), t.mapHelp, t.mapPan]) +
-        '<div data-nws-saved-places></div><div class="bulletin-state-alerts" hidden></div>' + tools.mapControlButton('nwsMapViewport', lang) +
+        tools.mapControlButton('nwsMapViewport', lang) + '</div>' +
+        '<div data-nws-saved-places></div><div class="bulletin-state-alerts" hidden></div>' +
         '<div class="bulletin-map-viewport" id="nwsMapViewport" data-map-control data-map-surface tabindex="0" role="region" aria-labelledby="nwsMapTitle"><div class="bulletin-map"></div></div>' + tools.mapList(lang) +
+        '<p class="bulletin-map-coverage" hidden></p>' +
         '<p class="bulletin-map-selection" role="status" hidden></p>' +
         '<div class="bulletin-map-legend"><strong>' + t.mapHighest + '</strong>' +
           severityLevels.map(level => '<span data-map-level="' + level + '">' + t.severity[level] + '</span>').join('') +
           '<span data-map-level="clear">' + t.mapClear + '</span>' +
           '<span data-map-level="unspecified">' + t.mapSeverityUnknown + '</span>' +
           '<span data-map-level="unavailable" class="bulletin-map-unknown">' + t.mapUnknown + '</span>' +
-          '<a href="https://github.com/topojson/us-atlas" target="_blank" rel="noopener noreferrer">U.S. Census Bureau / US Atlas ↗</a></div>' +
+          '<a href="https://github.com/topojson/us-atlas" target="_blank" rel="noopener noreferrer">U.S. Census Bureau / US Atlas ' + externalIcon + '</a></div>' +
         '<section class="bulletin-territory-section" aria-labelledby="nwsTerritoryTitle"><h3 id="nwsTerritoryTitle">' + territories +
           '</h3><div class="bulletin-territory-maps"></div></section>' +
         '<section class="bulletin-other-countries"><h3>' + otherCountries + '</h3><a class="btn btn-outline" href="#/global">' +
@@ -380,7 +426,7 @@
       '</dl>' + revisions.html(row.cancelled ? ['cancelled'] : row.changes, lang) +
       (row.instruction && !row.cancelled ? '<div class="agency-instructions" lang="en"><strong lang="' + lang + '">' + revisions.text('instructions', lang) +
         '</strong><p class="bulletin-text">' + esc(row.instruction) + '</p></div>' : '') +
-      '<a href="https://api.weather.gov/alerts/' + encodeURIComponent(row.id) + '" target="_blank" rel="noopener noreferrer">' + t.agency + ' ↗</a>' +
+      '<a href="https://api.weather.gov/alerts/' + encodeURIComponent(row.id) + '" target="_blank" rel="noopener noreferrer">' + t.agency + ' ' + externalIcon + '</a>' +
       (row.headline ? '<p><strong>' + esc(row.headline) + '</strong></p>' : '') +
       (row.issuer ? '<p>' + t.issuer + ' · ' + esc(row.issuer) + '</p>' : '') +
       (row.description ? '<p class="bulletin-text">' + esc(row.description) + '</p>' : '') + '</div></details>';
@@ -396,7 +442,15 @@
     const section = container.querySelector('[data-nws-bulletins]');
     if (!section) return;
     const t = messages[lang] || messages.en;
-    const select = section.querySelector('select'), button = section.querySelector('button');
+    const select = section.querySelector('select'), button = section.querySelector('.bulletin-actions button');
+    const metrics = section.querySelector('.us-metrics');
+    function updateMetrics(rows) {
+      const html = summaryHtml(rows, t);
+      if (metrics.lastHtml !== html) {
+        metrics.innerHTML = html;
+        metrics.lastHtml = html;
+      }
+    }
     if (Object.hasOwn(areas, query.state)) select.value = query.state;
     const saveSlot = document.createElement('span');
     button.after(saveSlot);
@@ -432,7 +486,7 @@
           if (!mapRequest.signal.aborted) map.textContent = t.mapFailed;
         });
     }
-    const status = section.querySelector('.bulletin-status'), list = section.querySelector('.bulletin-list');
+    const statusLine = section.querySelector('.bulletin-status'), list = section.querySelector('.bulletin-list');
     const formatter = new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
     function clock(ms) {
       return '<time datetime="' + new Date(ms).toISOString() + '">' + esc(formatter.format(ms)) + '</time>';
@@ -443,7 +497,9 @@
     let currentRows = [];
     const viewport = map?.parentElement;
     const mapSheet = section.querySelector('.map-alert-sheet');
+    const coverage = section.querySelector('.bulletin-map-coverage');
     const updateSheet = tools.mountMapList(mapSheet, viewport, bounds => {
+      if (!feed || Date.now() - feed.checkedAt >= maxSnapshotAge || !map.querySelector('[data-state]')) return null;
       const visible = new Set(Array.from(map.querySelectorAll('[data-state]')).filter(node => tools.inView(node, bounds)).map(node => node.dataset.state));
       return currentRows.filter(row => row.states.some(code => visible.has(code))).sort((a, b) =>
         Number(b.states.some(code => savedCodes.has(code) && visible.has(code))) -
@@ -477,11 +533,15 @@
       if (!map) return;
       const summaries = stateSummaries(valid || []);
       unknown.hidden = Boolean(valid);
+      const clear = section.dataset.freshness === 'current' ? t.mapClear : t.noMatches;
+      const legend = section.querySelector('.bulletin-map-legend [data-map-level="clear"]');
+      legend.textContent = clear;
+      legend.hidden = !valid;
       function stateDescription(state) {
         const place = areas[state] + (savedCodes.has(state) ? ' · ' + root.ndwPlaces.savedLabel() : '');
         if (!valid) return place + ' · ' + t.mapUnknown;
         const summary = summaries[state];
-        const level = summary ? (t.severity[summary.severity] || t.mapSeverityUnknown) : t.mapClear;
+        const level = summary ? (t.severity[summary.severity] || t.mapSeverityUnknown) : clear;
         return place + ' · ' + level + ' · ' + t.mapCount + ' ' + (summary?.count || 0);
       }
       selection.hidden = !select.value;
@@ -504,9 +564,15 @@
     function updateRows() {
       clearTimeout(expiryTimer);
       const now = Date.now();
-      const tooOld = (feed.published || feed.retained) && now - feed.checkedAt >= maxSnapshotAge;
-      const valid = tooOld ? [] : activeRows(feed, now);
+      const snapshot = status(feed, now);
+      const tooOld = !snapshot;
+      const valid = snapshot?.rows || [];
       const scoped = select.value ? valid.filter(row => row.states.includes(select.value)) : valid;
+      updateMetrics(tooOld ? null : scoped);
+      if (coverage) {
+        coverage.hidden = tooOld || Boolean(select.value) || !valid.length;
+        coverage.textContent = coverage.hidden ? '' : mapBreakdown(valid, lang);
+      }
       currentRows = valid;
       updateSheet();
       const visible = map ? scoped.slice(0, pageSize) : scoped;
@@ -524,7 +590,9 @@
         cancellations.savedHtml = canceledHtml;
         if (wasOpen && cancellations.firstElementChild) cancellations.firstElementChild.open = true;
       }
-      const verified = root.navigator.onLine !== false && !feed.retained && now - feed.checkedAt < 30 * 60000;
+      const verified = !!snapshot?.fresh;
+      if (!select.value) listTitle.textContent = verified ? t.bulletinsTitle : t.lastTitle;
+      section.dataset.freshness = tooOld ? 'unavailable' : verified ? 'current' : 'previous';
       const html = visible.map(row => rowHtml(row, t, clock, lang, verified)).join('') ||
         '<p class="bulletin-list-empty">' + (tooOld ? t.mapUnknown : t.empty) + '</p>';
       listTotal.textContent = tooOld ? '' : visible.length < scoped.length ? visible.length + ' / ' + scoped.length : String(scoped.length);
@@ -547,33 +615,20 @@
         if (map) list.scrollTop = selected.offsetTop - list.firstElementChild.offsetTop;
       }
       if (tooOld) {
-        status.textContent = t.failed;
+        statusLine.textContent = t.failed;
         return;
       }
       const source = feed.published && !feed.retained ? t.published : '';
-      const delayed = (feed.published || feed.retained) && now - feed.checkedAt >= 30 * 60000 ? t.overdue : '';
-      status.innerHTML = [source, delayed, feed.updated ? t.updated + ' · ' + clock(feed.updated) : ''].filter(Boolean).join(' · ');
-      const nextChanges = valid.map(row => row.expires).concat(canceledRows.map(row => row.sent + maxSnapshotAge));
-      for (const row of feed.reports.values()) {
-        if (row.effective > now && row.effective < row.expires) nextChanges.push(row.effective);
-      }
-      for (const row of feed.cancellations) {
-        if (row.effective > now) nextChanges.push(row.effective);
-      }
-      for (const replacement of feed.replacements) {
-        if (replacement.at > now) nextChanges.push(replacement.at);
-      }
-      if (feed.published || feed.retained) {
-        if (!delayed) nextChanges.push(feed.checkedAt + 30 * 60000);
-        nextChanges.push(feed.checkedAt + maxSnapshotAge);
-      }
-      if (nextChanges.length) {
-        expiryTimer = setTimeout(updateRows, Math.min(2147483647, Math.min(...nextChanges) - now + 1));
-      }
+      const delayed = now - feed.checkedAt >= freshAge ? t.overdue : '';
+      statusLine.innerHTML = [source, delayed, root.__modules.reliability.text('lastChecked', lang) + ' ' + clock(feed.checkedAt),
+        feed.updated ? t.updated + ' ' + clock(feed.updated) : ''].filter(Boolean).join(' · ');
+      expiryTimer = setTimeout(updateRows, snapshot.nextChange - now + 1);
     }
     function clearRows() {
       clearTimeout(expiryTimer);
       feed = null;
+      updateMetrics(null);
+      section.dataset.freshness = 'unavailable';
       lastHtml = null;
       list.innerHTML = '<p class="bulletin-list-empty">' + t.mapUnknown + '</p>';
       cancellations.replaceChildren();
@@ -591,7 +646,7 @@
       const request = new AbortController();
       pending = request;
       button.disabled = true;
-      if (!feed) status.textContent = t.loading;
+      if (!feed) statusLine.textContent = t.loading;
       if (manual) refreshStatus.textContent = tools.t('checking', lang);
       attemptedAt = Date.now();
       try {
@@ -602,7 +657,7 @@
         updateRows();
         const fallback = result.published || result.retained;
         if (!manual && (fallback || previous?.retained || previous?.published)) {
-          refreshStatus.textContent = fallback ? tools.t('fallback', lang) : '';
+          refreshStatus.textContent = result.retained ? tools.t('fallback', lang) : '';
         }
         if (manual) refreshStatus.textContent = [fallback ? tools.t('fallback', lang) : '',
           result.retained ? '' : tools.feedback(lang, versions(previous), versions(result))].filter(Boolean).join(' · ');
@@ -614,7 +669,7 @@
           refreshStatus.textContent = tools.t('fallback', lang);
         } else {
           clearRows();
-          status.textContent = t.failed;
+          statusLine.textContent = t.failed;
           refreshStatus.textContent = '';
         }
       } finally {
@@ -671,9 +726,9 @@
       else updateMap(null);
     }
     function visibilityChanged() {
-      if (!document.hidden && (!feed || Date.now() - attemptedAt >= pollInterval)) {
-        load();
-      }
+      if (document.hidden) return;
+      if (feed) updateRows();
+      if (!feed || Date.now() - attemptedAt >= pollInterval) load();
     }
     const selectArea = () => { selectedAlert = ''; openSelected = false; changeArea(); };
     select.addEventListener('change', selectArea);
@@ -683,6 +738,9 @@
     button.addEventListener('click', refresh);
     mapSheet?.addEventListener('click', selectMapAlert);
     document.addEventListener('visibilitychange', visibilityChanged);
+    const offline = () => { if (feed) updateRows(); };
+    root.addEventListener('offline', offline);
+    root.addEventListener('online', visibilityChanged);
     if (savedNav) {
       savedNav.addEventListener('click', selectSaved);
       root.addEventListener('ndw-saved-places-changed', updateSavedPlaces);
@@ -701,6 +759,8 @@
       select.removeEventListener('change', selectArea);
       button.removeEventListener('click', refresh);
       document.removeEventListener('visibilitychange', visibilityChanged);
+      root.removeEventListener('offline', offline);
+      root.removeEventListener('online', visibilityChanged);
       savedNav?.removeEventListener('click', selectSaved);
       if (savedNav) root.removeEventListener('ndw-saved-places-changed', updateSavedPlaces);
     };
@@ -716,14 +776,28 @@
     return severityLevels.includes(level) ? t.severity[level] : t.mapSeverityUnknown;
   }
 
-  function status(lang = 'en') {
-    if (!lastBulletins) return null;
-    const t = messages[lang] || messages.en;
-    const rows = activeRows(lastBulletins, Date.now());
-    return { count: rows.length, label: t.total ? t.total(rows.length) : String(rows.length) };
+  function status(feed = lastBulletins, now = Date.now()) {
+    if (!feed || !Number.isFinite(feed.checkedAt) || now - feed.checkedAt >= maxSnapshotAge ||
+        feed.checkedAt > now + 300000) return null;
+    const rows = activeRows(feed, now);
+    let nextChange = feed.checkedAt + maxSnapshotAge;
+    const consider = time => { if (time > now && time < nextChange) nextChange = time; };
+    consider(feed.checkedAt + freshAge);
+    for (const row of feed.reports.values()) {
+      if (row.effective < row.expires) consider(row.effective);
+      consider(row.expires);
+    }
+    for (const row of feed.cancellations) {
+      consider(row.effective);
+      consider(row.sent + maxSnapshotAge);
+    }
+    for (const replacement of feed.replacements) consider(replacement.at);
+    return { rows, nextChange, count: rows.length, checkedAt: feed.checkedAt,
+      priority: rows.filter(row => row.severity === 'extreme' || row.severity === 'severe').length,
+      fresh: root.navigator?.onLine !== false && !feed.retained && now - feed.checkedAt < freshAge };
   }
 
   const api = { render, mount, unmount, loadCurrentBulletins, activeRows, maxSnapshotAge, areas, severityLabel, severityLabels, status };
-  if (typeof module === 'object' && module.exports) module.exports = { ...api, readFeed, loadBulletins, newestBulletins, stateSummaries, mapHtml, territoryMapsHtml, rowHtml, messages };
+  if (typeof module === 'object' && module.exports) module.exports = { ...api, readFeed, loadBulletins, newestBulletins, stateSummaries, mapBreakdown, summaryHtml, mapHtml, territoryMapsHtml, rowHtml, messages };
   else root.NDLiveBulletins = api;
 })(typeof window === 'object' ? window : globalThis);

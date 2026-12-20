@@ -1,20 +1,20 @@
 /* Cache safety knowledge and application assets, never live warning snapshots. */
-const CACHE = 'ndw-shell-redesign-board-fit';
+const CACHE = 'ndw-shell-orbit1';
 const CORE_ASSETS = [
   './public-data/rescue-contacts.json',
   './css/hazard-globe.css', './css/hazard-monitor.css', './css/local-outlook.css', './css/source-health.css', './css/offline-guide.css', './css/archive-insights.css', './css/map-playback.css',
-  './js/hazard-globe.js', './js/hazard-monitor.js', './js/source-health.js', './js/archive-insights.js', './js/map-playback.js',
+  './js/hazard-markers.js', './js/hazard-globe.js', './js/hazard-monitor.js', './js/source-health.js', './js/archive-insights.js', './js/map-playback.js',
   './', './index.html', './favicon.svg', './manifest.webmanifest', './css/styles.css', './css/interface.css', './css/site-layout.css', './css/theme.css', './css/redesign.css', './assets/orbitron-display.ttf',
   './js/theme-init.js', './js/shim.js', './js/config.js', './js/analytics.js', './js/data.js', './js/guide-en.js', './js/guide-locales.js',
   './js/cities.js', './js/districts.js', './js/china-geo.js', './js/ui-locales.js',
   './js/i18n.js',
   './js/reliability.js', './js/explanations.js', './js/risk.js', './js/api.js', './js/globe-land.js', './js/holo-globe.js', './js/china-holo.js',
-  './js/charts.js', './js/app-core.js', './js/alert-tools.js', './js/alert-revisions.js', './js/saved-places.js', './js/ui.js', './js/icons.js', './js/views/products.js', './js/search.js', './js/gdacs-status.js', './js/global-feeds.js', './js/global.js', './js/unit-help.js', './js/directory-search.js', './js/disaster-list.js', './js/rescue.js', './js/source-guide.js', './js/live-bulletins.js', './js/monitor-observations.js', './js/real-time-data.js', './js/history-plots.js', './js/history-geography.js', './js/database-history.js', './js/ui-motion.js', './js/app.js', './js/offline.js'
+  './js/charts.js', './js/app-core.js', './js/alert-tools.js', './js/alert-revisions.js', './js/saved-places.js', './js/ui.js', './js/icons.js', './js/views/products.js', './js/search.js', './js/gdacs-status.js', './js/global-feeds.js', './js/global.js', './js/unit-help.js', './js/directory-search.js', './js/disaster-list.js', './js/rescue.js', './js/source-guide.js', './js/live-bulletins.js', './js/home-monitors.js', './js/monitor-observations.js', './js/real-time-data.js', './js/history-plots.js', './js/history-geography.js', './js/database-history.js', './js/ui-motion.js', './js/app.js', './js/offline.js'
 ];
 const LAZY_ASSETS = [
   './js/pinyin-pro.js', './js/three.min.js', './js/games.js',
   './assets/icon-192.png', './assets/icon-512.png', './assets/apple-touch-icon.png',
-  './assets/world-satellite.jpg', './assets/china-nasa.jpg', './assets/world-countries.geojson', './assets/database-regions.geojson', './assets/database-waters.geojson', './assets/world-cities.json', './assets/us-states-map.json', './assets/real-time-global.webp', './assets/real-time-china.webp', './assets/real-time-us.webp'
+  './assets/world-satellite.jpg', './assets/earth-clouds.jpg', './assets/china-nasa.jpg', './assets/world-countries.geojson', './assets/database-regions.geojson', './assets/database-waters.geojson', './assets/world-cities.json', './assets/us-states-map.json', './assets/real-time-global.webp', './assets/real-time-china.webp', './assets/real-time-us.webp'
 ];
 const ASSETS = CORE_ASSETS.concat(LAZY_ASSETS);
 const allowedPaths = new Set(ASSETS.map(asset => new URL(asset, self.location.href).pathname));

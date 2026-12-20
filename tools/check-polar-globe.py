@@ -62,6 +62,7 @@ def run(browser, output=None):
                 <link rel="stylesheet" href="css/hazard-globe.css">
                 <div class="hazard-globe"></div>
                 <script src="js/three.min.js"></script>
+                <script src="js/hazard-markers.js"></script>
                 <script src="js/hazard-globe.js"></script>""")
         elif image and path == 'assets/world-satellite.jpg':
             route.fulfill(content_type='image/png', body=image)
@@ -101,7 +102,7 @@ def run(browser, output=None):
                 continue
             color = pixels.getpixel((int(x), int(y)))
             assert color[channel] > 145, (tilt, lat, lon, x, y, color)
-            markers.append(dict(key=str(i), kind='quake', lat=lat, lon=lon))
+            markers.append(dict(key=str(i), kind='quake', lat=lat, lon=lon, type='EQ', label=f'Point {i}'))
         assert len(markers) >= 4
         page.evaluate('rows=>globe.setMarkers(rows)', markers)
         page.wait_for_function("()=>globe.visible('0')")
@@ -109,7 +110,12 @@ def run(browser, output=None):
             x, y = project(row['lat'], row['lon'], tilt, zoom, size)
             point = page.evaluate('key=>globe.point(key)', row['key'])
             assert point and math.hypot(x - point['x'], y - point['y']) < .01
+            page.evaluate('window.chosen = null')
             page.touchscreen.tap(x, y)
+            # Neighbouring coordinates now share an accessible list. The
+            # exact geographic point must still resolve to the right report.
+            if page.locator('.hazard-choices[open]').count():
+                page.locator(f'.hazard-choices [data-event-key="{row["key"]}"]').tap(timeout=2000)
             assert page.evaluate('window.chosen') == row['key']
         print(f'PASS {tilt}°, {zoom}×, {len(markers)} texture and alert targets')
     assert not errors, errors

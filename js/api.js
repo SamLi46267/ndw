@@ -89,10 +89,12 @@ function restoreSnapshotHistory() {
 }
 
 function applySnapshot(snapshot) {
-  if (!snapshot || snapshot.version !== 1 || !snapshot.entries) { throw new Error('Invalid snapshot'); }
+  if (!snapshot || snapshot.version !== 1 || !snapshot.entries ||
+      typeof snapshot.entries !== 'object' || Array.isArray(snapshot.entries)) { throw new Error('Invalid snapshot'); }
   rememberSnapshotEntries(snapshot.entries);
   const coverage = snapshotCoverage(snapshot);
   snapshotInfo.checked = coverage?.fresh || 0;
+  if (coverage) snapshotInfo.total = coverage.total;
   return snapshot;
 }
 
@@ -146,8 +148,7 @@ function snapshotCoverage(snapshot) {
   for (const key of locationKeys) {
     const route = '/alerts/v1/' + key + '.json';
     const entry = entries[route];
-    const regressed = entry?.checkedAt < snapshotEntries[route]?.checkedAt;
-    const state = !regressed && validEntry(entry) ? reliability.freshness(entry.checkedAt, now) : 'unavailable';
+    const state = entryState(route, entry, now);
     if (state === 'available') {
       coverage.fresh++;
       coverage.nextExpiry = Math.min(coverage.nextExpiry, entry.checkedAt + reliability.maxAge);
@@ -160,13 +161,18 @@ function snapshotCoverage(snapshot) {
   return coverage.total ? coverage : null;
 }
 
+function entryState(route, entry, now) {
+  return validEntry(entry) && !(entry.checkedAt < snapshotEntries[route]?.checkedAt)
+    ? window.__modules.reliability.freshness(entry.checkedAt, now) : 'unavailable';
+}
+
 function readSharedSnapshot(route, requirePublished) {
   return loadSharedSnapshot().then(function (snapshot) {
     if (requirePublished && cachedSnapshots.has(snapshot)) throw new Error('Could not download published warnings');
     var entry = snapshot.entries[route];
     if (entry && route.startsWith('/alerts/') && !validEntry(entry)) throw new Error('Invalid warning payload');
     if (!entry || window.__modules.reliability.freshness(entry.checkedAt) !== 'available' ||
-        (requirePublished && entry.checkedAt < snapshotEntries[route]?.checkedAt)) {
+        entry.checkedAt < snapshotEntries[route]?.checkedAt) {
       var error = new Error(entry ? 'outdated' : 'pending');
       error.code = entry ? 'outdated' : 'pending';
       throw error;
@@ -590,7 +596,7 @@ function lastKnownCityWarnings(region) {
   if (entry) {
     const list = Array.isArray(entry.data) ? entry.data : entry.data && entry.data.alerts;
     if (Array.isArray(list) && list.every(item => item && typeof item === 'object')) {
-      candidates.push({ checkedAt: entry.checkedAt, alerts: list.map(item => normalizeAlert(item, { city: r.city, lang: 'zh' })).filter(Boolean) });
+      candidates.push({ checkedAt: entry.checkedAt, alerts: normalizedNotices(list, r.city, entry.checkedAt) });
     }
   }
   if (cached && Array.isArray(cached.value)) candidates.push({ checkedAt: cached.time, alerts: cached.value });
@@ -690,20 +696,69 @@ function weathercnResolveKey(apiKey, host, region) {
  * 华风接口统一请求 zh-cn（中文原文），所有语言的界面文案
  * 由 utils/i18n.js 在页面层翻译——保证西/法/意等语言完整对应。
  */
+function normalizedNotices(data, city, checkedAt) {
+  const list = Array.isArray(data) ? data : data.alerts;
+  const normalized = [];
+  const indices = new Map();
+  for (const item of list) {
+    const alert = normalizeAlert(item, { city, lang: i18n.getLang() });
+    if (!alert) continue;
+    // A publisher can use the same identifier for multiple affected areas.
+    // Only collapse repeat notices for the same area and provider identifier.
+    const key = alert.providerId && JSON.stringify([alert.providerId, [...alert.reportedAreas].sort()]);
+    if (key && indices.has(key)) {
+      const index = indices.get(key);
+      const previous = normalized[index];
+      const issued = alert.issuedAt || alert.startsAt || 0;
+      const earlier = previous.issuedAt || previous.startsAt || 0;
+      if (issued > earlier || (issued === earlier && alert.cancelled)) normalized[index] = alert;
+    } else {
+      if (key) indices.set(key, normalized.length);
+      normalized.push(alert);
+    }
+  }
+  normalized.fetchedAt = checkedAt;
+  normalized.forEach(alert => { alert.checkedAt = checkedAt; });
+  return normalized;
+}
+
+// Compute the landing summary from the same city validity rules as the map.
+// Reading the snapshot directly avoids 77 extra storage writes on every visit.
+function cityOverview(snapshot, places, now = Date.now()) {
+  if (!snapshot?.entries || cachedSnapshots.has(snapshot)) return null;
+  const markers = [];
+  let checked = 0, confirmed = 0, warned = 0, latest = 0;
+  for (const place of places) {
+    const route = '/alerts/v1/' + cities.getLocationKey(place.name) + '.json';
+    const entry = snapshot.entries[route];
+    if (entryState(route, entry, now) !== 'available') continue;
+    let status;
+    try {
+      const notices = normalizedNotices(entry.data, place.name, entry.checkedAt);
+      status = cityMapStatus(notices, entry.checkedAt, now);
+    } catch (_) {
+      // A malformed city cannot invalidate the other monitors.
+      continue;
+    }
+    checked++;
+    latest = Math.max(latest, entry.checkedAt);
+    if (!status.unavailable) {
+      confirmed++;
+      if (status.count) {
+        warned++;
+        markers.push({ place, count: status.count, level: status.level, checkedAt: status.checkedAt });
+      }
+    }
+  }
+  return { checked, confirmed, warned: confirmed ? warned : null, total: places.length, latest, markers };
+}
+
 function weathercnFetchAlerts(apiKey, host, locationKey, region, requirePublished) {
   const url =
     host + '/alerts/v1/' + locationKey + '.json?apikey=' + apiKey +
     '&details=true&language=zh-cn';
   return readSharedSnapshot(new URL(url).pathname, requirePublished).then(function (data) {
-    const list = Array.isArray(data) ? data : (data && data.alerts) || [];
-    var normalized = list
-      .map(function (item) {
-        return normalizeAlert(item, { city: region && region.city, lang: i18n.getLang() });
-      })
-      .filter(Boolean);
-    normalized.fetchedAt = data.fetchedAt;
-    normalized.forEach(function (alert) { alert.checkedAt = normalized.fetchedAt; });
-    return normalized;
+    return normalizedNotices(data, region?.city, data.fetchedAt);
   });
 }
 
@@ -942,7 +997,7 @@ function fetchCitiesStatus(cities, options) {
     return fetchAlertsOnly({ city: c.name, adcode: c.adcode || '' }, options)
       .then(function (list) {
         if (list === null) {
-          results.push({ name: c.name, adcode: c.adcode || '', status: 'unknown', count: 0 });
+          results.push({ name: c.name, adcode: c.adcode || '', status: 'unknown', count: null });
         } else {
           const map = cityMapStatus(list, list.fetchedAt);
           const status = map.unavailable ? 'unknown' : map.level === 'red' ? 'high' : map.count ? 'normal' : 'none';
@@ -1005,7 +1060,7 @@ function getCacheInfo() {
 module.exports = {
   officialInstructions: officialInstructions,
   loadWarningChanges: loadWarningChanges,
-  activeCityWarnings, cityMapStatus,
+  activeCityWarnings, cityMapStatus, cityOverview,
   getLastKnownCityWarnings: lastKnownCityWarnings,
   getLastKnownCityStatus: lastKnownCityStatus,
   getCityFreshness: cityFreshness,

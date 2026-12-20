@@ -82,7 +82,7 @@
       es: 'Las alertas se actualizan periódicamente. Sin datos no significa sin alertas.', fr: 'Les alertes sont périodiques. L’absence de données ne signifie pas l’absence d’alertes.', it: 'Le allerte sono aggiornate periodicamente. Dati assenti non significano assenza di allerte.'
     },
     retryFetch: { zh: '刷新数据', en: 'Refresh data', es: 'Actualizar datos', fr: 'Actualiser', it: 'Aggiorna dati' },
-    coverage: { zh: '数据在更新周期内的城市', en: 'Cities with current data', es: 'Ciudades con datos actuales', fr: 'Villes aux données à jour', it: 'Città con dati attuali' },
+    coverage: { zh: '近期查询的城市', en: 'Recent city checks', es: 'Ciudades consultadas', fr: 'Villes consultées récemment', it: 'Città controllate di recente' },
     overviewTitle: {
       zh: '中国气象预警', en: 'Weather warnings across China', es: 'Alertas meteorológicas en China',
       fr: 'Alertes météo en Chine', it: 'Allerte meteo in Cina'
@@ -150,7 +150,9 @@
     darkTheme: { zh: '切换到深色主题', en: 'Use dark theme', es: 'Usar tema oscuro', fr: 'Utiliser le thème sombre', it: 'Usa il tema scuro' },
     themeLabel: { zh: '外观主题', en: 'Theme', es: 'Tema', fr: 'Thème', it: 'Tema' },
     mainTitle: { zh: '看见风险，提前一步。', en: 'See risk before it arrives.', es: 'Ve el riesgo antes de que llegue.', fr: 'Voyez le risque avant qu’il n’arrive.', it: 'Vedi il rischio prima che arrivi.' },
-    mainIntro: { zh: 'GeoWarning 汇集全球灾害监测、中国天气预警与应急准备工具，帮助你在同一处判断风险、找到行动建议。', en: 'GeoWarning brings global disaster monitoring, China weather alerts and preparedness tools together, so you can judge risk and find next steps in one place.', es: 'GeoWarning reúne monitoreo global de desastres, alertas meteorológicas de China y herramientas de preparación en un solo lugar.', fr: 'GeoWarning réunit la surveillance mondiale des catastrophes, les alertes météo en Chine et des outils de préparation au même endroit.', it: 'GeoWarning riunisce monitoraggio globale dei disastri, allerte meteo cinesi e strumenti di preparazione in un unico posto.' },
+    citiesWithAlerts: { zh: '有预警的城市', en: 'Cities with alerts', es: 'Ciudades con alertas', fr: 'Villes en alerte', it: 'Città in allerta' },
+    mainKicker: { zh: '全球灾害监测', en: 'Global hazard monitoring', es: 'Monitoreo mundial de riesgos', fr: 'Surveillance mondiale des risques', it: 'Monitoraggio dei rischi globali' },
+    mainIntro: { zh: '跟踪全球地震和灾害报告，查看中国和美国的气象预警，并比较各地的历史趋势。', en: 'Track earthquakes and disasters worldwide, check weather alerts in China and the U.S., and compare trends over time.', es: 'Sigue los sismos y desastres en todo el mundo, consulta alertas del tiempo en China y EE. UU. y compara tendencias.', fr: 'Suivez les séismes et les catastrophes dans le monde, consultez les alertes météo en Chine et aux États-Unis et comparez les tendances.', it: 'Segui terremoti e calamità nel mondo, consulta le allerte meteo in Cina e negli Stati Uniti e confronta le tendenze.' },
     mainChinaCta: { zh: '中国天气与预警', en: 'China weather & alerts', es: 'Clima y alertas de China', fr: 'Météo et alertes Chine', it: 'Meteo e allerte Cina' },
     mainGlobalCta: { zh: '打开全球预警', en: 'Open Global Alerts', es: 'Abrir alertas globales', fr: 'Ouvrir les alertes mondiales', it: 'Apri allerte globali' },
     globalTitle: { zh: '全球预警监测', en: 'Global Alerts Monitor', es: 'Monitor de alertas globales', fr: 'Surveillance des alertes mondiales', it: 'Monitor allerte globali' },

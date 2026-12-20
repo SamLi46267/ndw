@@ -32,6 +32,18 @@ test('colliding labels thin out without removing marker data', () => {
   assert.equal(JSON.stringify(result), '[true,false,true]');
 });
 
+test('city labels try a free anchor and never cover another city or a higher-priority label', () => {
+  const marker = { x: 100, y: 80, width: 10, height: 10 };
+  const blocked = { x: 87, y: 80, width: 24, height: 12 };
+  const free = { x: 116, y: 80, width: 24, height: 12 };
+  const reserved = [marker];
+  const positions = module('reliability').labelPositions([[blocked, free], [free], [blocked]], reserved);
+  assert.equal(positions[0], free);
+  assert.equal(positions[1], undefined);
+  assert.equal(positions[2], undefined);
+  assert.deepEqual(reserved, [marker]);
+});
+
 test('empty, malformed and fully outdated data cannot be published as healthy', () => {
   const now = Date.now();
   const snapshot = { version: 1, generatedAt: now, entries: {} };

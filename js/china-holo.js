@@ -118,7 +118,19 @@
 
     svg.addEventListener('click', function (e) {
       var g = e.target.closest('.ch-city');
-      if (g && onClickCity) { onClickCity(g.getAttribute('data-city'), g.getAttribute('data-name')); }
+      if (!g || !onClickCity) return;
+      // Overlapping hit circles must prefer the closest city, regardless of
+      // the order in which the SVG groups were drawn.
+      var matrix = e.detail && svg.getScreenCTM();
+      if (matrix) {
+        var p = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
+        var min = 12;
+        svg.querySelectorAll('.ch-hit').forEach(function (hit) {
+          var distance = Math.hypot(hit.cx.baseVal.value - p.x, hit.cy.baseVal.value - p.y);
+          if (distance < min) { min = distance; g = hit.parentElement; }
+        });
+      }
+      onClickCity(g.getAttribute('data-city'), g.getAttribute('data-name'));
     });
     svg.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' && e.key !== ' ') { return; }
@@ -148,8 +160,41 @@
         }
         return priority(b) - priority(a);
       });
-      var visible = window.__modules.reliability.visibleLabels(nodes.map(function (node) { return node.querySelector('.ch-label').getBBox(); }));
-      nodes.forEach(function (node, index) { node.classList.toggle('label-hidden', !visible[index]); });
+      // Measure once in SVG coordinates, then batch all writes. Shared
+      // offsets remain valid through pan, zoom, and device rotation.
+      var markers = [], labels = [];
+      var candidates = nodes.map(function (node) {
+        var dot = node.querySelector('.ch-hit');
+        var x = +dot.getAttribute('cx'), y = +dot.getAttribute('cy');
+        var radius = node.classList.contains('is-saved') ? 12 : node.classList.contains('st-safe') ? 5 : 9;
+        markers.push({ x: x - radius, y: y - radius, width: radius * 2, height: radius * 2 });
+        var text = node.querySelector('.ch-label');
+        var box = text.getBBox();
+        labels.push({ text: text, dx: +text.getAttribute('x') - box.x, dy: +text.getAttribute('y') - box.y });
+        var preferred = LABEL_OFFSETS[node.dataset.city];
+        var side = preferred && preferred[0] < 0 ? -1 : 1;
+        var vertical = preferred && preferred[1] > 0 ? 1 : -1;
+        var gap = radius + 6;
+        return [[side, 0], [-side, 0], [0, vertical], [0, -vertical],
+          [side, vertical], [-side, vertical], [side, -vertical], [-side, -vertical]].map(function (pair) {
+          var dx = pair[0], dy = pair[1];
+          return {
+            x: x + dx * (gap + box.width / 2) - box.width / 2,
+            y: y + dy * (gap + box.height / 2) - box.height / 2,
+            width: box.width, height: box.height
+          };
+        }).filter(function (r) {
+          return r.x >= 3 && r.y >= 3 && r.x + r.width < W - 3 && r.y + r.height < H - 3;
+        });
+      });
+      var positions = window.__modules.reliability.labelPositions(candidates, markers);
+      nodes.forEach(function (node, index) {
+        var pos = positions[index], label = labels[index];
+        node.classList.toggle('label-hidden', !pos);
+        if (!pos) return;
+        label.text.setAttribute('x', (pos.x + label.dx).toFixed(1));
+        label.text.setAttribute('y', (pos.y + label.dy).toFixed(1));
+      });
     }
 
     function setStatus(map, savedCodes, savedLabel) {

@@ -176,17 +176,23 @@
   function checkedAt(time, language) {
     return time && Number.isFinite(time) ? text('lastChecked', language) + ': ' + new Date(time).toLocaleString(language || 'en') : text('neverChecked', language);
   }
-  // Greedy collision detection leaves all city markers accessible; only labels thin out.
-  function visibleLabels(rects) {
-    var accepted = [];
-    return rects.map(function (rect) {
-      var visible = !accepted.some(function (other) {
-        return rect.x < other.x + other.width + 5 && rect.x + rect.width + 5 > other.x &&
-          rect.y < other.y + other.height + 5 && rect.y + rect.height + 5 > other.y;
+  // Reserve all map markers first. Place labels in priority order, trying
+  // alternative anchors before dropping a label in a crowded area.
+  function labelPositions(candidates, markers) {
+    var occupied = markers.slice();
+    return candidates.map(function (choices) {
+      var match = choices.find(function (rect) {
+        return !occupied.some(function (other) {
+          return rect.x < other.x + other.width + 5 && rect.x + rect.width + 5 > other.x &&
+            rect.y < other.y + other.height + 5 && rect.y + rect.height + 5 > other.y;
+        });
       });
-      if (visible) accepted.push(rect);
-      return visible;
+      if (match) occupied.push(match);
+      return match;
     });
   }
-  window.__modules.reliability = { alertLevels: alertLevels, highestAlertLevel: highestAlertLevel, warningTime: warningTime, warningPeriod: warningPeriod, warningValidity: warningValidity, text: text, freshness: freshness, maxAge: maxAge, checkedAt: checkedAt, beijingTime: beijingTime, visibleLabels: visibleLabels, copy: copy };
+  function visibleLabels(rects) {
+    return labelPositions(rects.map(function (rect) { return [rect]; }), []).map(Boolean);
+  }
+  window.__modules.reliability = { alertLevels: alertLevels, highestAlertLevel: highestAlertLevel, warningTime: warningTime, warningPeriod: warningPeriod, warningValidity: warningValidity, text: text, freshness: freshness, maxAge: maxAge, checkedAt: checkedAt, beijingTime: beijingTime, visibleLabels: visibleLabels, labelPositions: labelPositions, copy: copy };
 })();

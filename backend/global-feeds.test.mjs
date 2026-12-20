@@ -63,3 +63,66 @@ test('GDACS accepts a verified empty collection and rejects malformed lookalikes
   const unverified = load([{ checkedAt: at(1), features: [] }, null]);
   assert.equal((await unverified.gdacs()).data, null);
 });
+
+test('concurrent hero and map reads reuse one publication and keep the newest USGS revision in either order', async () => {
+  const latest = { id: 'one', updated: at(2), timestamp: Date.parse(at(12)), magnitude: 4.5, latitude: 11, longitude: 142 };
+  const older = { ...latest, updated: at(9), magnitude: 4 };
+  for (const earthquakes of [[latest, older], [older, latest]]) {
+    const snapshot = { ...published(1), summary: { count: 2 }, earthquakes };
+    const feed = load([snapshot]);
+    const [home, map] = await Promise.all([feed.quakes({ publishedOnly: true }), feed.quakes()]);
+    assert.equal(feed.requests.length, 1);
+    assert.equal(home.data, map.data);
+    assert.equal(feed.quakes.latest().earthquakes.length, 1);
+    assert.equal(home.data.earthquakes[0], latest);
+    assert.equal(home.data.summary.count, 1);
+    assert.equal(snapshot.earthquakes.length, 2);
+  }
+});
+
+test('GDACS groups only the same type and event and keeps the latest revision of the highest episode', async () => {
+  const feature = (eventtype, episodeid, age) => ({
+    geometry: { coordinates: [18, 56] },
+    properties: { eventtype, eventid: 7, episodeid, iscurrent: true, _currentFeed: true,
+      datemodified: at(age), _verifiedAt: at(1) }
+  });
+  const newest = feature('TC', '12', 4);
+  const separate = feature('FL', '2', 9);
+  const features = [newest, separate, feature('TC', '12', 7), feature('TC', '9', 2)];
+  const feed = load([{ checkedAt: at(1), features, count: features.length }]);
+  const { data } = await feed.gdacs({ publishedOnly: true });
+  assert.equal(data.features.length, 2);
+  assert.equal(data.features[0], newest);
+  assert.equal(data.features[1], separate);
+  assert.equal(data.count, 2);
+});
+
+test('truncated or malformed publications retain verified coverage without making homepage provider requests', async () => {
+  const valid = published(5);
+  const feed = load([valid, { ...published(2), summary: { count: 3 } },
+    { ...published(1), earthquakes: [{ id: 'only-an-id' }] }, { ...published(-10) }]);
+  for (let i = 0; i < 4; i++) {
+    const result = await feed.quakes({ publishedOnly: true });
+    assert.equal(result.data, valid);
+    assert.equal(result.fetched, i === 0);
+  }
+  assert.ok(feed.requests.every(url => url === 'public-data/global-earthquakes.json'));
+  const partial = { source: 'GDACS', currentFeed: 'https://www.gdacs.org/xml/rss.xml', checkedAt: at(1), features: [], count: 1 };
+  assert.equal((await load([partial]).gdacs({ publishedOnly: true })).data, null);
+  const raw = live(1);
+  raw.metadata.count = 1;
+  const retry = await load([valid, raw]).quakes();
+  assert.equal(retry.data, valid);
+  assert.equal(retry.live, false);
+});
+
+test('one valid USGS feature cannot make a mixed, incomplete provider feed supersede the archive', async () => {
+  const valid = published(7);
+  const raw = live(1);
+  raw.features.push({id: 'valid', properties: {mag: 3, time: Date.parse(at(4))},
+    geometry: {coordinates: [-123.1, 37.4, 8]}}, {id: 'broken', properties: {}});
+  raw.metadata.count = raw.features.length;
+  const result = await load([valid, raw]).quakes();
+  assert.equal(result.data, valid);
+  assert.equal(result.live, false);
+});

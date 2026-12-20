@@ -288,7 +288,6 @@ button, .btn { touch-action: manipulation; }
 :root { --radius: 8px; --radius-sm: 6.4px; --shadow-card: 0 8px 24px rgba(0, 0, 0, .28); }
 /* Full-bleed bands and segmented strips keep clean edges. */
 .navbar, .home-dashboard .hero, .page-top, .site-footer, .nav-drawer, #connectionNotice { border-radius: 0 !important; }
-.home-dashboard .stat-box { border-radius: 0 !important; }
 .bottom-sheet .sheet { border-radius: 9.6px 9.6px 0 0 !important; }
 .level-badge { border-radius: 4.8px !important; }
 body { background: #0d1217; }

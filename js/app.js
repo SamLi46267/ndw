@@ -209,7 +209,9 @@
         '<div id="' + id + '" class="site-dropdown-panel" hidden>' + content + '</div></div>';
     }
     var alertsActive = ['/global','/map','/china','/detail','/bulletins','/bulletins/all','/disasters'].includes(activePath);
-    var core = link('/home', l === 'en' ? 'Home' : web('mainTab'), SVG.iHome, activePath === '/home');
+    var analysisActive = activePath === '/home' && parseQuery(location.hash.split('?')[1]).category === 'analytics';
+    var core = link('/home', l === 'en' ? 'Home' : web('mainTab'), SVG.iHome, activePath === '/home' && !analysisActive);
+    var analyticsLink = link('/home?category=analytics', window.NDDatabaseHistory.title(), SVG.iChart, analysisActive);
     function rescueLink(label) {
       return link('/rescue', label, SVG.iPin, activePath === '/rescue');
     }
@@ -229,7 +231,7 @@
       '<button type="button" class="skip-content" data-action="skip-content">' + esc(web('skipContent')) + '</button>' +
       '<div class="site-topbar"><a class="brand site-wordmark" href="#/home" aria-label="GeoWarning">' + SVG.brand +
       '<span>GeoWarning</span></a><nav class="nav-links site-desktop-nav" aria-label="' + esc(labels[4]) + '">' + core +
-      dropdown('alerts', labels[1], SVG.iBell, 'site-nav-link', alertsActive, alerts) + rescueLink(web('rescueNav')) + '</nav>' +
+      dropdown('alerts', labels[1], SVG.iBell, 'site-nav-link', alertsActive, alerts) + analyticsLink + rescueLink(web('rescueNav')) + '</nav>' +
       '<div class="site-top-controls"><button type="button" class="nav-search-btn site-icon-button" data-action="open-search" aria-label="' +
       esc(web('searchTitle')) + '">' + SVG.iSearch + '<span>' + esc(web('searchTitle')) + '</span></button>' +
       '<label class="site-language"><span aria-hidden="true">' + esc(l === 'zh' ? '中文' : l.toUpperCase()) + '</span>' +
@@ -242,7 +244,7 @@
       panelButton('emergency', labels[2], SVG.iWarn, 'site-icon-button emergency-action', false) +
       panelButton('utility', labels[3], SVG.menu, 'site-icon-button nav-toggle', false) + '</div></div>' +
       '<nav class="site-bottom-nav" aria-label="' + esc(labels[4]) + '">' + core +
-      panelButton('alerts', labels[1], SVG.iBell, 'site-nav-link', alertsActive) + rescueLink(labels[5]) + '</nav>' +
+      panelButton('alerts', labels[1], SVG.iBell, 'site-nav-link', alertsActive) + analyticsLink + rescueLink(labels[5]) + '</nav>' +
       '<dialog id="navDrawer" class="site-drawer" aria-labelledby="siteDrawerTitle">' +
       '<header><h2 id="siteDrawerTitle"></h2><button type="button" class="site-icon-button" autofocus data-action="close-drawer" aria-label="' +
       esc(t.close) + '">×</button></header>' +
@@ -665,7 +667,22 @@
   function setScanButtonState(loading) {
     var coverage = document.getElementById('mapCoverage');
     var info = api.getSnapshotInfo();
-    if (coverage) { coverage.textContent = web('coverage') + ': ' + (navigator.onLine === false ? '—' : info.checked) + ' / ' + info.total; }
+    if (coverage) {
+      var checked = navigator.onLine === false ? '—' : info.checked;
+      var summary = web('coverage') + ': ' + checked + ' / ' + info.total;
+      if (!loading && checked > 0 && !info.fromCache) {
+        var now = Date.now();
+        var confirmed = districts.allCityGeo().filter(function (city) {
+          var entry = sessionStatus[city.adcode];
+          return entry && !entry.unavailable && Number.isInteger(entry.count) &&
+            reliability.freshness(entry.checkedAt, now) === 'available';
+        }).length;
+        if (confirmed < checked) {
+          summary += ' · ' + window.NDAlertTools.t('confirmedCities', lang()) + ' ' + confirmed + ' / ' + info.total;
+        }
+      }
+      coverage.textContent = summary;
+    }
     viewEl.querySelectorAll('.warning-refresh-status').forEach(function (node) {
       node.textContent = warningRefreshText();
     });
@@ -683,6 +700,7 @@
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) return;
     var path = (location.hash || '').split('?')[0];
+    if (path === '#/home') renderMainGlobe();
     if (path === '#/map' || path === '#/china') {
       refreshMaps();
       sweepNationalStatus(true);
@@ -869,6 +887,7 @@
 
   function applyRegion(r) {
     if (r.city !== homeState.city || r.province !== homeState.province) homeState.checkedAt = null;
+    if (r.district || String(r.adcode) !== selectedMapCity) selectedMapCity = '';
     wx.setStorageSync(REGION_KEY, r);
     homeState.province = r.province;
     homeState.city = r.city;
@@ -1042,148 +1061,17 @@
     renderGlobalInto(viewEl, false);
   }
 
-  var globe, globeLoadedAt = 0;
-  var homeMonitorStats = null;
-  function updateHomeMonitors() {
-    var l = lang();
-    var isZh = l === 'zh';
-    var badges = viewEl.querySelectorAll('.main-source-badges .eyebrow[data-feed]');
-    badges.forEach(function (badge) {
-      var feed = badge.dataset.feed;
-      var live = false;
-      if (homeMonitorStats) {
-        if (feed === 'weathercn') live = homeMonitorStats.cnFresh;
-        else if (feed === 'gdacs') live = homeMonitorStats.gdacsFresh;
-        else if (feed === 'apizero' || feed === 'usgs') live = homeMonitorStats.eqFresh;
-      }
-      badge.classList.toggle('is-live', Boolean(live && navigator.onLine !== false));
-    });
-    var grid = viewEl.querySelector('.home-monitors');
-    if (!grid) return;
-    var s = homeMonitorStats;
-    var phrase = function (zh, en, es, fr, it) {
-      return { zh: zh, en: en, es: es, fr: fr, it: it }[l] || en;
-    };
-    var globalVal = s ? (s.eqCount + ' · ' + s.gdacsCount) : '—';
-    var globalSub = s
-      ? (s.eqMax != null ? ('M' + s.eqMax.toFixed(1) + ' max · GDACS ' + s.gdacsCount) : ('GDACS ' + s.gdacsCount)) +
-        (!s.eqFresh && !s.gdacsFresh ? ' · ' + safetyText('outdated') : '')
-      : T().loading;
-    var cnVal = s ? (s.cnAlertCities + ' / ' + s.cnCities) : '—';
-    var cnSub = s
-      ? (s.cnFresh ? web('coverage') + ' · ' + s.cnChecked + '/' + s.cnCities : safetyText('outdated'))
-      : T().loading;
-    var usStatus = window.NDLiveBulletins?.status?.(l);
-    var usVal = usStatus && Number.isFinite(usStatus.count) ? String(usStatus.count) : phrase('实时公告', 'Live CAP', 'CAP vivo', 'CAP direct', 'CAP live');
-    var usSub = usStatus?.label || phrase('全美各州与属地气象通告', 'State choropleth & NWS bulletins', 'Mapa estatal y boletines NWS', 'Carte des États et bulletins NWS', 'Mappa statale e bollettini NWS');
-
-    grid.innerHTML =
-      '<a class="home-monitor-card" href="#/global">' +
-        '<div class="hm-top"><span class="hm-kicker">' + esc(web('globalTab')) + '</span><span class="hm-status' + (s && (s.eqFresh || s.gdacsFresh) ? ' is-fresh' : '') + '">' + esc(s ? (s.eqFresh || s.gdacsFresh ? safetyText('available') : safetyText('outdated')) : T().loading) + '</span></div>' +
-        '<strong class="hm-value" data-home-kpi>' + esc(globalVal) + '</strong>' +
-        '<span class="hm-meta">' + esc(globalSub) + '</span>' +
-      '</a>' +
-      '<a class="home-monitor-card" href="#/china">' +
-        '<div class="hm-top"><span class="hm-kicker">' + esc(web('chinaStatus')) + '</span><span class="hm-status' + (s && s.cnFresh ? ' is-fresh' : '') + '">' + esc(s ? (s.cnFresh ? safetyText('available') : safetyText('outdated')) : T().loading) + '</span></div>' +
-        '<strong class="hm-value" data-home-kpi>' + esc(cnVal) + '</strong>' +
-        '<span class="hm-meta">' + esc(cnSub) + '</span>' +
-      '</a>' +
-      '<a class="home-monitor-card" href="#/bulletins">' +
-        '<div class="hm-top"><span class="hm-kicker">' + esc(web('bulletinsNav')) + '</span><span class="hm-status">' + esc(isZh ? 'NWS 官方源' : 'NWS CAP') + '</span></div>' +
-        '<strong class="hm-value" data-home-kpi>' + esc(usVal) + '</strong>' +
-        '<span class="hm-meta">' + esc(usSub) + '</span>' +
-      '</a>';
-  }
-
-  function renderMainGlobe() {
-    var canvas = document.getElementById('bgGlobe');
-    if (!globe) {
-      if (!canvas || !canvas.getContext('2d')) return;
-      globe = __require('holo-globe').create(canvas);
-    }
-    globe.resize();
-    updateHomeMonitors();
-
-    var now = Date.now();
-    if (now - globeLoadedAt < 60000) return;
-    globeLoadedAt = now;
-    var requestedAt = now;
-    Promise.all(['gdacs-events', 'global-earthquakes', 'warnings'].map(function (name) {
-      return fetch('public-data/' + name + '.json', { cache: 'no-cache' })
-        .then(function (response) { return response.ok ? response.json() : null; })
-        .catch(function () { return null; });
-    })).then(function (snapshots) {
-      if (globeLoadedAt !== requestedAt) return;
-      var now = Date.now();
-      var hazards = [];
-      var gdacs = snapshots[0];
-      var types = { WF: 'fire', FL: 'flood', TC: 'typhoon', DR: 'drought' };
-      var activeGdacsCount = 0;
-      var gdacsAnyFresh = false;
-      for (var feature of (gdacs && gdacs.features) || []) {
-        var p = feature.properties || {};
-        var coords = feature.geometry && feature.geometry.coordinates;
-        if (!coords || !Number.isFinite(coords[0]) || !Number.isFinite(coords[1]) || !GdacsStatus.active(p, now)) continue;
-        activeGdacsCount += 1;
-        var fresh = GdacsStatus.fresh(p, now);
-        if (fresh) gdacsAnyFresh = true;
-        hazards.push({
-          lng: coords[0], lat: coords[1], type: types[p.eventtype],
-          color: !fresh ? '#a4b6bc' : p.alertlevel === 'Red' ? '#ff5252' : p.alertlevel === 'Orange' ? '#ff9a3c' : '#43e8a0'
-        });
-      }
-      var earthquakeData = snapshots[1];
-      var eqFresh = GdacsStatus.quakeSnapshotFresh(earthquakeData, now);
-      var eqWin = GdacsStatus.quakeWindow(earthquakeData, now);
-      var eqList = (eqWin && eqWin.quakes) || [];
-      var eqMax = eqList.reduce(function (m, q) { return Number.isFinite(q.magnitude) ? Math.max(m, q.magnitude) : m; }, -Infinity);
-      if (eqFresh) {
-        for (var q of GdacsStatus.recentQuakes(earthquakeData, now)) {
-          hazards.push({
-            lng: q.longitude, lat: q.latitude, type: 'quake',
-            color: window.NDCore.magnitudeColor(q.magnitude)
-          });
-        }
-      }
-      var warnings = snapshots[2];
-      var entries = (warnings && warnings.entries) || {};
-      var cityMarkers = [];
-      var allCities = districts.allCityGeo();
-      var cnChecked = 0, cnAlertCities = 0;
-      for (var city of allCities) {
-        var entry = entries['/alerts/v1/' + cities.getLocationKey(city.name) + '.json'];
-        if (!entry || reliability.freshness(entry.checkedAt, now) !== 'available') continue;
-        cnChecked += 1;
-        var list = Array.isArray(entry.data) ? entry.data : entry.data && entry.data.alerts;
-        var cityActive = false;
-        for (var alert of Array.isArray(list) ? list : []) {
-          if (!alert || !Array.isArray(alert.Area)) continue;
-          var description = alert.Description || {};
-          var title = alert.HeadlineText || description.Localized;
-          var active = alert.Area.some(function (area) {
-            return area && reliability.warningValidity({
-              title: title, checkedAt: entry.checkedAt,
-              startsAt: reliability.warningTime(area.StartTime), endsAt: reliability.warningTime(area.EndTime)
-            }, now) === 'active';
-          });
-          if (active) {
-            cityActive = true;
-            cityMarkers.push({
-              lng: city.lng, lat: city.lat, color: (alert.Color && alert.Color.Hex) || '#ffb020'
-            });
-          }
-        }
-        if (cityActive) cnAlertCities += 1;
-      }
-      homeMonitorStats = {
-        gdacsCount: activeGdacsCount, gdacsFresh: gdacsAnyFresh,
-        eqCount: eqList.length, eqMax: Number.isFinite(eqMax) ? eqMax : null, eqFresh: eqFresh,
-        cnCities: allCities.length, cnChecked: cnChecked, cnAlertCities: cnAlertCities, cnFresh: cnChecked > 0
-      };
-      updateHomeMonitors();
-      globe.setCities(cityMarkers.concat(hazards));
-      globe.setDisasters(hazards);
-    });
+  var globe;
+  function renderMainGlobe(force) {
+    var scene = viewEl.querySelector('.orbit-scene');
+    if (!scene) return;
+    if (!globe) globe = __require('holo-globe').create(scene, lang());
+    // Data must stay available when WebGL or Canvas is disabled.
+    window.NDHomeMonitors.refresh(viewEl.querySelector('.home-monitors'), {
+      api: api, cities: districts.allCityGeo(), lang: lang(), esc: esc,
+      t: T(), web: web, safety: safetyText, icons: SVG, i18n,
+      setMarkers: rows => globe?.setMarkers(rows)
+    }, force);
   }
 
   function themeButtonContent() {
@@ -1196,7 +1084,7 @@
     var root = document.documentElement;
     var theme = root.dataset.theme === 'light' ? 'dark' : 'light';
     root.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f8f9fa' : '#131314';
+    document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#f2f7fa' : '#071320';
     try { localStorage.setItem('ndw-theme', theme); } catch (error) { /* The active theme still works. */ }
     var content = themeButtonContent();
     document.querySelectorAll('[data-action="toggle-theme"]').forEach(function (button) {
@@ -1225,23 +1113,32 @@
 
   function renderMainPage() {
     var l = lang();
+    var title = web('mainTitle');
+    var accent = { en: 'it arrives.', zh: '提前一步。', es: 'de que llegue.', fr: 'avant qu’il n’arrive.', it: 'prima che arrivi.' }[l];
+    var split = title.endsWith(accent) ? title.length - accent.length : title.length;
     var html = '<div class="main-landing">' +
-      '<div class="main-landing-inner">' +
-        '<section class="main-copy">' +
-          '<div class="main-source-badges"><span class="eyebrow" data-main-source data-feed="weathercn">' + esc(mainSourceLabel()) + '</span>' +
-            [['GDACS', 'gdacs'], ['APIZERO', 'apizero'], ['USGS', 'usgs'], ['NWS', 'nws'], ['Open-Meteo', 'meteo']].map(function (source) {
-              return '<span class="eyebrow" data-feed="' + source[1] + '">' + esc(source[0]) + '</span>';
-            }).join('') + '</div>' +
-          '<h1>' + esc(web('mainTitle')) + '</h1>' +
+      '<section class="main-hero">' +
+        '<div class="orbit-scene"><canvas id="bgGlobe" class="bg-globe" aria-hidden="true"></canvas>' +
+          '<button type="button" class="orbit-toggle" hidden></button></div>' +
+        '<div class="main-landing-inner"><div class="main-copy">' +
+          '<div class="monitor-kicker"><svg viewBox="0 0 36 18" aria-hidden="true"><path d="M1 10h8l4-7 6 13 4-9 3 3h9"/></svg>' + esc(web('mainKicker')) + '</div>' +
+          '<h1>' + esc(title.slice(0, split)) + '<span>' + esc(title.slice(split)) + '</span></h1>' +
           '<p>' + esc(web('mainIntro')) + '</p>' +
           '<div class="main-actions">' +
-            '<a class="btn btn-green" href="#/china">' + esc(web('mainChinaCta')) + ' →</a>' +
-            '<a class="btn btn-outline" href="#/global">' + esc(web('mainGlobalCta')) + ' →</a>' +
-            '<a class="btn btn-outline" href="#/bulletins">' + esc(web('bulletinsNav')) + ' →</a>' +
-            '<a class="btn btn-outline" href="#/home?category=analytics">' + esc(window.NDDatabaseHistory.title()) + ' ↓</a>' +
+            '<a class="btn btn-outline" href="#/china">' + SVG.iPin + esc(web('mainChinaCta')) + '&nbsp;→</a>' +
+            '<a class="btn btn-green" href="#/global">' + SVG.iGlobe + esc(web('mainGlobalCta')) + '&nbsp;→</a>' +
+            '<a class="btn btn-outline" href="#/bulletins">' + SVG.iBell + esc(web('bulletinsNav')) + '&nbsp;→</a>' +
+            '<a class="btn btn-outline" href="#/home?category=analytics">' + SVG.iChart + esc(window.NDDatabaseHistory.title()) + '&nbsp;↓</a>' +
           '</div>' +
-        '</section>' +
+        '</div></div>' +
+      '</section>' +
+      '<div class="main-landing-inner">' +
         '<section class="home-monitors" aria-label="' + esc(web('monitorNav')) + '"></section>' +
+        '<div class="main-source-badges"><span class="eyebrow" data-main-source data-feed="weathercn">' + esc(mainSourceLabel()) + '</span>' +
+          [['GDACS', 'gdacs'], ['USGS', 'usgs'], ['NWS', 'nws']].map(function (source) {
+            return '<span class="eyebrow" data-feed="' + source[1] + '">' + esc(source[0]) + '</span>';
+          }).join('') +
+          '<a href="#/settings?section=sources">' + esc(web('sourcesNav')) + ' →</a></div>' +
         savedPlaces.panel() +
         '<div class="home-section-divider" aria-hidden="true"></div>' +
         '<section id="mainHistory" class="db-body" aria-label="' + esc(window.NDDatabaseHistory.title()) + '"></section>' +
@@ -1251,7 +1148,6 @@
     window.NDCore.setTitle(web('mainTab'));
     document.body.classList.add('main-page');
     renderMainGlobe();
-    updateHomeMonitors();
     savedPlaces.render();
     setupMainHistory();
     explainView();
@@ -1887,10 +1783,10 @@
         '<div class="hero-inner">' +
           '<div class="hero-left">' +
             '<div class="home-intro">' +
-            '<div class="eyebrow">' + esc(s.dataSource || (s.loading ? t.loading : web('chinaTab'))) + '</div>' +
+            '<div class="feed-kicker">' + SVG.iWind + esc(s.dataSource || (s.loading ? t.loading : web('chinaTab'))) + '</div>' +
             '<h1 class="hero-title">' + esc(web('overviewTitle')) + '</h1>' +
             helpDisclosure('china-overview', web('overviewTitle'), [web('overviewSubtitle'), explanations.get('levels', l)]) + '</div>' +
-            '<div class="hero-location">' +
+            '<div class="city-controls"><div class="hero-location">' +
               '<div class="hero-city">' + esc(displayCity) +
                 '<small>' + esc(displayProvince) + '</small></div>' +
               '<button class="district-pill" data-action="open-district"><span class="status-dot status-' +
@@ -1899,40 +1795,41 @@
               '<button class="btn btn-green btn-lg" data-action="open-picker"><span class="h2-ic btn-ic">' + SVG.iPin + '</span>' + esc(t.ctaChooseCity) + '</button>' +
               savedPlaces.markButton('cn-' + s.adcode) +
               '<button class="btn btn-outline btn-lg" data-action="refresh">' + esc(safetyText('refreshPublished')) + '</button>' +
-            '</div>' +
+            '</div></div>' +
           '</div>' +
-          weatherCard +
         '</div>' +
-
-        localStatusSummary(local) +
+        '<div class="city-status-line">' + localStatusSummary(local) +
+          (lastIssued ? '<p class="home-freshness">' + esc(window.NDAlertTools.t('reported', l) + ' · ' + reliability.beijingTime(lastIssued, l)) + '</p>' : '') +
+          '<a class="notice-jump" href="#/china?section=alerts">' + esc(safetyText('localNotices')) + ' →</a>' +
+        '</div>' +
         '<div class="stat-row">' +
           statBox('lv-red', local.certain ? levelStats.red : null, t.redAlert) +
           statBox('lv-orange', local.certain ? levelStats.orange : null, t.orangeAlert) +
           statBox('lv-yellow', local.certain ? levelStats.yellow : null, t.yellowAlert) +
           statBox('lv-blue', local.certain ? levelStats.blue : null, t.blueAlert) +
         '</div>' +
-        '<p class="home-freshness">' +
-          (lastIssued ? esc(window.NDAlertTools.t('reported', l) + ' · ' + reliability.beijingTime(lastIssued, l)) : '') +
-          '</p>' + refreshStatus() +
+        refreshStatus() +
       '</div></section>';
 
     /* ---- 全国全息态势图 ---- */
     var nationalPanel = '<section class="overview-panel national-panel" aria-labelledby="nationalHeading">' +
-      '<div class="section-head"><h2 id="nationalHeading"><span class="h2-ic">' + SVG.iGlobe + '</span>' + esc(t.nationalSituation) + '</h2>' +
+      '<div class="china-map-main"><div class="section-head"><h2 id="nationalHeading"><span class="h2-ic">' + SVG.iGlobe + '</span>' + esc(t.nationalSituation) + '</h2>' +
         '<button class="map-scan-btn" data-action="toggle-china-base" aria-pressed="false">' + esc(web('chinaSatellite')) + '</button>' +
         '<button class="map-scan-btn' + (nationalSweeping ? ' is-loading' : '') + '" data-action="refresh-map"' +
         (nationalSweeping ? ' disabled' : '') + '>' +
         (nationalSweeping ? '<span class="map-scan-spin"></span>' + esc(t.scanning)
                           : SVG.refresh + esc(safetyText('refreshPublished'))) +
         '</button></div>' +
-      '<div class="map-meta"><a class="map-hint" href="#/map">' + esc(web('expandMap')) + ' ↗</a>' +
+      '<div class="map-meta"><a class="map-hint" href="#/map">' + esc(web('expandMap')) + ' →</a>' +
       '<p class="map-hint" id="mapCoverage" role="status">' + esc(web('coverage')) + ': ' + api.getSnapshotInfo().checked + ' / ' + api.getSnapshotInfo().total + '</p>' +
       '</div>' +
-      refreshStatus() + '<div data-china-saved></div>' + '<div id="cityInspection" class="city-inspection" role="status"></div>' +
-      '<div class="map-preview"><div class="china-map-wrap" id="chinaMapWrap"></div></div>' + window.NDAlertTools.mapList(l) +
+      '<div data-china-saved></div>' +
+      '<div class="map-preview"><div class="china-map-wrap" id="chinaMapWrap"></div></div>' +
       chinaMapLegend(t) +
-      helpDisclosure('china-map-preview', t.nationalSituation, [explanations.get('map', l), explanations.get('freshness', l)]) +
-    '</section>';
+      helpDisclosure('china-map-preview', t.nationalSituation, [explanations.get('map', l), explanations.get('freshness', l)]) + '</div>' +
+      '<aside class="china-rail"><div id="cityInspection" class="city-inspection" role="status"></div>' +
+        weatherCard + window.NDAlertTools.mapList(l, web('citiesWithAlerts')) +
+      '</aside></section>';
 
     html += '<div class="container china-map-panel">' + nationalPanel +
       '<div data-city-statistics></div></div></div>';
@@ -2118,10 +2015,15 @@
   var updateChinaMapSheet = function () {};
   function mountChinaMapSheet(map, viewport) {
     var sheet = viewEl.querySelector('.map-alert-sheet');
-    sheet.open = chinaSheetOpen;
-    sheet.addEventListener('toggle', function () { chinaSheetOpen = sheet.open; });
+    var preview = map.id === 'chinaMapWrap';
+    sheet.open = preview ? chinaPreviewOpen : chinaSheetOpen;
+    sheet.addEventListener('toggle', function () {
+      if (preview) chinaPreviewOpen = sheet.open;
+      else chinaSheetOpen = sheet.open;
+    });
     var markers = Array.from(map.querySelectorAll('.ch-city'));
     updateChinaMapSheet = window.NDAlertTools.mountMapList(sheet, viewport, function (bounds) {
+      if (navigator.onLine === false || !markers.some(marker => marker.matches('.st-red,.st-orange,.st-yellow,.st-blue,.st-safe'))) return null;
       return markers.filter(function (marker) {
         return marker.matches('.st-red,.st-orange,.st-yellow,.st-blue') &&
           window.NDAlertTools.inView(marker.querySelector('.ch-dot'), bounds);
@@ -2149,6 +2051,7 @@
     if (selectedMapCity) inspectMapCity(selectedMapCity);
   }
   var chinaSheetOpen = false;
+  var chinaPreviewOpen = window.matchMedia('(min-width: 901px)').matches;
 
   function selectMapCity(adcode) {
     var city = districts.getCityGeo(adcode);
@@ -3315,6 +3218,7 @@
       return;
     }
     clearMainHistoryWatchers();
+    if (globe) { globe.destroy(); globe = null; }
     window.NDRealTimeData.unmount();
     window.NDDatabaseHistory.unmount();
     if (window.NDLiveBulletins) { window.NDLiveBulletins.unmount(); }
@@ -3686,6 +3590,7 @@
     api.refreshSnapshot();
     var onlinePath = (location.hash || '#/home').split('?')[0];
     if (['#/home', '#/china'].includes(onlinePath)) loadHomeData();
+    if (onlinePath === '#/home') renderMainGlobe(true);
     if (onlinePath === '#/map' || onlinePath === '#/china') sweepNationalStatus(true);
     updateConnectionNotice();
   });

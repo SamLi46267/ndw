@@ -256,6 +256,37 @@ def check_degraded(browser, device):
     context.close()
 
 
+def check_revision_recovery(browser, device):
+    # Exercise the browser XML parser. Both messages have the same event and
+    # episode ID, with the newer correction arriving last.
+    context, page, regions, _, errors = visit(browser, device, "current")
+    count_summary(regions["us"], "current", 1)
+    count_summary(regions["global"].locator('[data-category-group="gdacs"]'), "current", 2)
+    items = ''.join(f"""
+      <item><gdacs:eventtype>FL</gdacs:eventtype><gdacs:eventid>test</gdacs:eventid>
+      <gdacs:episodeid>4</gdacs:episodeid><pubDate>{stamp(age)}</pubDate>
+      <gdacs:alertlevel>{level}</gdacs:alertlevel><point>41 12</point></item>"""
+        for age, level in [(2, 'Green'), (1, 'Orange')])
+    rss = f'<rss xmlns:gdacs="urn:test"><channel><pubDate>{stamp(.01)}</pubDate>{items}</channel></rss>'
+    responses = [rss, '<rss><channel/></rss>']
+    page.route('https://www.gdacs.org/xml/rss.xml', lambda route: route.fulfill(
+        body=responses.pop(0), content_type="application/xml", headers={'access-control-allow-origin': '*'}))
+    page.route('**/public-data/nws-active-alerts.json', lambda route: route.fulfill(
+        json={"type": "FeatureCollection", "features": [], "checkedAt": stamp(0), "count": 4}))
+    observed = page.evaluate("""async () => {
+        const feeds = window.NDGlobalFeeds;
+        const updated = await feeds.gdacs();
+        const retained = await feeds.gdacs();
+        const nws = window.NDLiveBulletins;
+        await nws.loadCurrentBulletins(new AbortController().signal, {publishedOnly: true});
+        return [updated.live, updated.data.features.length, updated.data.features[0]?.properties.alertlevel,
+            retained.fetched, retained.data === updated.data, nws.status().fresh, nws.status().count];
+    }""")
+    assert observed == [True, 1, 'Orange', False, True, False, 1], observed
+    assert not responses and not errors, (responses, errors)
+    context.close()
+
+
 def check_confirmed_empty(browser, device):
     context, page, regions, _, errors = visit(browser, device, "empty")
     count_summary(regions["global"].locator('[data-category-group="gdacs"]'), "current", 0)
@@ -282,4 +313,5 @@ if __name__ == "__main__":
             check_current(browser, device)
             check_degraded(browser, device)
             check_confirmed_empty(browser, device)
+            check_revision_recovery(browser, device)
             print(f"PASS {browser.browser_type.name} {device['viewport']}: scoped trends, counts, gaps, degraded feeds, and confirmed zeros")

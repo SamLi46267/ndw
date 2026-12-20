@@ -510,7 +510,11 @@ def verify_selected_city_card(browser):
         city.press("Enter")
         box = page.locator("#cityInspection")
         expect(box.locator(".city-inspection-name")).to_have_text("Guangzhou")
-        assert box.evaluate("(el) => el.getBoundingClientRect().bottom <= document.getElementById('chinaMapWrap').getBoundingClientRect().top")
+        assert box.evaluate("""el => {
+            const map = document.getElementById('chinaMapWrap').getBoundingClientRect();
+            const city = el.getBoundingClientRect();
+            return city.left > map.right && city.right <= innerWidth && city.top <= map.top;
+        }""")
         if fresh:
             expect(box).to_have_attribute("data-alert-level", "orange")
             expect(box.locator(".city-inspection-count")).to_have_text("1 alert")
@@ -521,6 +525,7 @@ def verify_selected_city_card(browser):
             assert box.locator(".city-inspection-name").evaluate("el => parseFloat(getComputedStyle(el).fontSize)") >= 20
             page.set_viewport_size({"width": 390, "height": 844})
             expect(box.locator(".city-inspection-level")).to_be_visible()
+            assert box.evaluate("el => el.getBoundingClientRect().bottom <= document.getElementById('chinaMapWrap').getBoundingClientRect().top")
             assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
         else:
             assert box.get_attribute("data-alert-level") is None

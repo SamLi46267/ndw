@@ -102,20 +102,33 @@
       var name = g === 'aqua' ? t.gameAquaName : t.gamePyroName;
       var how = g === 'aqua' ? t.gameAquaHow : t.gamePyroHow;
       var help = {zh:'游戏说明',en:'How to play',es:'Cómo jugar',fr:'Comment jouer',it:'Come giocare'}[document.documentElement.lang.split('-')[0]] || 'How to play';
+      function toolbarIcon(icon) {
+        const strokes = {
+          pause: 'M8 5v14M16 5v14', play: 'M6 4v16l13-8z',
+          restart: 'M4 4v6h6M4 10a8.2 8.2 0 1 1 1.4 7',
+          sound: 'M4 9h3l5-4v14l-5-4H4zM16 8q4 4 0 8M19 5q7 7 0 14',
+          muted: 'M4 9h3l5-4v14l-5-4H4zM16 10l5 5M21 10l-5 5',
+          help: 'M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17h.01M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0'
+        };
+        return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+          'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' +
+          strokes[icon] + '"/></svg>';
+      }
       function iconButton(id, icon, label, attrs) {
         return '<button type="button" class="game-tool-btn" id="' + id + '" aria-label="' + esc(label) +
-          '" title="' + esc(label) + '"' + (attrs || '') + '>' + icon + '</button>';
+          '" title="' + esc(label) + '"' + (attrs || '') + '>' + toolbarIcon(icon) + '</button>';
       }
       ctx.viewEl.innerHTML =
         '<section class="game-viewport"><div class="game-frame">' +
           '<header class="game-head">' +
             '<a class="game-tool-btn game-back" href="#/products" aria-label="' + esc(t.backToProducts) + '" title="' + esc(t.backToProducts) + '">←</a>' +
-            '<div class="game-title"><h1>' + esc(name) + '</h1></div>' +
+            '<div class="game-title"><h1 aria-label="' + esc(name) + '">' + esc(name.split(' ')[0]) +
+              '<span> ' + esc(name.slice(name.indexOf(' ') + 1)) + '</span></h1></div>' +
             '<div class="game-toolbar" role="group" aria-label="' + esc(name) + '">' +
-              iconButton('gamePauseBtn', 'Ⅱ', t.gamePause, ' data-game-action="pause" aria-pressed="false"') +
-              iconButton('gameRestartBtn', '↻', t.gameRestart, ' data-game-action="restart"') +
-              iconButton('gameMuteBtn', '♪', t.gameSoundOn, ' data-game-action="mute" aria-pressed="false"') +
-              iconButton('gameHelpBtn', '?', help, ' aria-expanded="false" aria-controls="gameHelpPanel"') +
+              iconButton('gamePauseBtn', 'pause', t.gamePause, ' data-game-action="pause" aria-pressed="false"') +
+              iconButton('gameRestartBtn', 'restart', t.gameRestart, ' data-game-action="restart"') +
+              iconButton('gameMuteBtn', 'sound', t.gameSoundOn, ' data-game-action="mute" aria-pressed="false"') +
+              iconButton('gameHelpBtn', 'help', help, ' aria-expanded="false" aria-controls="gameHelpPanel"') +
             '</div>' +
           '</header>' +
           '<div class="game-hud" id="gameHUD"></div>' +
@@ -153,7 +166,7 @@
       }
       scoresBtn.addEventListener('click', function () { setScoresOpen(scoresPanel.hidden); });
       function setButtonIcon(button, icon, label) {
-        button.textContent = icon;
+        button.innerHTML = toolbarIcon(icon);
         button.setAttribute('aria-label', label);
         button.title = label;
       }
@@ -162,12 +175,12 @@
         var muted = ui ? ui.muted : Boolean(window.NDGames && window.NDGames.isMuted && window.NDGames.isMuted());
         var over = Boolean(ui && ui.over);
         if (pauseBtn) {
-          setButtonIcon(pauseBtn, paused ? '▶' : 'Ⅱ', paused ? t.gameResume : t.gamePause);
+          setButtonIcon(pauseBtn, paused ? 'play' : 'pause', paused ? t.gameResume : t.gamePause);
           pauseBtn.setAttribute('aria-pressed', String(paused));
           pauseBtn.disabled = over;
         }
         if (muteBtn) {
-          setButtonIcon(muteBtn, muted ? '♪̸' : '♪', muted ? t.gameSoundOff : t.gameSoundOn);
+          setButtonIcon(muteBtn, muted ? 'muted' : 'sound', muted ? t.gameSoundOff : t.gameSoundOn);
           muteBtn.setAttribute('aria-pressed', String(muted));
         }
       }
@@ -224,7 +237,7 @@
           bootGame();
         } else if (window.NDCore && window.NDCore.loadScript) {
           (window.THREE ? Promise.resolve() : window.NDCore.loadScript('js/three.min.js?v=20261114n', { check: function () { return Boolean(window.THREE); }, timeout: 15000 }))
-            .then(function () { return window.NDGames ? Promise.resolve() : window.NDCore.loadScript('js/games.js?v=board-fit', { check: function () { return Boolean(window.NDGames); }, timeout: 15000 }); })
+            .then(function () { return window.NDGames ? Promise.resolve() : window.NDCore.loadScript('js/games.js?v=orbit1', { check: function () { return Boolean(window.NDGames); }, timeout: 15000 }); })
             .then(bootGame)
             .catch(function () {
               if (cv.isConnected && state.game === g) {

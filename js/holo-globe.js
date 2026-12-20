@@ -1,570 +1,321 @@
-/* ================================================================
- * holo-globe.js —— 全息点阵地球（科幻全息投影风格）
- * Canvas 全屏背景：线框经纬网 + 大陆点阵 + Fibonacci 点阵
- *  + 虚拟网络节点/连线/流光 + 自然灾害小动画 + 城市脉冲标记
- * 交互：拖拽旋转 / 滚轮缩放 / 自动旋转
- * ================================================================ */
-(function () {
-  var DEG = Math.PI / 180;
+// The landing globe receives published observations from the same snapshot
+// as the monitor cards. It does not depend on global-map playback or filters.
+(function (root) {
+  'use strict';
+  let manuallyPaused = false;
 
-  function HoloGlobe(canvas, opts) {
-    opts = opts || {};
-    var cv = canvas;
-    var ctx = cv.getContext('2d');
-    var dpr = 1;
-    var W = 0, H = 0, cx = 0, cy = 0, R = 0;
+  function create(host, lang) {
+    const sky = host.querySelector('#bgGlobe');
+    const ctx = sky.getContext('2d');
+    if (!ctx) return null;
+    const button = host.querySelector('.orbit-toggle');
+    const disc = document.createElement('div');
+    disc.className = 'orbit-earth';
+    disc.setAttribute('aria-hidden', 'true');
+    const fallback = document.createElement('canvas');
+    disc.append(fallback);
+    host.insertBefore(disc, button);
+    const globe = root.NDHazardGlobe;
+    const symbols = root.NDHazardMarkers;
+    const points = document.createElement('canvas');
+    const ink = points.getContext('2d');
+    const tooltip = document.createElement('div');
+    const reports = document.createElement('button');
+    points.className = 'orbit-points';
+    points.setAttribute('aria-hidden', 'true');
+    tooltip.className = 'hazard-globe-label';
+    tooltip.hidden = true;
+    reports.className = 'orbit-reports';
+    reports.type = 'button';
+    reports.hidden = true;
+    host.insertBefore(points, button);
+    host.append(tooltip, reports);
+    const motion = root.matchMedia('(prefers-reduced-motion: reduce)');
+    const narrow = root.matchMedia('(max-width: 760px)');
+    const radians = Math.PI / 180;
+    const tilt = 23 * radians;
+    const controls = globe.rotateLabels[lang] || globe.rotateLabels.en;
+    let earth, ready = false, disposed = false, frame = 0, last = 0;
+    let radius, ratio, centerX, centerY, light, height;
+    let markers = [], groups = [], hovering = false, picking = false;
+    let renderedLongitude = null;
+    let visible = !root.IntersectionObserver;
+    let elapsed = 0, scroll = 0, dirty = true, reduced = false;
+    let waiting = false, failed = false;
+    const paused = () => reduced || manuallyPaused || hovering || picking;
 
-    /* 状态 */
-    var rotY = -110 * DEG;         /* 初始朝向东亚 */
-    var tilt = 20 * DEG;           /* 地轴倾角 */
-    var autoSpin = .008; // Radians per second.
-    var zoom = 1;
-    var dragging = false;
-    var lastX = 0, lastY = 0;
-    var paused = false;
-    var dirty = true;
-    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    var resizeObserver = window.ResizeObserver ? new ResizeObserver(resize) : null;
-    var observedContainer = null;
-
-    /* 颜色 */
-    var darkPalette = {
-      grid: 'rgba(165, 208, 188, 0.64)',
-      gridBack: 'rgba(157, 175, 163, 0.14)',
-      dot: 'rgba(150, 178, 164, 0.34)',
-      dotDim: 'rgba(118, 138, 128, 0.12)',
-      ring: 'rgba(142, 158, 147, 0.3)',
-      cityBase: '#7e929d',
-      land: '#c8fae4',
-      link: 'rgba(160, 236, 210, 0.92)',
-      node: 'rgba(214, 252, 238, 1)',
-      nodePulse: 'rgba(226, 255, 244, 1)',
-      quake: 'rgba(255, 128, 128, 0.95)',
-      typhoon: 'rgba(206, 232, 255, 0.9)',
-      storm: 'rgba(198, 228, 255, 0.95)',
-      fire: 'rgba(255, 178, 118, 0.95)',
-      flood: 'rgba(140, 200, 255, 0.9)'
-    };
-
-    var lightPalette = {
-      grid: 'rgba(11, 87, 208, .44)',
-      gridBack: 'rgba(11, 87, 208, .13)',
-      dot: 'rgba(26, 115, 232, .52)',
-      dotDim: 'rgba(68, 71, 70, .18)',
-      ring: 'rgba(11, 87, 208, .48)',
-      cityBase: '#1e3a8a',
-      land: '#0b57d0',
-      link: '#1a73e8',
-      node: '#0b57d0',
-      nodePulse: '#041e49',
-      quake: '#c5221f',
-      typhoon: '#185abc',
-      storm: '#5e35b1',
-      fire: '#d95300',
-      flood: '#0277bd'
-    };
-    var COL = darkPalette;
-
-    /* Fibonacci 点阵 */
-    var N = 460;
-    var points = [];
-    (function buildDots() {
-      var ga = Math.PI * (3 - Math.sqrt(5));
-      for (var i = 0; i < N; i++) {
-        var y = 1 - (i / (N - 1)) * 2;
-        var r = Math.sqrt(Math.max(0, 1 - y * y));
-        var theta = ga * i;
-        points.push({ x: Math.cos(theta) * r, y: y, z: Math.sin(theta) * r });
+    function layout() {
+      if (disposed || !host.clientWidth || !host.clientHeight) return;
+      const w = host.clientWidth, h = host.clientHeight;
+      light = document.documentElement.dataset.theme === 'light';
+      height = h;
+      renderedLongitude = null;
+      ratio = Math.min(root.devicePixelRatio || 1, 2, Math.sqrt(2800000 / (w * h)));
+      const size = Math.round(2 * Math.min(h * .425, w * (narrow.matches ? .32 : .215)));
+      radius = size / 2;
+      points.width = Math.round(w * ratio);
+      points.height = Math.round(h * ratio);
+      ink?.setTransform(ratio, 0, 0, ratio, 0, 0);
+      centerX = w / 2 + (narrow.matches ? 0 : Math.min(w, 1360) * .249);
+      centerY = h * .495;
+      disc.style.width = disc.style.height = size + 'px';
+      disc.style.left = (centerX - radius) + 'px';
+      disc.style.top = (centerY - radius) + 'px';
+      const pixels = Math.round(size * ratio);
+      if (earth) {
+        earth.renderer.setSize(pixels, pixels, false);
       }
-    })();
-
-    /* 大陆点阵：由 js/globe-land.js 预生成的 [lng,lat] 列表 */
-    var landPoints = [];
-    (function buildLand() {
-      var src = window.GLOBE_LAND;
-      if (!src) { return; }
-      for (var i = 0; i < src.length; i++) {
-        var phi = src[i][1] * DEG;
-        var lam = src[i][0] * DEG;
-        landPoints.push({
-          x: Math.cos(phi) * Math.sin(lam),
-          y: -Math.sin(phi),
-          z: Math.cos(phi) * Math.cos(lam)
-        });
-      }
-    })();
-
-    /* 城市标记（外部注入） */
-    var cities = [];
-    function setCities(list) {
-      dirty = true;
-      cities = (list || []).map(function (c) {
-        var phi = c.lat * DEG;
-        var lam = c.lng * DEG;
-        return {
-          x: Math.cos(phi) * Math.sin(lam),
-          y: -Math.sin(phi),
-          z: Math.cos(phi) * Math.cos(lam),
-          color: c.color
-        };
-      });
-    }
-
-    /* 虚拟网络节点（全球主要城市） */
-    var nodeData = [
-      { lng: 116.4, lat: 39.9 }, { lng: 121.5, lat: 31.2 }, { lng: 139.7, lat: 35.7 },
-      { lng: 100.5, lat: 13.8 }, { lng: 77.2, lat: 28.6 }, { lng: 55.3, lat: 25.2 },
-      { lng: 37.6, lat: 55.8 }, { lng: 28.0, lat: 41.0 }, { lng: 12.5, lat: 41.9 },
-      { lng: 2.35, lat: 48.85 }, { lng: -0.13, lat: 51.5 }, { lng: -74.0, lat: 40.7 },
-      { lng: -122.4, lat: 37.8 }, { lng: -87.6, lat: 41.9 }, { lng: -43.2, lat: -22.9 },
-      { lng: 151.2, lat: -33.9 }, { lng: 28.0, lat: -26.2 }, { lng: 31.2, lat: 30.0 }
-    ];
-    var nodeVec = nodeData.map(function (n) { return ll(n.lng, n.lat); });
-    var LINKS = (function () {
-      var seen = {}, out = [];
-      function add(a, b) {
-        if (a === b) { return; }
-        var k = a < b ? a + ':' + b : b + ':' + a;
-        if (seen[k]) { return; }
-        seen[k] = 1; out.push([a, b]);
-      }
-      nodeVec.forEach(function (v, i) {
-        var cand = [];
-        nodeVec.forEach(function (w, j) {
-          if (i === j) { return; }
-          var dx = v.x - w.x, dy = v.y - w.y, dz = v.z - w.z;
-          cand.push([dx * dx + dy * dy + dz * dz, j]);
-        });
-        cand.sort(function (p, q) { return p[0] - q[0]; });
-        add(i, cand[0][1]);
-        add(i, cand[1][1]);
-      });
-      return out;
-    })();
-
-    /* 小型自然灾害动画点（地震/台风/暴雨/山火/洪水） */
-    var disasterVec = [];
-    function setDisasters(list) {
-      disasterVec = (list || []).filter(function (d) { return isFinite(d.lng) && isFinite(d.lat); }).map(function (d) {
-        return { type: d.type, p: ll(d.lng, d.lat) };
-      });
-      dirty = true;
-    }
-
-    function resize() {
-      var container = cv.closest('.hero');
-      COL = document.documentElement.dataset.theme === 'light' ? lightPalette : darkPalette;
-      if (resizeObserver && container !== observedContainer) {
-        resizeObserver.disconnect();
-        if (container) { resizeObserver.observe(container); }
-        observedContainer = container;
-      }
-      W = container ? Math.max(1, container.clientWidth) : window.innerWidth;
-      H = container ? Math.max(1, container.clientHeight) : window.innerHeight;
-      /* Cap the backing-store resolution on small screens to keep the globe smooth. */
-      dpr = Math.min(window.devicePixelRatio || 1, W < 760 ? 1.5 : 2);
-      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-      cv.style.width = W + 'px'; cv.style.height = H + 'px';
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      cx = W * 0.72;
-      cy = H * 0.48;
-      R = Math.min(H * 0.46, W * 0.32) * zoom;
-      if (W < 900) {
-        cx = W * .85;
-        cy = H * .4;
-        R = Math.min(H * .4, W * .64) * zoom;
-      }
-      dirty = true;
-    }
-
-    /* 球面点 → 屏幕（先绕 Y 旋转，再绕 X 倾斜） */
-    function project(x, y, z) {
-      var cosR = Math.cos(rotY), sinR = Math.sin(rotY);
-      var x1 = x * cosR + z * sinR;
-      var z1 = -x * sinR + z * cosR;
-      var y1 = y;
-      var cosT = Math.cos(tilt), sinT = Math.sin(tilt);
-      var y2 = y1 * cosT - z1 * sinT;
-      var z2 = y1 * sinT + z1 * cosT;
-      return {
-        sx: cx + x1 * R,
-        sy: cy + y2 * R,
-        depth: z2
-      };
-    }
-
-    /* 经纬度（度）→ 球面单位坐标 */
-    function ll(lngDeg, latDeg) {
-      var phi = latDeg * DEG, lam = lngDeg * DEG;
-      return { x: Math.cos(phi) * Math.sin(lam), y: -Math.sin(phi), z: Math.cos(phi) * Math.cos(lam) };
-    }
-
-    /* 单位向量球面大圆插值 */
-    function slerp(a, b, t) {
-      var dot = a.x * b.x + a.y * b.y + a.z * b.z;
-      dot = Math.max(-1, Math.min(1, dot));
-      var omega = Math.acos(dot);
-      if (omega < 1e-4) { return { x: a.x, y: a.y, z: a.z }; }
-      var so = Math.sin(omega);
-      var w1 = Math.sin((1 - t) * omega) / so;
-      var w2 = Math.sin(t * omega) / so;
-      return { x: a.x * w1 + b.x * w2, y: a.y * w1 + b.y * w2, z: a.z * w1 + b.z * w2 };
-    }
-
-    /* 大陆点阵 */
-    function drawLand() {
-      if (!landPoints.length) { return; }
-      var step = W < 760 ? 2 : 1;
-      ctx.fillStyle = COL.land;
-      for (var i = 0; i < landPoints.length; i += step) {
-        var p = landPoints[i];
-        var pr = project(p.x, p.y, p.z);
-        if (pr.depth < -0.25) { continue; }
-        var t = (pr.depth + 1) / 2;
-        var sz = 1.2 + t * 1.35;
-        ctx.globalAlpha = 0.32 + t * 0.6;
-        ctx.fillRect(pr.sx - sz / 2, pr.sy - sz / 2, sz, sz);
-      }
-      ctx.globalAlpha = 1;
-    }
-
-    /* 虚拟网络：连线 + 节点 + 流光 */
-    function drawNetwork(time) {
-      var k, s, a, b, u, pr, prev, t;
-
-      /* 连线光晕（宽柔边） */
-      ctx.strokeStyle = COL.link;
-      ctx.lineWidth = 3;
-      for (k = 0; k < LINKS.length; k++) {
-        a = nodeVec[LINKS[k][0]];
-        b = nodeVec[LINKS[k][1]];
-        prev = null;
-        for (s = 0; s <= 22; s++) {
-          u = slerp(a, b, s / 22);
-          pr = project(u.x, u.y, u.z);
-          if (prev && pr.depth > 0.02 && prev.depth > 0.02) {
-            t = (pr.depth + 0.04) / 1.04;
-            ctx.globalAlpha = 0.04 + t * 0.1;
-            ctx.beginPath();
-            ctx.moveTo(prev.sx, prev.sy);
-            ctx.lineTo(pr.sx, pr.sy);
-            ctx.stroke();
-          }
-          prev = pr;
-        }
+      if (!light) globe.drawSpace(sky, w, h, ratio);
+      else {
+        sky.width = Math.round(w * ratio);
+        sky.height = Math.round(h * ratio);
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       }
 
-      /* 连线主线 */
-      ctx.lineWidth = 1.05;
-      for (k = 0; k < LINKS.length; k++) {
-        a = nodeVec[LINKS[k][0]];
-        b = nodeVec[LINKS[k][1]];
-        prev = null;
-        for (s = 0; s <= 22; s++) {
-          u = slerp(a, b, s / 22);
-          pr = project(u.x, u.y, u.z);
-          if (prev && pr.depth > -0.04 && prev.depth > -0.04) {
-            t = (pr.depth + 0.04) / 1.04;
-            ctx.globalAlpha = 0.2 + t * 0.5;
-            ctx.beginPath();
-            ctx.moveTo(prev.sx, prev.sy);
-            ctx.lineTo(pr.sx, pr.sy);
-            ctx.stroke();
-          }
-          prev = pr;
-        }
-      }
-
-      /* 沿线的流光 */
-      ctx.fillStyle = COL.nodePulse;
-      for (k = 0; k < LINKS.length; k++) {
-        a = nodeVec[LINKS[k][0]];
-        b = nodeVec[LINKS[k][1]];
-        u = slerp(a, b, ((time / 6 + k * 0.37) % 1));
-        pr = project(u.x, u.y, u.z);
-        if (pr.depth < 0.02) { continue; }
-        ctx.globalAlpha = 0.62 + pr.depth * 0.4;
+      // A fixed star field and orbital paths only need redrawing on resize.
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      for (const [a, b, angle] of [[1.32, .69, -.39], [1.48, .77, -.39], [1.13, 1.13, 0]]) {
         ctx.beginPath();
-        ctx.arc(pr.sx, pr.sy, 2.1, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      /* 节点：柔光 + 环 + 芯点 */
-      for (k = 0; k < nodeVec.length; k++) {
-        var v = nodeVec[k];
-        pr = project(v.x, v.y, v.z);
-        if (pr.depth < -0.04) { continue; }
-        t = (pr.depth + 0.04) / 1.04;
-        ctx.fillStyle = COL.node;
-        ctx.globalAlpha = 0.05 + t * 0.08;
-        ctx.beginPath();
-        ctx.arc(pr.sx, pr.sy, 10, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 0.3 + t * 0.45;
-        ctx.strokeStyle = COL.node;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(pr.sx, pr.sy, 6, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, radius * a, radius * b, angle, 0, 2 * Math.PI);
+        ctx.strokeStyle = light ? 'rgba(13,95,134,.22)' : 'rgba(127,206,244,.22)';
+        ctx.lineWidth = .85;
         ctx.stroke();
-        ctx.globalAlpha = 0.55 + t * 0.45;
-        ctx.beginPath();
-        ctx.arc(pr.sx, pr.sy, 2.1, 0, Math.PI * 2);
-        ctx.fill();
       }
-      ctx.globalAlpha = 1;
-    }
-
-    /* 小型自然灾害动画 */
-    function drawDisasters(time) {
-      for (var i = 0; i < disasterVec.length; i++) {
-        var d = disasterVec[i];
-        var pr = project(d.p.x, d.p.y, d.p.z);
-        if (pr.depth < 0.03) { continue; }
-        var front = (pr.depth + 1) / 2;
-        var alpha = 0.2 + front * 0.8;
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        if (d.type === 'quake') {
-          var phase = (time * 0.65 + i * 0.35) % 1;
-          for (var r = 0; r < 3; r++) {
-            var p2 = (phase + r / 3) % 1;
-            ctx.globalAlpha = alpha * (1 - p2) * 0.9;
-            ctx.strokeStyle = COL.quake;
-            ctx.lineWidth = 1.1;
-            ctx.beginPath();
-            ctx.arc(pr.sx, pr.sy, 2.5 + p2 * 18, 0, Math.PI * 2);
-            ctx.stroke();
-          }
-        } else if (d.type === 'typhoon') {
-          var rot = time * 1.5;
-          ctx.strokeStyle = COL.typhoon;
-          ctx.lineWidth = 1.1;
-          for (var arm = 0; arm < 3; arm++) {
-            ctx.beginPath();
-            for (var q = 0; q <= 18; q++) {
-              var tt = q / 18;
-              var ang = rot + arm * 2.0944 + tt * 3.4;
-              var rad = 1.8 + tt * 13;
-              var x = pr.sx + Math.cos(ang) * rad;
-              var y = pr.sy + Math.sin(ang) * rad * 0.9;
-              if (q === 0) { ctx.moveTo(x, y); } else { ctx.lineTo(x, y); }
-            }
-            ctx.stroke();
-          }
-        } else if (d.type === 'storm') {
-          var flick = Math.sin(time * 9 + i) + Math.sin(time * 13.7 + i * 2);
-          ctx.globalAlpha = alpha * (flick > 0.4 ? 1 : 0.4);
-          ctx.strokeStyle = COL.storm;
-          ctx.lineWidth = 1.25;
-          ctx.beginPath();
-          ctx.moveTo(pr.sx, pr.sy - 11);
-          ctx.lineTo(pr.sx - 3.5, pr.sy - 2.5);
-          ctx.lineTo(pr.sx + 1.2, pr.sy - 2.5);
-          ctx.lineTo(pr.sx - 4.8, pr.sy + 10);
-          ctx.stroke();
-        } else if (d.type === 'fire') {
-          var fb = (Math.sin(time * 5 + i) + 1) / 2;
-          ctx.globalAlpha = alpha * (0.45 + fb * 0.55);
-          ctx.fillStyle = COL.fire;
-          ctx.beginPath();
-          ctx.arc(pr.sx, pr.sy, 2.2 + fb * 2.6, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.globalAlpha = alpha * (0.2 + fb * 0.35);
-          ctx.strokeStyle = COL.fire;
-          ctx.lineWidth = 0.9;
-          ctx.beginPath();
-          ctx.arc(pr.sx, pr.sy, 6 + fb * 5, 0, Math.PI * 2);
-          ctx.stroke();
-        } else if (d.type === 'flood') {
-          var fp = (time * 0.55 + i * 0.5) % 1;
-          ctx.globalAlpha = alpha * (1 - fp) * 0.9;
-          ctx.strokeStyle = COL.flood;
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.arc(pr.sx, pr.sy, 2.5 + fp * 16, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-    }
-
-    function drawGlobe() {
-      ctx.clearRect(0, 0, W, H);
-      var time = reducedMotion.matches || paused || document.documentElement.classList.contains('reduce-motion') ? 0 : Date.now() / 1000;
-
-      /* 地面光晕环（全息投影底座） */
-      ctx.save();
-      ctx.strokeStyle = COL.ring;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + R * 1.05, R * 1.05, R * 0.16, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = COL.gridBack;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + R * 1.05, R * 1.28, R * 0.2, 0, 0, Math.PI * 2);
-      ctx.stroke();
       ctx.restore();
+      if (!ready) drawFallback();
+      updateScroll();
+      schedule();
+    }
 
-      /* 外球轮廓 */
-      ctx.save();
-      ctx.strokeStyle = COL.grid;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(cx, cy, R, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
+    // A small orthographic land grid is also the permanent no-WebGL and
+    // data-saver treatment. It never depends on the network or a render loop.
+    function drawFallback() {
+      const c = fallback.getContext('2d');
+      if (!c) return;
+      const size = fallback.width = fallback.height = Math.round(radius * 2 * ratio);
+      const r = size / 2;
+      const fill = c.createRadialGradient(r * .55, r * .4, 0, r, r, r * 1.3);
+      fill.addColorStop(0, '#205f82');
+      fill.addColorStop(1, '#041227');
+      c.fillStyle = fill;
+      c.fillRect(0, 0, size, size);
+      for (const [lon, lat] of (root.GLOBE_LAND || [])) {
+        const phi = lat * radians, delta = (lon - 108) * radians;
+        const y = Math.sin(phi), z = Math.cos(delta) * Math.cos(phi);
+        if (y * Math.sin(tilt) + z * Math.cos(tilt) < 0) continue;
+        const x = Math.cos(phi) * Math.sin(delta);
+        c.fillStyle = '#8bdeef';
+        c.fillRect(r * (1 + x), r * (1 - y * Math.cos(tilt) + z * Math.sin(tilt)), .009 * r, .009 * r);
+      }
+    }
 
-      /* 经纬网（采样折线，按深度分前后） */
-      drawGrid();
-
-      /* 大陆点阵 */
-      drawLand();
-
-      /* 点阵 */
-      for (var i = 0; i < points.length; i++) {
-        var p = points[i];
-        var pr = project(p.x, p.y, p.z);
-        var t = (pr.depth + 1) / 2; /* 0 后 → 1 前 */
-        if (pr.depth < -0.15) {
-          ctx.fillStyle = COL.dotDim;
-          ctx.globalAlpha = 0.22;
-        } else {
-          ctx.fillStyle = COL.dot;
-          ctx.globalAlpha = 0.12 + t * 0.3;
+    // Only the homepage transforms its Earth on scroll. Cache dimensions in
+    // ResizeObserver, read scrollY once, and apply disc and marker updates in
+    // the same frame. No layout properties are changed by the animation.
+    function updateScroll() {
+      if (!visible || !height) return;
+      // Keep the sphere centered in the remaining visible banner. Once
+      // 37% has scrolled away, ease the camera to its minimum size and
+      // let the whole scene scroll out. Both position and speed join
+      // continuously, with no extra animation after the gesture stops.
+      const travel = reduced ? 0 : Math.min(.55, Math.max(0, root.scrollY / height));
+      const tail = Math.max(0, travel - .37);
+      const progress = travel - tail * tail / .36;
+      if (progress !== scroll) {
+        scroll = progress;
+        clearHover();
+        schedule();
+      }
+    }
+    function project(lon, scale, dy) {
+      if (!ink) return;
+      const r = radius * scale, sin = Math.sin(tilt), cos = Math.cos(tilt);
+      const visibleRows = [];
+      for (const row of markers) {
+        const delta = (row.lon - lon) * radians;
+        const z = row.cosLat * Math.cos(delta);
+        if (row.sinLat * sin + z * cos < 0) continue;
+        row.x = centerX + r * row.cosLat * Math.sin(delta);
+        row.y = centerY + dy - r * (row.sinLat * cos - z * sin);
+        visibleRows.push(row);
+      }
+      ink.clearRect(0, 0, points.width / ratio, points.height / ratio);
+      groups = symbols.group(visibleRows, narrow.matches ? 37 : 35);
+      symbols.draw(ink, groups, true);
+    }
+    function draw(time) {
+      frame = 0;
+      if (disposed || !radius || !visible || document.hidden) return;
+      const moving = ready && !paused();
+      const spin = moving && (!last || time - last >= 1000 / 24 - 1);
+      if (dirty || spin) {
+        if (spin) {
+          if (last) elapsed += Math.min(100, time - last);
+          last = time;
         }
-        var sz = 0.6 + t * 0.9;
-        ctx.fillRect(pr.sx - sz / 2, pr.sy - sz / 2, sz, sz);
-      }
-      ctx.globalAlpha = 1;
-
-      /* 虚拟网络与灾害动画 */
-      drawNetwork(time);
-      drawDisasters(time);
-
-      /* 城市脉冲 */
-      cities.forEach(function (c) {
-        var pp = project(c.x, c.y, c.z);
-        if (pp.depth < 0.05) { return; }
-        var front = (pp.depth + 1) / 2;
-        var pulse = (Math.sin(time * 2.6 + c.x * 4) + 1) / 2;
-        var rr2 = 3.5 + pulse * 3.5;
-        ctx.save();
-        ctx.globalAlpha = 0.55 + front * 0.45;
-        ctx.strokeStyle = c.color || COL.cityBase;
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.arc(pp.sx, pp.sy, rr2, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.fillStyle = c.color || COL.cityBase;
-        ctx.beginPath();
-        ctx.arc(pp.sx, pp.sy, 2.6 + front * 1.6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      });
-
-      /* 扫描光（旋转扇形高光） */
-      var scanA = (time * 0.5) % (Math.PI * 2);
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(scanA);
-      var grad = ctx.createLinearGradient(0, 0, R, 0);
-      grad.addColorStop(0, 'rgba(134,149,138,0.05)');
-      grad.addColorStop(1, 'rgba(134,149,138,0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, R, -0.25, 0.25);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-
-    function drawGrid() {
-      ctx.lineWidth = 0.8;
-      /* 纬线 */
-      for (var lat = -60; lat <= 60; lat += 30) {
-        drawTrack(function (lng) { return ll(lng, lat); }, 0, 360, 48);
-      }
-      /* 经线 */
-      for (var lng = 0; lng < 180; lng += 30) {
-        drawTrack(function (la) { return ll(lng, la); }, -90, 90, 40);
-        drawTrack(function (la) { return ll(lng + 180, la); }, -90, 90, 40);
-      }
-    }
-
-    /* 沿参数轨迹分段画线：前半球亮、后半球暗 */
-    function drawTrack(fn, from, to, steps) {
-      var prev = null;
-      for (var i = 0; i <= steps; i++) {
-        var v = from + (to - from) * (i / steps);
-        var u = fn(v);
-        var pr = project(u.x, u.y, u.z);
-        if (prev) {
-          var front = (pr.depth + prev.depth) / 2 > 0;
-          ctx.strokeStyle = front ? COL.grid : COL.gridBack;
-          ctx.beginPath();
-          ctx.moveTo(prev.sx, prev.sy);
-          ctx.lineTo(pr.sx, pr.sy);
-          ctx.stroke();
+        // The static fallback and the satellite surface have the same tilt.
+        const approach = reduced ? 0 : Math.exp(-elapsed / 700);
+        const lon = !ready || reduced ? 108 : 108 + 14 * approach + (elapsed * .0025) % 360;
+        if (ready && lon !== renderedLongitude) {
+          earth.globe.rotation.set(tilt, -(lon + 90) * radians, 0);
+          earth.renderer.render(earth.scene, earth.camera);
+          renderedLongitude = lon;
         }
-        prev = pr;
-      }
-    }
-
-    var lastFrame;
-    function loop(timestamp) {
-      var elapsed = lastFrame == null ? 0 : Math.min(timestamp - lastFrame, 50) / 1000;
-      lastFrame = timestamp;
-      var still = paused || reducedMotion.matches || document.documentElement.classList.contains('reduce-motion');
-      if (cv.isConnected && cv.clientWidth && !document.hidden) {
-        if (!dragging && !still) rotY += autoSpin * elapsed;
-        if (dirty || !still) drawGlobe();
+        const dive = reduced ? 0 : scroll;
+        const dy = dive * height * .5;
+        const scale = 1 - dive;
+        disc.style.transform = 'translate3d(0,' + dy + 'px,0) scale(' + scale + ')';
+        project(lon, scale, dy);
         dirty = false;
       }
-      requestAnimationFrame(loop);
+      if (moving) frame = requestAnimationFrame(draw);
     }
-
-    /* ---- 交互：拖拽 ---- */
-    function onDown(x, y) { dragging = true; lastX = x; lastY = y; }
-    function onMove(x, y) {
-      if (!dragging) { return; }
-      rotY += (x - lastX) * 0.006;
-      tilt += (y - lastY) * 0.004;
-      tilt = Math.max(-1.2, Math.min(1.2, tilt));
-      lastX = x; lastY = y;
+    function schedule() {
+      dirty = true;
+      if (disposed || !visible || document.hidden) {
+        cancelAnimationFrame(frame);
+        frame = last = 0;
+      } else if (!frame) frame = requestAnimationFrame(draw);
     }
-    function onUp() { dragging = false; }
-
-    cv.addEventListener('mousedown', function (e) { onDown(e.clientX, e.clientY); });
-    window.addEventListener('mousemove', function (e) { onMove(e.clientX, e.clientY); });
-    window.addEventListener('mouseup', onUp);
-    cv.addEventListener('touchstart', function (e) {
-      if (e.touches[0]) { onDown(e.touches[0].clientX, e.touches[0].clientY); }
-    }, { passive: true });
-    window.addEventListener('touchmove', function (e) {
-      if (e.touches[0]) { onMove(e.touches[0].clientX, e.touches[0].clientY); }
-    }, { passive: true });
-    window.addEventListener('touchend', onUp);
-    cv.addEventListener('wheel', function (e) {
-      e.preventDefault();
-      zoom *= e.deltaY > 0 ? 0.95 : 1.05;
-      zoom = Math.max(0.7, Math.min(1.6, zoom));
-      resize();
-    }, { passive: false });
-
-    window.addEventListener('resize', resize);
-    reducedMotion.addEventListener('change', function () { dirty = true; });
-
-    resize();
-    requestAnimationFrame(loop);
-
+    function clearHover() {
+      if (!hovering) return;
+      tooltip.hidden = true;
+      hovering = false;
+      host.removeAttribute('data-hover');
+      last = 0;
+      schedule();
+    }
+    function hover(event) {
+      if (event.pointerType !== 'mouse' || picking) return;
+      const group = !event.target.closest('button') && symbols.hit(groups, event, points);
+      if (!group) return clearHover();
+      hovering = true;
+      host.setAttribute('data-hover', '');
+      symbols.hover(tooltip, group, lang, points.clientWidth, points.clientHeight);
+    }
+    function choose(rows) {
+      if (picking || !rows.length) return;
+      picking = true;
+      clearHover();
+      symbols.picker(rows, lang, row => { root.location.hash = row.href; }, () => {
+        picking = false;
+        last = 0;
+        schedule();
+      });
+    }
+    function inspect(event) {
+      if (event.target.closest('button')) return;
+      const group = symbols.hit(groups, event, points);
+      if (group) choose(group.rows);
+    }
+    reports.addEventListener('click', () => choose(markers));
+    host.addEventListener('pointermove', hover);
+    host.addEventListener('pointerleave', clearHover);
+    host.addEventListener('click', inspect);
+    function preference() {
+      reduced = motion.matches || document.documentElement.classList.contains('reduce-motion');
+      button.hidden = reduced || !ready;
+      button.setAttribute('aria-label', controls[manuallyPaused ? 1 : 0]);
+      button.title = button.getAttribute('aria-label');
+      button.dataset.paused = String(manuallyPaused);
+      last = 0;
+      updateScroll();
+      schedule();
+    }
+    function release() {
+      if (!earth) return;
+      earth.renderer.domElement.removeEventListener('webglcontextlost', fallbackOnly);
+      earth.renderer.domElement.remove();
+      earth.dispose();
+      earth = null;
+    }
+    function fallbackOnly() {
+      failed = true;
+      ready = false;
+      release();
+      fallback.hidden = false;
+      host.classList.remove('earth-ready');
+      button.hidden = true;
+      layout();
+    }
+    function load() {
+      if (waiting || earth || disposed || failed || document.hidden || !visible || !radius ||
+          root.navigator.connection?.saveData || document.documentElement.classList.contains('high-contrast')) return;
+      waiting = true;
+      root.NDCore.loadScript('js/three.min.js?v=20261114n', {
+        check: () => Boolean(root.THREE), timeout: 15000
+      }).then(() => {
+        if (disposed || !host.isConnected || !visible || document.hidden) return;
+        earth = globe.createEarth(root.THREE, true);
+        earth.renderer.domElement.addEventListener('webglcontextlost', fallbackOnly);
+        earth.fail = fallbackOnly;
+        earth.ready = () => earth.updateBorders(null, null);
+        earth.redraw = () => {
+          renderedLongitude = null;
+          if (ready) return schedule();
+          ready = true;
+          disc.append(earth.renderer.domElement);
+          fallback.hidden = true;
+          host.classList.add('earth-ready');
+          layout();
+          preference();
+        };
+        earth.ready();
+      }).catch(() => { if (!disposed) fallbackOnly(); }).finally(() => { waiting = false; });
+    }
+    function visibility() {
+      if (visible && !document.hidden) {
+        updateScroll();
+        load();
+      }
+      schedule();
+    }
+    button.addEventListener('click', () => {
+      manuallyPaused = !manuallyPaused;
+      preference();
+    });
+    const observer = new ResizeObserver(() => { layout(); load(); });
+    observer.observe(host);
+    const intersection = root.IntersectionObserver && new IntersectionObserver(entries => {
+      visible = entries[entries.length - 1].isIntersecting;
+      visibility();
+    });
+    intersection?.observe(host);
+    const settings = new MutationObserver(() => { preference(); layout(); load(); });
+    settings.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+    motion.addEventListener('change', preference);
+    document.addEventListener('visibilitychange', visibility);
+    root.addEventListener('scroll', updateScroll, { passive: true });
+    preference();
+    layout();
+    load();
     return {
-      setCities: setCities,
-      setDisasters: setDisasters,
-      resize: resize,
-      setPaused: function (b) { paused = b; dirty = true; }
+      resize: layout,
+      setMarkers(rows) {
+        clearHover();
+        markers = symbols.prepare(rows).map(row => ({
+          ...row, sinLat: Math.sin(row.lat * radians), cosLat: Math.cos(row.lat * radians)
+        }));
+        reports.hidden = !markers.length;
+        reports.textContent = symbols.title(lang);
+        schedule();
+      },
+      destroy() {
+        disposed = true;
+        cancelAnimationFrame(frame);
+        host.removeEventListener('pointermove', hover);
+        host.removeEventListener('pointerleave', clearHover);
+        host.removeEventListener('click', inspect);
+        observer.disconnect();
+        intersection?.disconnect();
+        settings.disconnect();
+        motion.removeEventListener('change', preference);
+        document.removeEventListener('visibilitychange', visibility);
+        root.removeEventListener('scroll', updateScroll);
+        release();
+      }
     };
   }
-
-  window.__modules['holo-globe'] = { create: HoloGlobe };
-})();
+  root.__modules['holo-globe'] = { create };
+})(window);

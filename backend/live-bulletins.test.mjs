@@ -28,6 +28,15 @@ test('states and territory maps render in separate groups', () => {
   assert.equal((tiles.match(/<path class="bulletin-state"/g) || []).length, 4);
 });
 
+test('national map counts each notice once across overlapping UGC codes, territories and unassigned waters', () => {
+  const reports = [['CAZ001','NVZ001'], ['FLZ003','PRZ001'], ['GUZ001'], ['AMZ001']].map((UGC, i) =>
+    feature(String(i), {geocode: { UGC }}));
+  const { allRows } = bulletins.readFeed(collection(reports), now);
+  assert.equal(bulletins.mapBreakdown(allRows, 'en'),
+    'National coverage · States and D.C. 2 · Territories only 1 · No matching code 1');
+  assert.match(bulletins.mapBreakdown(allRows, 'zh'), /全美通告分布/);
+});
+
 test('NWS shows unexpired, effective actual bulletins and removes superseded and canceled IDs', () => {
   const payload = collection([
     feature('new', { messageType: 'Update', sent: iso(-1000), references: [{ identifier: 'superseded' }], onset: iso(50000) }),
@@ -189,4 +198,43 @@ test('NWS detects a coverage description change within the same county code', ()
     references: [{ identifier: 'north' }]
   });
   assert.deepEqual(bulletins.readFeed(collection([original, update]), now).rows[0].changes, ['areaChanged']);
+});
+
+test('NWS never reports a partial page as a complete snapshot or as an all-clear', async () => {
+  for (const key of ['count', 'numberMatched', 'numberReturned']) {
+    assert.throws(() => bulletins.readFeed({ ...collection([]), [key]: 1 }, now), /Incomplete/);
+  }
+  const incomplete = { ...collection([]), checkedAt: iso(-1000), pagination: { next: 'page2' } };
+  const signal = new AbortController().signal;
+  const attempts = [];
+  const fetcher = async url => { attempts.push(url); return Response.json(incomplete); };
+  await assert.rejects(bulletins.loadBulletins('', signal, fetcher, () => now), /partial/);
+  assert.equal(attempts.length, 2);
+  attempts.length = 0;
+  await assert.rejects(bulletins.loadBulletins('', signal, fetcher, () => now, true), /partial/);
+  assert.deepEqual(attempts, ['public-data/nws-active-alerts.json']);
+  const empty = { ...collection([]), checkedAt: iso(-1000) };
+  const confirmed = await bulletins.loadBulletins('', signal, async () => Response.json(empty), () => now, true);
+  assert.equal(bulletins.status(confirmed, now).count, 0);
+  assert.equal(bulletins.status(confirmed, now + bulletins.maxSnapshotAge), null);
+});
+
+test('NWS counts all reports before pagination, deduplicates revisions and ages cached notices without polling', () => {
+  const features = Array.from({ length: 42 }, (_, i) => feature('id-' + i));
+  features.push(feature('id-41', { sent: iso(-800), severity: 'Extreme', expires: iso(900) }),
+    feature('id-41', { sent: iso(-1600), severity: 'Minor' }),
+    feature('pending', { severity: 'Severe', effective: iso(500) }),
+    feature('cancel', { sent: iso(-5), effective: iso(100), messageType: 'Cancel', references: [{ identifier: 'id-0' }] }));
+  const feed = { ...bulletins.readFeed(collection(features), now), checkedAt: now - 500 };
+  const summary = bulletins.status(feed, now);
+  assert.equal(feed.rows.length, 40);
+  assert.equal(summary.count, 42);
+  assert.equal(summary.priority, 1);
+  assert.equal(summary.nextChange, now + 100);
+  assert.equal(bulletins.status(feed, now + 100).count, 41);
+  assert.equal(bulletins.status(feed, now + 500).priority, 2);
+  assert.equal(bulletins.status(feed, now + 900).priority, 1);
+  assert.equal(bulletins.status({ ...feed, retained: true }, now).fresh, false);
+  assert.equal(bulletins.status(feed, now + 1800000).fresh, false);
+  assert.equal(bulletins.status(feed, now + bulletins.maxSnapshotAge), null);
 });

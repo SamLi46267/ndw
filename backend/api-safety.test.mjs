@@ -108,3 +108,46 @@ test('a malformed city payload is unavailable and a shared notice resolves witho
   assert.equal(modules.reliability.warningValidity(alert), 'expired');
   assert.equal(modules.api.getAlertById('wc_123'), alert);
 });
+
+test('WeatherCN home markers and city lists count the same notices without inferring safety from partial data', async () => {
+  const modules = {};
+  const snapshot = { version: 1, entries: {} };
+  const context = vm.createContext({
+    window: { __modules: modules }, navigator: { onLine: true }, URL, AbortSignal,
+    wx: { getStorageSync: () => '', setStorageSync() {}, getStorageInfoSync: () => ({ keys: [] }) },
+    __require: name => modules[name], fetch: async () => ({ ok: true, json: async () => snapshot })
+  });
+  for (const name of ['config', 'data', 'cities', 'i18n', 'reliability', 'api']) {
+    vm.runInContext(fs.readFileSync(new URL('../js/' + name + '.js', import.meta.url), 'utf8'), context);
+  }
+  const now = Date.now();
+  const iso = offset => new Date(now + offset).toISOString();
+  const checkedAt = now - 60000;
+  const places = ['广州市', '上海市', '北京市', '深圳市', '杭州市'].map(name => ({ name }));
+  const route = i => '/alerts/v1/' + modules.cities.getLocationKey(places[i].name) + '.json';
+  const older = { AlertID: 'warning', HeadlineText: '暴雨黄色预警', Type: '暴雨', Level: 'yellow',
+    Area: [{ Name: 'A' }], IssueTime: iso(-500000), StartTime: iso(-450000), EndTime: iso(200000) };
+  const latest = { ...older, IssueTime: iso(-200000), Level: 'orange', HeadlineText: '暴雨橙色预警' };
+  const anotherArea = { ...older, Area: [{ Name: 'B' }] };
+  const cancelled = { ...older, AlertID: 'cancelled', Level: 'red', HeadlineText: '暴雨红色预警解除' };
+  snapshot.entries[route(0)] = { checkedAt, data: [latest, older, latest, anotherArea, cancelled,
+    { ...cancelled, HeadlineText: '暴雨红色预警' }] };
+  snapshot.entries[route(1)] = { checkedAt, data: [] };
+  snapshot.entries[route(2)] = { checkedAt, data: [{}] };
+  snapshot.entries[route(3)] = { checkedAt, data: [{ ...older, EndTime: iso(-100000) }] };
+  // The fifth city has no entry at all.
+  const overview = modules.api.cityOverview(snapshot, places, now);
+  assert.equal(overview.total, 5);
+  assert.equal(overview.confirmed, 2);
+  assert.equal(overview.warned, 1);
+  assert.equal(overview.markers.length, 1);
+  assert.equal(overview.markers[0].level, 'orange');
+  assert.equal(overview.markers[0].count, 2);
+  assert.equal(overview.markers[0].checkedAt, checkedAt);
+  const notices = await modules.api.fetchAlertsOnly({ city: places[0].name, adcode: '440100' });
+  assert.equal(notices.length, 3);
+  assert.equal(notices[0].issuedAt, Date.parse(latest.IssueTime));
+  assert.equal(modules.api.cityMapStatus(notices, checkedAt, now).count, overview.markers[0].count);
+  assert.equal(modules.api.cityOverview(snapshot, places.slice(2), now).warned, null);
+  assert.equal(modules.api.cityOverview(snapshot, places, now + 250000).markers.length, 0);
+});

@@ -66,10 +66,45 @@
   // The dashboard rebuilds its DOM on filter changes. Reuse the GPU resources
   // across these synchronous repaints and release them on navigation.
   let idleEarth;
+  // A view-space key light keeps coastlines readable at every longitude.
+  // All three pieces of the sphere use the same normals and lighting at the
+  // joins. The accent light is illustrative, not a real-time day/night map.
+  function surfaceMaterial(THREE, hero) {
+    const material = new THREE.MeshBasicMaterial({ color: 0x153550 });
+    material.onBeforeCompile = shader => {
+      shader.uniforms.artwork = { value: hero ? 1 : 0 };
+      shader.vertexShader = 'varying vec3 sphereNormal;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\n sphereNormal = normalMatrix * normal;');
+      shader.fragmentShader = 'varying vec3 sphereNormal; uniform float artwork;\n' +
+        shader.fragmentShader.replace('#include <map_fragment>', `
+          #include <map_fragment>
+          vec3 n = normalize(sphereNormal);
+          vec3 light = normalize(vec3(-0.68, 0.72, mix(0.88, 0.29, artwork)));
+          float sun = dot(n, light);
+          float lit = smoothstep(-0.32, 0.82, sun);
+          float edge = 1.0 - clamp(n.z, 0.0, 1.0);
+          float rim = 0.32 + 0.68 * smoothstep(-0.4, 0.85, sun);
+          vec3 color = diffuseColor.rgb;
+          float sea = smoothstep(0.018, 0.14, color.b - color.r) * (1.0 - smoothstep(0.24, 0.65, color.r));
+          vec3 ocean = vec3(0.015, 0.065, 0.105) + vec3(0.01, 0.085, 0.15) * lit;
+          color = mix(color, color * vec3(0.76, 0.76, 0.52) + ocean, sea);
+          color *= mix(vec3(0.67, 0.73, 0.81), vec3(0.075, 0.135, 0.25), artwork)
+                   + vec3(0.43 + 0.62 * artwork) * lit;
+          vec3 reflection = reflect(-light, n);
+          float glint = pow(max(reflection.z, 0.0), 32.0);
+          color += sea * vec3(0.46, 0.72, 0.9) * glint * (0.22 + artwork * 0.22);
+          color += vec3(0.06, 0.36, 0.68) * pow(edge, 2.6) * rim;
+          color += vec3(0.63, 0.88, 1.0) * pow(edge, 12.0) * rim;
+          diffuseColor.rgb = color;
+        `);
+    };
+    return material;
+  }
+
   // Equirectangular mipmaps blur both axes when longitude converges at
   // a pole. Sample each cap on its own polar plane instead. The cap rims
   // coincide with existing sphere rings, keeping positions and picks intact.
-  function polarCap(THREE, north, edge) {
+  function polarCap(THREE, north, edge, hero) {
     const size = 256;
     const radius = Math.sin(edge);
     const surface = document.createElement('canvas');
@@ -83,7 +118,7 @@
     for (let i = 0; i < position.count; ++i) {
       uv.setXY(i, .5 + position.getX(i) / (2 * radius), .5 - position.getZ(i) / (2 * radius));
     }
-    const material = new THREE.MeshBasicMaterial({ color: 0x1a4451 });
+    const material = surfaceMaterial(THREE, hero);
     const mesh = new THREE.Mesh(geometry, material);
     function refresh(map) {
       const { width, height } = map.canvas;
@@ -137,7 +172,7 @@
     return { mesh, refresh, dispose() { geometry.dispose(); material.dispose(); texture.dispose(); } };
   }
 
-  function createEarth(THREE) {
+  function createEarth(THREE, hero = false) {
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 5);
@@ -146,12 +181,13 @@
     const geometry = new THREE.SphereGeometry(1, 192, 96, 0, tau, edge, Math.PI - 2 * edge);
     const { uv } = geometry.attributes;
     for (let i = 0; i < uv.count; i++) uv.setY(i, .125 + .75 * uv.getY(i));
-    const caps = [polarCap(THREE, true, edge), polarCap(THREE, false, edge)];
-    const material = new THREE.MeshBasicMaterial({ color: 0x1a4451 });
+    const caps = [polarCap(THREE, true, edge, hero), polarCap(THREE, false, edge, hero)];
+    const material = surfaceMaterial(THREE, hero);
     const globe = new THREE.Mesh(geometry, material);
     for (const cap of caps) globe.add(cap.mesh);
     scene.add(globe);
     const image = new Image();
+    const clouds = hero && !root.navigator.connection?.saveData ? new Image() : null;
     // Draw the same country geometry used by the 2D view directly into
     // equirectangular texture space, so boundaries follow Earth's curvature.
     const surface = document.createElement('canvas');
@@ -160,9 +196,10 @@
     const map = surface.getContext('2d', { willReadFrequently: true });
     const texture = new THREE.CanvasTexture(surface);
     texture.wrapS = THREE.RepeatWrapping;
+    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     const boundaries = new Map();
     const outlines = new Map();
-    function updateBorders(countries, selectedCountry) {
+    function updateBorders(countries, selectedCountry, force = false) {
       if (!image.naturalWidth) return;
       if (countries !== earth.countries) {
         earth.countries = countries;
@@ -193,12 +230,20 @@
           boundaries.set(feature.properties.name, path);
           outlines.set(feature.properties.name, outline);
         }
-      } else if (material.map && selectedCountry === earth.selection) return;
+      } else if (!force && material.map && selectedCountry === earth.selection) return;
       earth.selection = selectedCountry;
       map.drawImage(image, 0, 0, surface.width, surface.height);
+      // Static Blue Marble cloud mosaic on the decorative landing view only.
+      if (clouds?.naturalWidth) {
+        map.save();
+        map.globalAlpha = .82;
+        map.globalCompositeOperation = 'screen';
+        map.drawImage(clouds, 0, 0, surface.width, surface.height);
+        map.restore();
+      }
       map.lineJoin = 'round';
       map.lineWidth = .8;
-      map.strokeStyle = 'rgba(194,239,247,.42)';
+      map.strokeStyle = 'rgba(190,231,255,.55)';
       for (const path of outlines.values()) map.stroke(path);
       const selected = boundaries.get(selectedCountry);
       if (selected) {
@@ -234,6 +279,7 @@
       },
       dispose() {
         image.onload = image.onerror = null;
+        if (clouds) clouds.onload = null;
         for (const cap of caps) cap.dispose();
         geometry.dispose();
         material.dispose();
@@ -243,6 +289,10 @@
       }
     };
     image.src = 'assets/world-satellite.jpg';
+    if (clouds) {
+      clouds.onload = () => updateBorders(null, null, true);
+      clouds.src = 'assets/earth-clouds.jpg';
+    }
     return earth;
   }
 
@@ -278,6 +328,8 @@
 
     const pointers = new Map();
     const projected = new Map();
+    const symbols = root.NDHazardMarkers;
+    let groups = [];
     const vector = new root.THREE.Vector3();
     let width, height, baseRadius, radius, frame, moved, gesture, destroyed, failed;
     let lat = options.lat ?? 15;
@@ -344,10 +396,8 @@
       ) };
     }
     function setMarkers(rows) {
-      markers = rows.filter(row => Number.isFinite(row.lat) && Number.isFinite(row.lon) &&
-        Math.abs(row.lat) <= 90 && Math.abs(row.lon) <= 180).map(toPoint);
+      markers = symbols.prepare(rows).map(toPoint);
       if (markers.some(row => row.selected)) pause();
-      markers.sort((a, b) => Number(!!a.selected) - Number(!!b.selected));
       schedule();
     }
     function project(row) {
@@ -356,48 +406,6 @@
       row.x = width / 2 + vector.x * radius;
       row.y = height / 2 - vector.y * radius;
       return row.x >= 0 && row.x <= width && row.y >= 0 && row.y <= height;
-    }
-    function ring(x, y, r, color, thickness) {
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, tau);
-      ctx.lineWidth = thickness;
-      ctx.strokeStyle = color;
-      ctx.stroke();
-    }
-    function drawMarker(row) {
-      const { x, y, kind, selected } = row;
-      const r = clamp(row.radius || 5, 3, 10);
-      ctx.globalAlpha = row.overdue ? .65 : 1;
-      if (selected) {
-        ring(x, y, r + 7, '#07191e', 4);
-        ring(x, y, r + 7, '#fff', 2);
-      }
-      if (kind === 'place') {
-        ring(x, y, r + 2, '#092729', 5);
-        ring(x, y, r + 2, '#89ffde', 2.5);
-      } else {
-        ctx.beginPath();
-        if (kind === 'gdacs') {
-          ctx.moveTo(x, y - r - 1);
-          ctx.lineTo(x + r + 1, y);
-          ctx.lineTo(x, y + r + 1);
-          ctx.lineTo(x - r - 1, y);
-          ctx.closePath();
-        } else {
-          ctx.arc(x, y, r, 0, tau);
-        }
-        ctx.strokeStyle = '#031619';
-        ctx.lineWidth = 2.8;
-        ctx.stroke();
-        ctx.fillStyle = row.color || '#fae576';
-        ctx.fill();
-        if (kind === 'gdacs' && row.ring) {
-          if (row.overdue) ctx.setLineDash([3, 3]);
-          ring(x, y, r + 3, row.ring, 1.6);
-          if (row.overdue) ctx.setLineDash([]);
-        }
-      }
-      ctx.globalAlpha = 1;
     }
     function draw(automatic) {
       frame = 0;
@@ -412,13 +420,12 @@
       renderer.render(scene, camera);
       ctx.clearRect(0, 0, width, height);
       const x = width / 2, y = height / 2;
-      const atmosphere = ctx.createRadialGradient(x, y, 0, x, y, radius * 1.12);
-      atmosphere.addColorStop(0, '#001b2c12');
-      atmosphere.addColorStop(.78, '#00132142');
-      atmosphere.addColorStop(.884, '#4598ae33');
-      atmosphere.addColorStop(1 / 1.12, '#97ebff99');
-      atmosphere.addColorStop(.91, '#2fb3cf36');
-      atmosphere.addColorStop(1, '#2fb3cf00');
+      const atmosphere = ctx.createRadialGradient(x, y, radius * .99, x, y, radius * 1.13);
+      atmosphere.addColorStop(0, '#5698ff00');
+      atmosphere.addColorStop(.07, '#c5edff9c');
+      atmosphere.addColorStop(.12, '#5bacff54');
+      atmosphere.addColorStop(.4, '#368bff22');
+      atmosphere.addColorStop(1, '#237cff00');
       ctx.fillStyle = atmosphere;
       ctx.fillRect(0, 0, width, height);
       if (cities.length) {
@@ -439,8 +446,10 @@
       for (const marker of markers) {
         if (!project(marker)) continue;
         projected.set(marker.key, marker);
-        drawMarker(marker);
       }
+      const compact = width < 500;
+      groups = symbols.group(projected.values(), compact ? 34 : 32);
+      symbols.draw(ctx, groups, compact);
       options.onView?.({ lat, lon, zoom }, automatic === true);
     }
     function schedule() {
@@ -497,30 +506,12 @@
       moved = pointers.size > 1;
       begin();
     }
-    function hit(event) {
-      const bounds = canvas.getBoundingClientRect();
-      let closest, best = event.pointerType === 'touch' ? 18 : 11;
-      for (const row of projected.values()) {
-        const distance = Math.hypot(event.clientX - bounds.left - row.x, event.clientY - bounds.top - row.y);
-        if (distance <= best) {
-          best = distance;
-          closest = row;
-        }
-      }
-      return closest;
-    }
     function hover(event) {
-      const marker = hit(event);
-      canvas.toggleAttribute('data-hover', Boolean(marker));
-      if (tooltip.hidden !== !marker) {
-        tooltip.hidden = !marker;
-        updateSpin();
-      }
-      if (!marker) return;
-      tooltip.textContent = marker.label;
-      tooltip.style.left = clamp(marker.x - tooltip.offsetWidth / 2, 6, width - tooltip.offsetWidth - 6) + 'px';
-      const y = marker.y - tooltip.offsetHeight - 16;
-      tooltip.style.top = (y < 4 ? marker.y + 16 : y) + 'px';
+      const group = symbols.hit(groups, event, canvas);
+      canvas.toggleAttribute('data-hover', !!group);
+      const hidden = tooltip.hidden;
+      symbols.hover(tooltip, group, options.lang, width, height);
+      if (hidden !== tooltip.hidden) updateSpin();
     }
     function drag(event) {
       if (!pointers.has(event.pointerId)) {
@@ -539,8 +530,10 @@
       if (!pointers.delete(event.pointerId)) return;
       if (pointers.size) begin();
       else if (!moved && event.type === 'pointerup') {
-        const marker = hit(event);
-        if (marker) options.onSelect?.(marker.key);
+        const group = symbols.hit(groups, event, canvas);
+        if (group?.rows.length > 1) {
+          symbols.picker(group.rows, options.lang, row => options.onSelect?.(row.key));
+        } else if (group) options.onSelect?.(group.rows[0].key);
         else if (options.onCountry) {
           const box = canvas.getBoundingClientRect();
           const country = earth.countryAt((event.clientX - box.left - width / 2) / radius,
@@ -564,6 +557,10 @@
         case '+': case '=': zoomBy(1.4); break;
         case '-': zoomBy(1 / 1.4); break;
         case 'Home': reset(); break;
+        case 'Enter':
+          pause();
+          symbols.picker([...projected.values()], options.lang, row => options.onSelect?.(row.key));
+          break;
         default: return;
       }
       event.preventDefault();
@@ -623,5 +620,5 @@
       }
     };
   }
-  root.NDHazardGlobe = { mount };
+  root.NDHazardGlobe = { mount, createEarth, drawSpace, rotateLabels };
 })(window);
