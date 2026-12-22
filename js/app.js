@@ -3075,14 +3075,15 @@
     if (window.NDCrisisMode) {
       html += staticCard(window.NDCrisisMode.t('offlineTitle', l) + ' & ' + window.NDCrisisMode.t('backupTitle', l),
         window.NDCrisisMode.offlineCardHtml(l));
+      var li = Math.max(0, ['zh', 'en', 'es', 'fr', 'it'].indexOf(l));
       var regTitle = { zh: '区域官方预警', en: 'Regional official feeds', es: 'Fuentes regionales', fr: 'Flux régionaux', it: 'Feed regionali' }[l] || 'Regional official feeds';
       var coverageRows = [
-        ['WeatherCN', '77 cities (CN)', '#/china'],
-        ['USGS', 'Global seismic', '#/global'],
-        ['GDACS', 'Global multi-hazard', '#/global'],
-        ['NWS (CAP 1.2)', 'United States', '#/bulletins'],
-        ['MeteoAlarm', 'Europe (30+ agencies)', '#/regional?region=europe'],
-        ['JMA', 'Japan seismic & tsunami', '#/regional?region=japan']
+        ['WeatherCN', ['中国 77 座城市', '77 cities (China)', '77 ciudades (China)', '77 villes (Chine)', '77 città (Cina)'][li], '#/china'],
+        ['USGS', ['全球地震监测', 'Global seismic', 'Sismos globales', 'Séismes mondiaux', 'Sismi globali'][li], '#/global'],
+        ['GDACS', ['全球多灾种预警', 'Global multi-hazard', 'Multiamenaza global', 'Multirisques mondiaux', 'Multirischio globale'][li], '#/global'],
+        ['NWS (CAP 1.2)', ['美国官方通告', 'United States', 'Estados Unidos', 'États-Unis', 'Stati Uniti'][li], '#/bulletins'],
+        ['MeteoAlarm', ['欧洲 30+ 气象机构', 'Europe (30+ agencies)', 'Europa (30+ agencias)', 'Europe (30+ agences)', 'Europa (30+ agenzie)'][li], '#/regional?region=europe'],
+        ['JMA', ['日本地震与海啸', 'Japan seismic & tsunami', 'Japón sismos y tsunami', 'Japon séismes et tsunami', 'Giappone sismi e tsunami'][li], '#/regional?region=japan']
       ];
       var statusTable = '<div class="wc-table-wrap"><table class="wc-table"><thead><tr><th>' +
         esc(web('sourceLabel')) + '</th><th>' + esc(regTitle) + '</th></tr></thead><tbody>' +
@@ -3554,6 +3555,7 @@
       case 'select-lang':
         if (d.code && d.code !== lang()) {
           i18n.setLang(d.code);
+          window.NDCrisisMode?.apply?.(window.NDCrisisMode.enabled());
           settingsUI.langExpanded = false;
           ensurePinyin();
           route();
@@ -3770,6 +3772,15 @@
     }
   });
   window.addEventListener('ndw-offline-ready', updateConnectionNotice);
+  window.addEventListener('ndw-crisis-mode-changed', function () {
+    var crisisPath = (location.hash || '#/home').split('?')[0];
+    if (crisisPath === '#/settings') {
+      renderSettings();
+    } else if (crisisPath === '#/home' && !window.NDCrisisMode?.enabled?.()) {
+      var hp = document.getElementById('mainHistory');
+      if (hp) { delete hp.dataset.crisisDeferred; setupMainHistory(); }
+    }
+  });
   window.addEventListener('offline', function () {
     lastFetchOkAt = 0;
     Object.keys(sessionStatus).forEach(function (key) { sessionStatus[key].unavailable = true; });
@@ -3824,6 +3835,7 @@
     if (langSel) {
       if (langSel.value && langSel.value !== lang()) {
         i18n.setLang(langSel.value);
+        window.NDCrisisMode?.apply?.(window.NDCrisisMode.enabled());
         settingsUI.langExpanded = false;
         ensurePinyin();
         route();

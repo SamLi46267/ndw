@@ -30,6 +30,8 @@
     placePlaceholder: ['当前位置或城市（可选）', 'Current location or city (optional)', 'Ubicación o ciudad (opcional)', 'Lieu ou ville (facultatif)', 'Luogo o città (facoltativo)'],
     includeTime: ['附加当前时间', 'Include timestamp', 'Incluir hora', 'Inclure l’heure', 'Includi data e ora'],
     copyMsg: ['复制消息', 'Copy message', 'Copiar mensaje', 'Copier le message', 'Copia messaggio'],
+    copyLink: ['复制链接', 'Copy link', 'Copiar enlace', 'Copier le lien', 'Copia link'],
+    linkCopied: ['链接已复制', 'Link copied', 'Enlace copiado', 'Lien copié', 'Link copiato'],
     shareMsg: ['分享', 'Share', 'Compartir', 'Partager', 'Condividi'],
     copied: ['消息已复制', 'Message copied', 'Mensaje copiado', 'Message copié', 'Messaggio copiato'],
     feedsTitle: ['系统状态与开放订阅源 (Atom / GeoJSON)', 'System status & open feeds (Atom / GeoJSON)', 'Estado y canales abiertos (Atom / GeoJSON)', 'État du système et flux ouverts', 'Stato sistema e feed aperti'],
@@ -74,7 +76,7 @@
         '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
           '<a href="#/rescue">' + esc(root.NDCore?.web?.('rescueNav') || 'Rescue') + '</a>' +
           '<a href="#/guide">' + esc(root.NDAlertIntel?.t('openGuide', l) || 'Guide') + '</a>' +
-          '<a href="#/tools#tool-contacts">12121 / 911</a>' +
+          '<a href="#/tools#tool-contacts">' + esc(root.__modules?.i18n?.t?.('emergencyPhone', l) || '12121 / 911') + '</a>' +
           '<button type="button" class="btn btn-outline" data-crisis-exit>' + esc(t('exitCrisis', l)) + '</button>' +
         '</div>';
     } else if (strip) {
@@ -232,8 +234,8 @@
     ];
     return '<div class="feed-sub-list">' + feeds.map(([label, path, kind]) =>
       '<div class="feed-sub-item"><div><strong>' + esc(label) + '</strong> <small>(' + kind + ')</small><br><code>' + esc(path) + '</code></div>' +
-      '<div style="display:flex;gap:6px"><a class="btn btn-outline" href="' + esc(path) + '" target="_blank" rel="noopener noreferrer">↗</a>' +
-      '<button type="button" class="btn btn-outline" data-copy-feed="' + esc(path) + '">' + esc(t('copyMsg', lang)) + '</button></div></div>'
+      '<div style="display:flex;gap:6px"><a class="btn btn-outline" href="' + esc(path) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(label + ' (' + kind + ')') + '">↗</a>' +
+      '<button type="button" class="btn btn-outline" data-copy-feed="' + esc(path) + '">' + esc(t('copyLink', lang)) + '</button></div></div>'
     ).join('') + '</div>';
   }
 
@@ -252,16 +254,24 @@
       if (event.target.closest('[data-crisis-exit]')) { setEnabled(false); return; }
       if (event.target.closest('[data-backup-export]')) { exportBackup(); return; }
       if (event.target.closest('[data-or-refresh]')) {
-        if (navigator.serviceWorker?.controller) navigator.serviceWorker.controller.postMessage({ type: 'PREPARE_OFFLINE' });
-        hydrateOfflineCard();
-        toast(t('refreshed', currentLang()));
+        if (navigator.serviceWorker?.controller && typeof MessageChannel === 'function') {
+          const ch = new MessageChannel();
+          ch.port1.onmessage = () => {
+            hydrateOfflineCard();
+            toast(t('refreshed', currentLang()));
+          };
+          navigator.serviceWorker.controller.postMessage({ type: 'ndw-offline-status', repair: true }, [ch.port2]);
+        } else {
+          hydrateOfflineCard();
+          toast(t('refreshed', currentLang()));
+        }
         return;
       }
       if (event.target.closest('[data-action="print-plan"]')) { root.print?.(); return; }
       const feedBtn = event.target.closest('[data-copy-feed]');
       if (feedBtn) {
         const url = new URL(feedBtn.dataset.copyFeed, root.location.href).href;
-        if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast(t('copied', currentLang()))).catch(() => toast(url));
+        if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast(t('linkCopied', currentLang()))).catch(() => toast(url));
         return;
       }
       const stBtn = event.target.closest('[data-checkin-status]');

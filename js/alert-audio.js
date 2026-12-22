@@ -51,8 +51,10 @@
 
   function stop() {
     if (activeButton) {
-      activeButton.removeAttribute('data-speaking');
-      activeButton.setAttribute('aria-pressed', 'false');
+      const btn = activeButton;
+      btn.removeAttribute('data-speaking');
+      btn.setAttribute('aria-pressed', 'false');
+      if (btn.dataset.idleLabel) btn.textContent = btn.dataset.idleLabel;
       activeButton = null;
     }
     try { if (ttsSupported()) root.speechSynthesis.cancel(); } catch (_) {}
@@ -68,6 +70,7 @@
       utter.lang = TTS_LOCALES[lang] || 'en-US';
       utter.rate = 0.98;
       if (button) {
+        if (!button.dataset.idleLabel) button.dataset.idleLabel = button.textContent || '';
         activeButton = button;
         button.setAttribute('data-speaking', 'true');
         button.setAttribute('aria-pressed', 'true');
@@ -76,6 +79,7 @@
         if (activeButton === button) {
           button?.removeAttribute('data-speaking');
           button?.setAttribute('aria-pressed', 'false');
+          if (button?.dataset.idleLabel) button.textContent = button.dataset.idleLabel;
           activeButton = null;
         }
       };
