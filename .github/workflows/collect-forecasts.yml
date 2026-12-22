@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: '26 0,6,12,18 * * *'
   workflow_dispatch:
+    inputs:
+      evaluate_models:
+        description: 'Run the separate warning model pilot with this collection'
+        type: boolean
+        default: false
+        required: false
 
 permissions:
   contents: write
@@ -34,7 +40,7 @@ jobs:
       # Keep trial estimates off Pages and out of the source tree.
       # Eviction restarts shadow validation. Never place secrets here.
       - uses: actions/cache/restore@v4
-        if: hashFiles('backend/predict.py') != ''
+        if: github.event_name == 'workflow_dispatch' && inputs.evaluate_models && hashFiles('backend/predict.py') != ''
         with:
           path: forecasts/shadow.json
           key: forecast-shadow-${{ github.run_id }}-${{ github.run_attempt }}
@@ -42,7 +48,7 @@ jobs:
       - name: Evaluate warning models
         id: models
         timeout-minutes: 10
-        if: hashFiles('backend/predict.py') != ''
+        if: github.event_name == 'workflow_dispatch' && inputs.evaluate_models && hashFiles('backend/predict.py') != ''
         env:
           OMP_NUM_THREADS: '1'
           OPENBLAS_NUM_THREADS: '1'

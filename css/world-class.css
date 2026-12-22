@@ -670,3 +670,24 @@ html.crisis-mode #mainHistory[data-crisis-deferred="true"] > :not(.crisis-histor
     min-height: 48px !important;
   }
 }
+
+/* The rollout notice stays separate from each agency's data freshness. */
+.regional-building {
+  display:inline-flex; gap:.45rem; align-items:center; justify-self:start;
+  color:#ffda97; font-weight:650; font-size:.82rem; line-height:1.5;
+}
+[data-theme=light] .regional-building {color:#77450c}
+.regional-notice {
+  display:flex; flex-wrap:wrap; align-items:center; gap:.6rem 1rem;
+  padding:1rem; margin-block:1.25rem; border:1px solid var(--border-strong);
+  background:var(--card-solid); border-radius:var(--radius); color:var(--text-mid);
+}
+.regional-notice a {margin-inline-start:auto; font-weight:600}
+.regional-feed-card-top {flex-wrap:wrap}
+.regional-feed-card-meta {color:var(--text-mid)}
+.regional-tabs [data-reg-tab] {min-height:44px}
+.regional-tabs [aria-pressed=true] {background:var(--holo-soft);border-color:var(--holo);color:var(--text)}
+@media(max-width:600px) {
+  .regional-tabs [data-reg-tab] {flex:1 1 auto}
+  .regional-notice a {margin-inline-start:0;padding-block:.5rem}
+}

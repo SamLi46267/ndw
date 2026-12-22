@@ -49,6 +49,7 @@
     gust: ['最大阵风', 'Peak gust', 'Racha máxima', 'Rafale maximale', 'Raffica massima', '最大瞬間風速'],
     low: ['最低温度', 'Low temperature', 'Temperatura mínima', 'Température minimale', 'Temperatura minima', '最低気温'],
     high: ['最高温度', 'High temperature', 'Temperatura máxima', 'Température maximale', 'Temperatura massima', '最高気温'],
+    week: ['7 天','7 days','7 días','7 jours','7 giorni','7 日'],
     places: ['查看预报点', 'Explore points', 'Explorar puntos', 'Explorer les points', 'Esplora punti', '地点を選択'],
     note: ['菱形仅为各点的预报值，空白表示无数据。', 'Diamonds show point forecasts. Blank areas lack coverage.', 'Rombos de previsión puntual. Zonas vacías sin cobertura.', 'Losanges de prévisions locales. Zones vides sans données.', 'Rombi di previsione puntuale. Aree vuote senza dati.', 'ひし形は地点予報です。空白はデータなし。'],
     checked: ['查询时间', 'Retrieved', 'Consulta', 'Collecte', 'Rilevato', '取得'],
@@ -60,7 +61,7 @@
     return outlookText[key][index] || outlookText[key][1];
   }
   function outlookPeriod(hours) {
-    return hours ? '+' + hours + ' h' : web('live');
+    return hours === 168 ? outlookLabel('week') : hours ? hours + ' h' : web('live');
   }
   function outlookControls() {
     if (state.mode !== 'live' || state.ctx.embedded || !window.NDForecast?.points) return '';
@@ -112,13 +113,13 @@
   function drawOutlook(ctx, rows) {
     // Do not interpolate isolated forecast points into region-wide hazard zones.
     ctx.save();
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.65;
     ctx.strokeStyle = '#07151a';
     for (const {x, y, tint} of rows) {
       ctx.fillStyle = tint;
-      ctx.globalAlpha = .24;
+      ctx.globalAlpha = .14;
       ctx.beginPath();
-      ctx.arc(x, y, 10, 0, Math.PI * 2);
+      ctx.arc(x, y, 8, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
       ctx.beginPath();

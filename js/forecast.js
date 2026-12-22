@@ -50,6 +50,10 @@
     threshold:'Your threshold|自设阈值|Tu umbral|Votre seuil|Soglia|しきい値',
     river:'River discharge|河流流量|Caudal del río|Débit fluvial|Portata fluviale|河川流量',
     riverNote:'Daily flow at the model grid cell. Local flooding cannot be inferred from this alone.|模型网格日流量，不能单独据此判断当地洪水。|Caudal diario modelado. No indica por sí solo inundación local.|Débit journalier modélisé. Ne suffit pas à prévoir une inondation.|Portata giornaliera modellata. Non indica da sola allagamenti locali.|モデル格子の日流量。これだけで洪水を判断できません。',
+    model:'Open-Meteo · Model data|Open-Meteo · 模式数据|Open-Meteo · Modelo|Open-Meteo · Modèle|Open-Meteo · Modello|Open-Meteo · モデルデータ',
+    hourly:'Hourly details|逐小时详情|Detalle por hora|Détail horaire|Dettagli orari|時間ごとの詳細',
+    coverage:'Select a point on the map or from the list.|点击地图上的点或从列表中选择。|Elige un punto en el mapa o la lista.|Sélectionnez un point sur la carte ou dans la liste.|Scegli un punto sulla mappa o nella lista.|地図または一覧から地点を選択してください。',
+    pilot:'U.S. trials compare one reference point with warnings across the state or territory. Publication requires 100 positive test cases, better scores than seasonal rates and at least 30 days of prospective checks. Gaps are excluded.|美国试验对比参考点和全州或属地预警。公布前须有 100 个正例，评分优于季节基准，并至少前瞻验证 30 天。缺测期除外。|La prueba de EE. UU. compara un punto con los avisos del estado o territorio. Exige 100 casos positivos, superar la referencia estacional y 30 días de validación. Se excluyen lagunas.|Les essais américains comparent un point aux alertes de l’État ou du territoire. Ils exigent 100 cas positifs, un meilleur score que la référence saisonnière et 30 jours de validation. Les lacunes sont exclues.|Le prove USA confrontano un punto con le allerte dello stato o territorio. Servono 100 casi positivi, un punteggio migliore del riferimento stagionale e 30 giorni di verifica. Le lacune sono escluse.|米国では代表地点の予報を州・準州全域の新規警報と照合します。公開には陽性例100件、季節別基準を上回る精度、30日以上の事前検証が必要です。欠測期間は除外します。',
     history:'Archived 24-hour forecasts|历史 24 小时预报|Previsiones archivadas de 24 h|Prévisions archivées sur 24 h|Previsioni archiviate di 24 ore|過去の24時間予報',
     title:'Weather outlook|天气展望|Previsión meteorológica|Prévisions météo|Previsioni meteo|気象予報',
     point:'Reference point|参考点|Punto de referencia|Point de référence|Punto di riferimento|代表地点',
@@ -116,7 +120,7 @@
         '<div><span>'+t(key)+'</span><strong>'+value+'</strong>'+
         plot(r.rows.map(v=>v[i]),color,key==='low')+'<small>'+sub+'</small></div>').join('')+'</div>'+
       (r.chance===null?'':'<p>'+t('chance')+' · <b>'+r.chance+'%</b>'+(r.chance?' · '+stamp(r.chanceAt):'')+'</p>')+
-      '<details class="fc-details"><summary>'+t('title')+' · '+hours+' h</summary><div class="fc-table" tabindex="0"><table><thead><tr><th>UTC</th><th>°C</th><th>'+t('gust')+' (km/h)</th><th>'+t('rain')+' (mm)</th><th>'+t('chance')+'</th></tr></thead><tbody>'+
+      '<details class="fc-details"><summary>'+t('hourly')+' · '+hours+' h</summary><div class="fc-table" tabindex="0"><table><thead><tr><th>UTC</th><th>°C</th><th>'+t('gust')+' (km/h)</th><th>'+t('rain')+' (mm)</th><th>'+t('chance')+'</th></tr></thead><tbody>'+
       r.rows.map((v,i)=>'<tr><td>'+stamp(r.from+(i+1)*hour)+'</td><td>'+v[0]+'</td><td>'+v[1]+'</td><td>'+v[2]+'</td><td>'+(Number.isFinite(v[3])&&v[3]>=0&&v[3]<=100?v[3]+'%':'—')+'</td></tr>').join('')+'</tbody></table></div></details>'+
       ([24,48,72].includes(hours)?'<div class="fc-prob">'+t('probability')+' · '+(valid.length?
         valid.map(g=>'<strong>'+esc(g.id.startsWith('us:')?'NWS · '+g.id.slice(3)+' (statewide)':'WeatherCN · '+p.name)+' · '+esc(g.hazard)+' · '+(100*g.probability).toFixed(1)+'% · '+stamp(g.at)+' – '+stamp(g.at+g.hours*hour)+' UTC</strong>').join(' '):t('insufficient'))+'</div>':'')+
@@ -170,7 +174,7 @@
       };
     }
   }
-  function regionalMap(country,rows,scope,metric,label,t) {
+  function regionalMap(country,rows,scope,metric,label,t,selected) {
     if(!country || !rows.length) return '';
     const us=scope==='us';
     // Continental viewport only. Island and Alaska forecasts stay in the picker.
@@ -178,19 +182,24 @@
     const project=(lon,lat)=>[(lon-bounds[0])*600/(bounds[2]-bounds[0]),(bounds[3]-lat)*320/(bounds[3]-bounds[1])];
     const polys=country.type==='MultiPolygon'?country.coordinates:[country.coordinates];
     const path=polys.flatMap(p=>p.map(r=>'M'+r.map(([x,y])=>project(x,y).map(Math.round).join(',')).join(' ')+'Z')).join('');
-    const values=rows.map(p=>p[metric]),min=Math.min(...values),max=Math.max(...values);
-    const dots=rows.map(p=>{
+    const visible=rows.filter(p=>{const [x,y]=project(p.lon,p.lat);return x>=0 && x<=600 && y>=0 && y<=320;});
+    if(!visible.length) return '';
+    const values=visible.map(p=>p[metric]),min=Math.min(...values),max=Math.max(...values);
+    const units={rain:'mm',gust:'km/h',high:'°C',low:'°C'};
+    const dots=visible.sort((a,b)=>Number(a.id===selected)-Number(b.id===selected)).map(p=>{
       const [x,y]=project(p.lon,p.lat);
       if(x<0||x>600||y<0||y>320) return '';
       const frac=(p[metric]-min)/(max-min||1);
-      return '<circle data-ref="'+esc(p.id)+'" cx="'+x+'" cy="'+y+'" r="'+(6+frac*4)+'" fill="hsl('+(185+93*frac)+',95%,72%)" stroke="#10242e"><title>'+
-        esc(label(p))+' · '+p[metric]+'</title></circle>';
+      return (p.id===selected?'<circle cx="'+x+'" cy="'+y+'" r="14" fill="none" stroke="var(--text)" stroke-width="2.5" pointer-events="none"/>':'') +
+        '<circle data-ref="'+esc(p.id)+'" cx="'+x+'" cy="'+y+'" r="'+(6+frac*4)+'" fill="hsl('+(185+93*frac)+',95%,72%)" stroke="#10242e"><title>'+
+        esc(label(p))+' · '+p[metric]+' '+units[metric]+'</title></circle>';
     }).join('');
-    const units={rain:'mm',gust:'km/h',high:'°C',low:'°C'};
-    return '<div class="fc-mini"><div><select data-metric aria-label="'+t('title')+'">'+Object.entries(units).map(([key,unit])=>
+    const active=rows.find(p=>p.id===selected);
+    return '<div class="fc-mini"><div class="fc-scale"><select data-metric aria-label="'+t('title')+'">'+Object.entries(units).map(([key,unit])=>
       '<option value="'+key+'"'+(key===metric?' selected':'')+'>'+t(key)+' · '+unit+'</option>').join('')+
-      '</select> '+min+' <i></i> '+max+' '+units[metric]+' · Natural Earth</div>'+
-      '<svg viewBox="0 0 600 320" aria-label="'+t('places')+'"><path d="'+path+'" fill="var(--holo-soft)" stroke="var(--text-mid)" fill-rule="evenodd"/>'+dots+'</svg></div>';
+      '</select><span>'+min+' <i></i> '+max+' '+units[metric]+'</span></div>'+
+      '<div class="fc-map-value" role="status">'+(active?esc(label(active))+' · '+active[metric]+' '+units[metric]:t('coverage'))+'</div>'+
+      '<svg viewBox="0 0 600 320" aria-label="'+t('places')+'"><path d="'+path+'" fill="var(--holo-soft)" stroke="var(--text-mid)" fill-rule="evenodd"/>'+dots+'</svg><small>Open-Meteo · '+t('fetched')+' '+new Date(Math.min(...visible.map(p=>p.at))).toISOString().slice(0,16).replace('T',' ')+' UTC · Natural Earth</small></div>';
   }
   function mount(host,l,scope='',initial='',custom=null) {
     if(!host || (!custom && root.NDCrisisMode?.enabled?.())) return;
@@ -199,20 +208,21 @@
     const home=!scope && !custom;
     const instance=host.fcInstance=Symbol();
     const saved=()=>home?(root.ndwPlaces?.mapPlaces('global')||[]).map(p=>({...p,id:p.id.replace(/^(cn|us)-/,'$1:')})):[];
-    host.innerHTML='<div class="fc-head"><h2>'+t('title')+'</h2><div class="fc-tabs">'+windows.map(h=>
+    host.innerHTML='<div class="fc-head"><div><span class="fc-kicker">'+t('model')+'</span><h2>'+t('title')+'</h2></div><div class="fc-tabs" role="group" aria-label="'+t('title')+'">'+windows.map(h=>
       '<button type="button" data-hours="'+h+'" aria-pressed="'+(h===24)+'">'+(h===168?t('days'):h+' h')+'</button>').join('')+'</div></div>'+
       (custom?'':'<div class="fc-row"><select aria-label="'+t('select')+'"></select>'+
-        (home?'<form><input type="search" required maxlength="90" aria-label="'+t('city')+'" placeholder="'+t('city')+'"><button>'+t('search')+'</button></form>':'')+'</div>')+
+        (home?'<form><input autocomplete="off" enterkeyhint="search" type="search" required maxlength="90" aria-label="'+t('city')+'" placeholder="'+t('city')+'"><button>'+t('search')+'</button></form>':'')+'</div>')+
       (home?'<small><a href="https://open-meteo.com/en/docs/geocoding-api" rel="noreferrer" target="_blank">'+t('search')+' · Open-Meteo / GeoNames</a></small><div class="fc-results" role="status"></div>':'')+
       '<div class="fc-output" aria-live="polite"></div><div class="fc-rank"></div>';
     const out=host.querySelector('.fc-output'),select=host.querySelector('select'),results=host.querySelector('.fc-results');
     let geometry=null,metric='rain';
     let hours=24, current=null, list=[],groups=[],request=0,search=0,personal=saved();
+    const compare=new Intl.Collator(l,{sensitivity:'base',numeric:true});
     const label=p=>l==='zh' && p.id?.startsWith('cn:')?root.__modules.districts.getCityGeo(p.id.slice(3))?.name||p.name:p.name;
     function choices() {
       if(!select) return;
       personal=saved();
-      const options=new Map([...personal,...list].map(p=>[p.id,p]));
+      const options=new Map([...personal,...[...list].sort((a,b)=>compare.compare(label(a),label(b)))].map(p=>[p.id,p]));
       select.innerHTML=option('',t('select'))+[...options.values()].map(p=>option(p.id,label(p))).join('');
       select.value=current?.id||'';
     }
@@ -229,7 +239,7 @@
       if(!scope) return;
       const rows=list.map(p=>summarize(p,hours)).filter(Boolean);
       const expanded=rank.querySelector('details')?.open;
-      rank.innerHTML=regionalMap(geometry,rows,scope,metric,label,t)+(rows.length?'<details><summary>'+t('places')+' · '+rows.length+' / '+list.length+'</summary><div class="fc-leaders">'+
+      rank.innerHTML=regionalMap(geometry,rows,scope,metric,label,t,current?.id)+(rows.length?'<details><summary>'+t('places')+' · '+rows.length+' / '+list.length+'</summary><div class="fc-leaders">'+
         [['rain','mm'],['gust','km/h'],['high','°C'],['low','°C']].map(([key,unit])=>'<div><b>'+t(key)+'</b>'+
         [...rows].sort((a,b)=>(key==='low'?1:-1)*(a[key]-b[key])).slice(0,5).map(p=>
           '<button type="button" data-ref="'+esc(p.id)+'">'+esc(label(p))+' <b>'+p[key]+' '+unit+'</b></button>').join('')+'</div>').join('')+'</div></details>':'');
@@ -241,6 +251,7 @@
       const rev=++request;
       current=p;
       if(select) select.value=p?.id||'';
+      if(home && p && p.id) host.querySelector('input[type=search]').value='';
       if(!p){
         out.textContent=scope && list.length && !list.some(row=>summarize(row,hours))?t('fail'):'';
         draw();
@@ -322,9 +333,20 @@
         const key=p.lat.toFixed(1)+','+p.lon.toFixed(1);
         if(matches.has(key)) return;
         matches.add(key);
-        add(p.name,()=>{++search;results.replaceChildren();choose(p,Boolean(p.fromSearch));});
+        add(label(p),()=>{
+          ++search;
+          results.replaceChildren();
+          choose(p,Boolean(p.fromSearch));
+          const input=host.querySelector('input[type=search]');
+          input.value=p.id?'':p.name;
+          input.focus({preventScroll:true});
+        });
       };
-      for(const p of list) if([label(p),p.name].some(n=>fold(n).includes(term))) offer(p);
+      const priority=p=>Math.min(...[label(p),p.name].map(n=>{
+        const name=fold(n);
+        return name===term?0:name.startsWith(term)?1:name.includes(term)?2:3;
+      }));
+      for(const p of list.filter(p=>priority(p)<3).sort((a,b)=>priority(a)-priority(b))) offer(p);
       for(const c of cities) if(fold(c.name).includes(term)||fold(c.country)===term) {
         offer({...c,name:c.name+', '+c.country,fromSearch:true});
       }
@@ -343,6 +365,15 @@
     }
     if(home) {
       const form=host.querySelector('form');
+      form.onkeydown=e=>{
+        if(e.key==='Escape'){++search;results.replaceChildren();}
+        if(e.key==='ArrowDown' && results.firstElementChild){e.preventDefault();results.firstElementChild.focus();}
+      };
+      results.onkeydown=e=>{
+        if(e.key==='Escape'){++search;results.replaceChildren();form.querySelector('input').focus();}
+        const next=e.key==='ArrowDown'?e.target.nextElementSibling:e.key==='ArrowUp'?e.target.previousElementSibling:null;
+        if(next){e.preventDefault();next.focus();}
+      };
       form.oninput=()=>{++search; results.replaceChildren();};
       form.onsubmit=async e=>{
         e.preventDefault();
@@ -422,8 +453,8 @@
         const frames=await file('forecast-replay','frames');
         const places=new Map(frames.flat().map(row=>[row[0],row[1]]));
         if(!places.size) throw Error('No archive');
-        body.innerHTML='<select aria-label="'+t('select')+'">'+Array.from(places,([id,n])=>option(id,n)).join('')+'</select>'+
-          '<input type="range" aria-label="'+t('history')+'" min="0" max="'+(frames.length-1)+'" value="'+(frames.length-1)+'"'+(frames.length===1?' disabled':'')+'><div role="status"></div>';
+        body.innerHTML='<div class="fc-replay"><select aria-label="'+t('select')+'">'+Array.from(places,([id,n])=>option(id,n)).join('')+'</select>'+
+          '<input type="range" aria-label="'+t('history')+'" min="0" max="'+(frames.length-1)+'" value="'+(frames.length-1)+'"'+(frames.length===1?' disabled':'')+'></div><div role="status"></div>';
         const picker=body.querySelector('select'), slider=body.querySelector('input');
         picker.onchange=slider.oninput=()=>{
           const rows=frames[Number(slider.value)],row=rows.find(v=>v[0]===picker.value);
@@ -449,10 +480,10 @@
       const all=await skill(), rows=all.filter(g=>Number.isFinite(g?.brier));
       const fmt=n=>Number.isFinite(n)?n.toFixed(3):'—';
       const pct=n=>Number.isFinite(n)?(100*n).toFixed(1)+'%':'—';
-      body.innerHTML='<p>'+t('evaluated')+' · '+all.filter(eligible).length+' / '+all.length+'</p>'+
+      body.innerHTML='<p>'+t('evaluated')+' · '+(all.length?all.filter(eligible).length+' / '+all.length:'—')+'</p>'+
         (rows.length?'<select aria-label="'+t('performance')+'">'+rows.map((g,i)=>option(i,g.id+' · '+g.hazard+' · '+g.hours+' h')).join('')+'</select><div></div>':
         '<p>'+t('insufficient')+'</p>')+
-        '<small lang="en">U.S. trials compare weather at a reference point with new warnings anywhere in that state or territory. Publication requires 100 positive holdout cases, better Brier scores than seasonal rates and at least 30 days of prospective checks. Gaps are excluded.</small>';
+        '<small>'+t('pilot')+'</small>';
       if(!rows.length) return;
       const pick=body.querySelector('select');
       pick.onchange=()=>{

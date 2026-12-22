@@ -7,7 +7,7 @@ python3 -B -m unittest discover -s backend -p 'test_predict.py'
 python3 -B backend/predict.py
 ```
 
-The second command reads existing forecasts and labels without writing. The collector workflow runs it with `--write` to atomically replace each of `public-data/forecast-skill.json` and `forecasts/shadow.json`. Supply `--root` to work on a separate data directory. Never manually stage the shadow ledger. GitHub Actions restores it from cache and keeps it off Pages. Cache contents can be read by other eligible workflow runs. Do not include secrets or user data. Cache eviction restarts prospective validation.
+The second command reads existing forecasts and labels without writing. Scheduled collection archives forecast data only. An explicitly opted-in manual workflow run with evaluate_models enabled runs the pilot with `--write` to atomically replace each of `public-data/forecast-skill.json` and `forecasts/shadow.json`. Supply `--root` to work on a separate data directory. Never manually stage the shadow ledger. GitHub Actions restores it from cache and keeps it off Pages. Cache contents can be read by other eligible workflow runs. Do not include secrets or user data. Cache eviction restarts prospective validation.
 
 ## Coverage
 
