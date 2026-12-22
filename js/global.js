@@ -3,12 +3,13 @@
   var W = 1000, H = 500;
   var state = {
     mode: 'live', hmin: 4.5, selected: null, country: null,
-    layers: { cities: false, gdacs: true }, mobileOptionsOpen: false,
+    layers: { cities: false, gdacs: true, plates: false, radii: false }, mobileOptionsOpen: false,
+    majorOnly: false,
     sideCollapsed: false, mobileSheetOpen: false, listSource: null,
     loading: true, error: '', live: null, history: null, el: null, ctx: null,
     zoom: 1, panX: 0, panY: 0, fullscreen: false, gdacsType: 'all', gdacsAlert: 'all', historyRange: '30d'
   };
-  var cache = { live: null, history: null, countries: null, cities: null, paths: null, gdacs: null, gdacsRaw: null, gdacsHistory: null };
+  var cache = { live: null, history: null, countries: null, cities: null, paths: null, gdacs: null, gdacsRaw: null, gdacsHistory: null, plates: null };
   var wms = { key: '', timer: null };
   var bound = false;
   var feeds = window.NDGlobalFeeds;
@@ -48,10 +49,16 @@
     const panelToggle = (state.sideCollapsed
       ? ['显示事件列表', 'Show events', 'Mostrar eventos', 'Afficher la liste', 'Mostra eventi']
       : ['收起事件列表', 'Hide events', 'Ocultar eventos', 'Masquer la liste', 'Nascondi eventi'])[index];
+    const plateLabel = ['板块边界', 'Tectonic plates', 'Placas tectónicas', 'Plaques tectoniques', 'Placche tettoniche'][index];
+    const radiiLabel = ['关注半径', 'Watch radii', 'Radios de vigilancia', 'Rayons de veille', 'Raggi di controllo'][index];
+    const majorLabel = window.NDAlertIntel?.t('majorOnly', lang()) || 'Major / Urgent only';
     return '<div class="map-projection">' + ['3d', '2d'].map(mode =>
       '<button type="button" data-g="projection" data-v="' + mode + '" aria-pressed="' + (mode === projection) + '">' + mode.toUpperCase() + '</button>'
     ).join('') + '<span class="' + (unavailable3D ? 'is-fallback-note' : '') + '">' + (projection === '3d' || unavailable3D ? hints[index] : '') + '</span>' +
       (country ? '<button type="button" data-g="clear-country">' + esc(country) + ' ×</button>' : '') +
+      '<button type="button" class="urgent-filter-chip" data-g="toggle-major" aria-pressed="' + Boolean(state.majorOnly) + '">' + esc(majorLabel) + '</button>' +
+      '<button type="button" class="nws-layer-toggle" data-g="toggle-plates" aria-pressed="' + Boolean(state.layers.plates) + '">' + esc(plateLabel) + '</button>' +
+      '<button type="button" class="nws-layer-toggle" data-g="toggle-radii" aria-pressed="' + Boolean(state.layers.radii) + '">' + esc(radiiLabel) + '</button>' +
       '<button type="button" class="global-side-toggle" data-g="toggle-side" aria-expanded="' + (!state.sideCollapsed) + '">' + esc(panelToggle) + '</button>' +
       '<button type="button" data-g="zoom" data-v="fullscreen">⛶ ' + esc(web('fullscreen')) + '</button></div>';
   }
@@ -122,6 +129,7 @@
           countries: cache.countries, selectedCountry: state.country, onCountry: selectCountry,
           ...globeView, lang: lang(), markers: globeMarkers(quakes, gdacs),
           cities: state.layers.cities ? cache.cities : [],
+          plates: state.layers.plates ? cache.plates : null,
           onView(view, spinning) {
             globeView = view;
             if (spinning && performance.now() - lastListUpdate < 250) return;
@@ -351,7 +359,7 @@
     return rows.map(q => ({
       kind: 'quake', id: String(q.id), updated: q.updated, mag: q.magnitude, place: q.place, time: q.timestamp,
       lon: q.longitude, lat: q.latitude, depth: q.depth_km,
-      tsunami: q.tsunami, alert: q.alert, significance: q.significance,
+      tsunami: q.tsunami, alert: q.alert, significance: q.significance, felt: q.felt,
       mmi: q.intensity_mmi, url: GdacsStatus.reportUrl(q.url), source: live.sourceName || live.source || 'USGS',
       eventType: q.event_type || 'earthquake'
     }));
@@ -445,6 +453,7 @@
         if (state.gdacsType === 'EQ') { return false; }
         if (state.gdacsType !== 'all' && g.type !== state.gdacsType) { return false; }
         if (state.gdacsAlert !== 'all' && g.alert !== state.gdacsAlert) { return false; }
+        if (state.majorOnly && g.alert !== 'red' && g.alert !== 'orange') { return false; }
         return true;
       });
     }
@@ -454,6 +463,7 @@
       if (!GdacsStatus.active(g.status, Date.now())) { return false; }
       if (state.gdacsType !== 'all' && g.type !== state.gdacsType) { return false; }
       if (state.gdacsAlert !== 'all' && g.alert !== state.gdacsAlert) { return false; }
+      if (state.majorOnly && g.alert !== 'red' && g.alert !== 'orange') { return false; }
       return true;
     });
   }
@@ -464,9 +474,10 @@
   }
   function filteredQuakes(quakes) {
     if (state.gdacsType !== 'all' && state.gdacsType !== 'EQ') { return []; }
-    if (state.gdacsAlert === 'all') { return quakes; }
     return quakes.filter(function (q) {
-      return String(q.alert || '').toLowerCase() === state.gdacsAlert;
+      if (state.gdacsAlert !== 'all' && String(q.alert || '').toLowerCase() !== state.gdacsAlert) return false;
+      if (state.majorOnly && !(q.mag >= 6 || q.alert === 'red' || q.alert === 'orange' || q.tsunami === true)) return false;
+      return true;
     });
   }
   function insideRing(lon, lat, ring) {
@@ -644,6 +655,37 @@
       parts.push('<text x="' + q.x.toFixed(1) + '" y="' + (q.y - 2).toFixed(1) + '" text-anchor="middle">' + esc(c.name) + '</text>');
     });
     parts.push('</g>');
+    if (state.layers.plates && cache.plates?.features?.length) {
+      parts.push('<g class="gmap-plates" aria-hidden="true" pointer-events="none">');
+      cache.plates.features.forEach(function (f) {
+        var coords = f?.geometry?.coordinates || [];
+        var seg = [];
+        for (var i = 0; i < coords.length; i++) {
+          var pt = coords[i];
+          if (i > 0 && Math.abs(pt[0] - coords[i - 1][0]) > 180) {
+            if (seg.length > 1) parts.push('<polyline points="' + seg.join(' ') + '" fill="none" stroke="#ff9a3c" stroke-width="0.9" stroke-opacity="0.72" vector-effect="non-scaling-stroke"/>');
+            seg = [];
+          }
+          var p = proj(pt[0], pt[1]);
+          seg.push(p.x.toFixed(1) + ',' + p.y.toFixed(1));
+        }
+        if (seg.length > 1) parts.push('<polyline points="' + seg.join(' ') + '" fill="none" stroke="#ff9a3c" stroke-width="0.9" stroke-opacity="0.72" vector-effect="non-scaling-stroke"/>');
+      });
+      parts.push('</g>');
+    }
+    if (state.layers.radii) {
+      parts.push('<g class="gmap-radii" aria-hidden="true" pointer-events="none">');
+      (window.ndwPlaces?.mapPlaces('global') || []).forEach(function (place) {
+        var p = proj(place.lon, place.lat);
+        var km = Number(place.radiusKm) || 150;
+        var latDeg = km / 111.32;
+        var lonDeg = km / (111.32 * Math.max(0.2, Math.cos(place.lat * Math.PI / 180)));
+        var rx = (lonDeg / 360) * W;
+        var ry = (latDeg / 180) * H;
+        parts.push('<ellipse cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" rx="' + rx.toFixed(2) + '" ry="' + ry.toFixed(2) + '" fill="#a8c7fa" fill-opacity="0.14" stroke="#a8c7fa" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>');
+      });
+      parts.push('</g>');
+    }
     parts.push('<g class="gmap-saved-places">');
     (window.ndwPlaces?.mapPlaces('global') || []).forEach(function (place) {
       var p = proj(place.lon, place.lat);
@@ -1044,7 +1086,14 @@
         '<div><span>' + esc(label('significance')) + '</span><b>' + esc(q.significance == null ? '—' : q.significance) + '</b></div>' +
         '<div><span>PAGER</span><b>' + (alertBadge || '—') + '</b></div>' +
       '</div>' +
+      (window.NDAlertIntel ? window.NDAlertIntel.quakeImpactHtml(q, lang()) : '') +
       window.NDHazardMonitor.detail(q, 'quake', { quakes: currentQuakes(), gdacs: [], lang: lang() }) +
+      (window.NDAlertIntel ? window.NDAlertIntel.actionBarHtml({
+        source: q.source || 'USGS', title: 'M' + q.mag.toFixed(1) + ' · ' + (q.place || ''),
+        severity: alertBadge ? 'PAGER ' + String(q.alert || '').toUpperCase() : 'M' + q.mag.toFixed(1),
+        location: (q.place || '') + ' (' + coordinates(q) + ')', issued: q.time, url: q.url
+      }, lang()) : '') +
+      (window.NDAlertIntel ? window.NDAlertIntel.localRescuePlaceholder(state.country || '', lang(), '#/guide?topic=earthquake') : '') +
       (q.url ? '<a class="btn btn-outline" href="' + esc(q.url) + '" target="_blank" rel="noopener noreferrer">' + esc(window.NDLocale.phrase('官方报告','Official report',lang())) + ' ↗</a>' : '') +
       '<div class="gactions"><b>' + window.NDAlertRevisions.text('guidance', lang()) + '</b><ul>' + actions.map(function (a) { return '<li>' + esc(window.NDLocale.text(a,lang())) + '</li>'; }).join('') + '</ul></div>' +
       help('global-tsunami', label('flag'), [label('flagMeaning')]) + '<p><a href="https://www.tsunami.gov/" target="_blank" rel="noopener noreferrer">' + esc(label('tsunamiCentre')) + ' ↗</a> · ' +
@@ -1079,6 +1128,14 @@
       '</div>' +
       window.NDHazardMonitor.detail(g, 'gdacs', { quakes: [], gdacs: cache.gdacsHistory || cache.gdacs || [], lang: lang() }) +
       '<div data-gdacs-revisions></div>' +
+      (window.NDAlertIntel ? window.NDAlertIntel.actionBarHtml({
+        source: g.source || 'GDACS', title: g.name || typeLabel,
+        severity: alertLabel + (g.severity ? ' · ' + g.severity : ''),
+        location: (g.country ? g.country + ' · ' : '') + coordinates(g),
+        issued: GdacsStatus.time(g.from), expires: GdacsStatus.time(g.to),
+        instruction: g.description ? String(g.description).replace(/<[^>]+>/g, ' ') : '', url: g.url
+      }, lang()) : '') +
+      (window.NDAlertIntel ? window.NDAlertIntel.localRescuePlaceholder(g.country || '', lang(), '#/guide') : '') +
       (g.url ? '<a class="btn btn-outline" href="' + esc(g.url) + '" target="_blank" rel="noopener noreferrer">' + esc(web('gdacsReport')) + ' ↗</a>' : '') +
       (g.description ? '<p class="rescue-type">' + esc(window.NDLocale.text('Original source text',lang())) + '</p><p class="gdacs-desc">' + esc(g.description) + '</p>' : '') +
       (actions.length ? '<div class="gactions"><b>' + window.NDAlertRevisions.text('guidance', lang()) + '</b><ul>' + actions.map(function (a) { return '<li>' + esc(window.NDLocale.text(a,lang())) + '</li>'; }).join('') + '</ul></div>' : '') +
@@ -1362,6 +1419,28 @@
       }
       if (k === 'toggle-side') {
         state.sideCollapsed = !state.sideCollapsed;
+        paint();
+        return;
+      }
+      if (k === 'toggle-major') {
+        state.majorOnly = !state.majorOnly;
+        state.selected = null;
+        paint();
+        return;
+      }
+      if (k === 'toggle-plates') {
+        state.layers.plates = !state.layers.plates;
+        if (state.layers.plates && !cache.plates) {
+          fetch('assets/tectonic-plates.geojson', { cache: 'force-cache' })
+            .then(r => r.ok ? r.json() : null)
+            .then(data => { cache.plates = data; if (state.layers.plates) paint(); })
+            .catch(() => {});
+        }
+        paint();
+        return;
+      }
+      if (k === 'toggle-radii') {
+        state.layers.radii = !state.layers.radii;
         paint();
         return;
       }

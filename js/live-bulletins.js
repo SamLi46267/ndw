@@ -156,6 +156,11 @@
       const vtec = Array.isArray(p.parameters?.VTEC) && p.parameters.VTEC[0];
       const incidentId = typeof vtec === 'string' && /\.[A-Z]{4}\.[A-Z]{2}\.[A-Z]\.[0-9]{4}\./.exec(vtec)?.[0];
       const row = { severity: severityLevels.includes(severity) ? severity : '', id: p.id, incidentId: incidentId || p.id,
+        urgency: typeof p.urgency === 'string' ? p.urgency : '',
+        certainty: typeof p.certainty === 'string' ? p.certainty : '',
+        response: typeof p.response === 'string' ? p.response : '',
+        category: typeof p.category === 'string' ? p.category : '',
+        geometry: feature?.geometry || null,
         sent, effective: cancelled ? at : effective, expires, states, zones, references, cancelled, revised,
         event: p.event, area: p.areaDesc, issuer: p.senderName, headline: p.headline, description: p.description, instruction: p.instruction };
       const collection = cancelled ? cancellations : entries;
@@ -320,6 +325,7 @@
         (root.ND_ICONS?.iWind || '') + 'National Weather Service · NWS</div><h1>' + pageTitle + '</h1>' +
         explanations.disclosure(lang, 'us-bulletins-overview', pageTitle, [t.lead, t.cadence]) + '</header>' +
       '<div class="bulletin-actions"><label>' + t.filter + ' <select><option value="">' + t.all + '</option>' + options + '</select></label>' +
+      '<button type="button" class="urgent-filter-chip" data-nws-major aria-pressed="false">' + esc(root.NDAlertIntel?.t('majorOnly', lang) || 'Major / Urgent only') + '</button>' +
       '<button type="button" class="btn btn-outline">' + (root.ND_ICONS?.refresh || '') + t.refresh +
         '</button><a href="https://www.weather.gov/" target="_blank" rel="noopener noreferrer">' + t.map + ' ' + externalIcon + '</a></div></div>' +
       '<p class="bulletin-status" role="status">' + t.loading + '</p>' +
@@ -336,9 +342,11 @@
     const locale = Math.max(0, ['zh', 'en', 'es', 'fr', 'it'].indexOf(lang));
     const territories = ['美国属地', 'U.S. territories', 'Territorios de EE. UU.', 'Territoires américains', 'Territori degli Stati Uniti'][locale];
     const otherCountries = ['其他国家', 'Other countries', 'Otros países', 'Autres pays', 'Altri paesi'][locale];
+    const polyLabel = ['预警多边形', 'Warning polygons', 'Polígonos de alerta', 'Polygones d’alerte', 'Poligoni di allerta'][locale];
     return '<section class="bulletin-map-card" aria-labelledby="nwsMapTitle">' +
         '<div class="bulletin-map-heading"><h2 id="nwsMapTitle">' + (root.ND_ICONS?.iGlobe || '') + t.mapTitle + '</h2>' +
         explanations.disclosure(lang, 'us-map-controls', t.mapTitle, [tools.t('activateHint', lang), t.mapHelp, t.mapPan]) +
+        '<button type="button" class="nws-layer-toggle" data-nws-polygons aria-pressed="false">' + esc(polyLabel) + '</button>' +
         tools.mapControlButton('nwsMapViewport', lang) + '</div>' +
         '<div data-nws-saved-places></div><div class="bulletin-state-alerts" hidden></div>' +
         '<div class="bulletin-map-viewport" id="nwsMapViewport" data-map-control data-map-surface tabindex="0" role="region" aria-labelledby="nwsMapTitle"><div class="bulletin-map"></div></div>' + tools.mapList(lang) +
@@ -413,23 +421,41 @@
     const type = /\b(warning|watch|advisory|statement)\s*$/i.exec(row.event)?.[1].toLowerCase();
     const accent = severity || ({ warning: 'severe', watch: 'moderate', advisory: 'minor', statement: 'minor' })[type] || 'unknown';
     const urgent = verified && !row.cancelled ? { extreme: 'red', severe: 'orange' }[severity] : '';
+    const intel = root.NDAlertIntel;
+    const capHtml = intel ? intel.capBadgesHtml(row, lang) : '';
+    const countdown = intel && !row.cancelled && Number.isFinite(row.expires) ? intel.countdownHtml(row.expires, lang) : '';
+    const stateName = row.states?.[0] ? areas[row.states[0]] : 'United States';
+    const actionsHtml = intel ? intel.actionBarHtml({
+      source: 'NWS',
+      title: row.event,
+      severity: severity ? t.severity[severity] : '',
+      location: row.area,
+      issued: row.sent,
+      expires: row.cancelled ? null : row.expires,
+      instruction: row.instruction || row.headline || row.description || '',
+      url: 'https://api.weather.gov/alerts/' + encodeURIComponent(row.id)
+    }, lang) : '';
+    const rescueHtml = intel ? intel.localRescuePlaceholder(stateName, lang, '#/guide') : '';
     return '<details class="bulletin-row" data-accent="' + accent + '"' +
       (urgent ? ' data-urgency="' + urgent + '"' : '') + ' data-id="' + esc(row.id) + '"><summary><span>' +
       '<span class="bulletin-event"><strong>' + esc(row.event) + '</strong>' +
       (severity ? '<span class="bulletin-severity">' + esc(t.severity[severity]) + '</span>' : '') +
       (row.changes?.length || row.cancelled ? '<span class="bulletin-change">' + revisions.text(row.cancelled ? 'cancelled' : row.changes[0], lang) + '</span>' : '') +
       '</span><span class="bulletin-area">' + esc(row.area) + '</span></span><span class="bulletin-meta">' +
-      t.issued + ' · ' + clock(row.sent) + '</span></summary><div class="bulletin-detail">' +
+      t.issued + ' · ' + clock(row.sent) + (countdown ? ' · ' + countdown : '') + '</span></summary><div class="bulletin-detail">' +
+      capHtml +
       '<dl class="alert-facts"><div><dt>' + revisions.text('area', lang) + '</dt><dd>' + esc(row.area) + '</dd></div>' +
       (Number.isFinite(row.effective) && !row.cancelled ? '<div><dt>' + revisions.text('starts', lang) + '</dt><dd>' + clock(row.effective) + '</dd></div>' : '') +
       (Number.isFinite(row.expires) && !row.cancelled ? '<div><dt>' + t.expires + '</dt><dd>' + clock(row.expires) + '</dd></div>' : '') +
       '</dl>' + revisions.html(row.cancelled ? ['cancelled'] : row.changes, lang) +
       (row.instruction && !row.cancelled ? '<div class="agency-instructions" lang="en"><strong lang="' + lang + '">' + revisions.text('instructions', lang) +
         '</strong><p class="bulletin-text">' + esc(row.instruction) + '</p></div>' : '') +
+      actionsHtml +
       '<a href="https://api.weather.gov/alerts/' + encodeURIComponent(row.id) + '" target="_blank" rel="noopener noreferrer">' + t.agency + ' ' + externalIcon + '</a>' +
       (row.headline ? '<p><strong>' + esc(row.headline) + '</strong></p>' : '') +
       (row.issuer ? '<p>' + t.issuer + ' · ' + esc(row.issuer) + '</p>' : '') +
-      (row.description ? '<p class="bulletin-text">' + esc(row.description) + '</p>' : '') + '</div></details>';
+      (row.description ? '<p class="bulletin-text">' + esc(row.description) + '</p>' : '') +
+      rescueHtml + '</div></details>';
   }
 
   let dispose;
@@ -561,14 +587,65 @@
       });
     }
 
+    const majorBtn = section.querySelector('[data-nws-major]');
+    const polyBtn = section.querySelector('[data-nws-polygons]');
+    let majorOnly = false, showPolygons = false;
+
+    function projectUsAlbers(lon, lat) {
+      // Standard Albers Equal-Area Conic fitted to us-atlas@3 states-10m viewBox [-73,2,1046,614]
+      if (!Number.isFinite(lon) || !Number.isFinite(lat) || lon < -130 || lon > -62 || lat < 22 || lat > 52) return null;
+      const rad = Math.PI / 180;
+      const phi1 = 29.5 * rad, phi2 = 45.5 * rad, phi0 = 37.5 * rad, lam0 = -96 * rad;
+      const n = 0.5 * (Math.sin(phi1) + Math.sin(phi2));
+      const C = Math.cos(phi1) ** 2 + 2 * n * Math.sin(phi1);
+      const rho0 = Math.sqrt(C - 2 * n * Math.sin(phi0)) / n;
+      const phi = lat * rad, theta = n * (lon * rad - lam0);
+      const inner = C - 2 * n * Math.sin(phi);
+      if (inner < 0) return null;
+      const rho = Math.sqrt(inner) / n;
+      const scale = 1285;
+      return [488 + scale * rho * Math.sin(theta), 298 - scale * (rho0 - rho * Math.cos(theta))];
+    }
+
+    function updatePolygons(rows) {
+      const svg = map?.querySelector('svg.bulletin-state-map');
+      if (!svg) return;
+      svg.querySelector('.bulletin-polygon-layer')?.remove();
+      if (!showPolygons || !rows?.length) return;
+      const ns = 'http://www.w3.org/2000/svg';
+      const g = document.createElementNS(ns, 'g');
+      g.setAttribute('class', 'bulletin-polygon-layer');
+      g.setAttribute('aria-hidden', 'true');
+      let count = 0;
+      for (const row of rows) {
+        if (!row.geometry || count >= 120) continue;
+        const polys = row.geometry.type === 'Polygon' ? [row.geometry.coordinates] :
+          row.geometry.type === 'MultiPolygon' ? row.geometry.coordinates : [];
+        for (const poly of polys) {
+          const ring = poly?.[0];
+          if (!Array.isArray(ring) || ring.length < 3) continue;
+          const pts = ring.map(pt => projectUsAlbers(pt[0], pt[1])).filter(Boolean);
+          if (pts.length < 3) continue;
+          const el = document.createElementNS(ns, 'polygon');
+          el.setAttribute('class', 'bulletin-polygon');
+          el.setAttribute('data-level', row.severity || 'unspecified');
+          el.setAttribute('points', pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '));
+          g.appendChild(el);
+          count++;
+        }
+      }
+      if (count) svg.appendChild(g);
+    }
+
     function updateRows() {
       clearTimeout(expiryTimer);
       const now = Date.now();
       const snapshot = status(feed, now);
       const tooOld = !snapshot;
       const valid = snapshot?.rows || [];
-      const scoped = select.value ? valid.filter(row => row.states.includes(select.value)) : valid;
-      updateMetrics(tooOld ? null : scoped);
+      const baseScoped = select.value ? valid.filter(row => row.states.includes(select.value)) : valid;
+      const scoped = majorOnly ? baseScoped.filter(row => row.severity === 'extreme' || row.severity === 'severe') : baseScoped;
+      updateMetrics(tooOld ? null : baseScoped);
       if (coverage) {
         coverage.hidden = tooOld || Boolean(select.value) || !valid.length;
         coverage.textContent = coverage.hidden ? '' : mapBreakdown(valid, lang);
@@ -597,6 +674,7 @@
         '<p class="bulletin-list-empty">' + (tooOld ? t.mapUnknown : t.empty) + '</p>';
       listTotal.textContent = tooOld ? '' : visible.length < scoped.length ? visible.length + ' / ' + scoped.length : String(scoped.length);
       updateMap(tooOld ? null : valid);
+      updatePolygons(tooOld ? null : scoped);
       if (html !== lastHtml) {
         const openIds = new Set(Array.from(list.querySelectorAll('details[open]'), item => item.dataset.id));
         const focused = document.activeElement.closest('.bulletin-row');
@@ -731,7 +809,19 @@
       if (!feed || Date.now() - attemptedAt >= pollInterval) load();
     }
     const selectArea = () => { selectedAlert = ''; openSelected = false; changeArea(); };
+    const toggleMajor = () => {
+      majorOnly = !majorOnly;
+      majorBtn?.setAttribute('aria-pressed', String(majorOnly));
+      if (feed) updateRows();
+    };
+    const togglePolygons = () => {
+      showPolygons = !showPolygons;
+      polyBtn?.setAttribute('aria-pressed', String(showPolygons));
+      if (feed) updateRows();
+    };
     select.addEventListener('change', selectArea);
+    majorBtn?.addEventListener('click', toggleMajor);
+    polyBtn?.addEventListener('click', togglePolygons);
     map?.addEventListener('click', selectState);
     territoryMaps?.addEventListener('click', selectState);
     const refresh = () => load(true);
@@ -757,6 +847,8 @@
       if (pending) pending.abort();
       pending = null;
       select.removeEventListener('change', selectArea);
+      majorBtn?.removeEventListener('click', toggleMajor);
+      polyBtn?.removeEventListener('click', togglePolygons);
       button.removeEventListener('click', refresh);
       document.removeEventListener('visibilitychange', visibilityChanged);
       root.removeEventListener('offline', offline);

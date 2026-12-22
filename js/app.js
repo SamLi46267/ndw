@@ -208,7 +208,7 @@
         (current ? ' aria-current="page"' : '') + '>' + icon + '<span>' + esc(label) + '</span></button>' +
         '<div id="' + id + '" class="site-dropdown-panel" hidden>' + content + '</div></div>';
     }
-    var alertsActive = ['/global','/map','/china','/detail','/bulletins','/bulletins/all','/disasters'].includes(activePath);
+    var alertsActive = ['/global','/map','/china','/detail','/bulletins','/bulletins/all','/disasters','/regional'].includes(activePath);
     var analysisActive = activePath === '/home' && parseQuery(location.hash.split('?')[1]).category === 'analytics';
     var core = link('/home', l === 'en' ? 'Home' : web('mainTab'), SVG.iHome, activePath === '/home' && !analysisActive);
     var analyticsLink = link('/home?category=analytics', window.NDDatabaseHistory.title(), SVG.iChart, analysisActive);
@@ -224,9 +224,12 @@
       '<button type="button" class="site-nav-link" data-action="toggle-theme">' + themeButtonContent() + '</button>';
     var emergency = link('/rescue', web('rescueNav'), SVG.iPin, activePath === '/rescue') +
       link('/tools?section=first-aid', t.firstAid, SVG.iTools, false, 'site-nav-link emergency-action');
+    var regionalLabel = window.NDRegionalFeeds ? window.NDRegionalFeeds.t('title', l) : 'Regional official warnings';
+    var inboxLabel = window.NDAlertInbox ? window.NDAlertInbox.t('inbox', l) : 'Alert inbox';
     var alerts = link('/global', web('globalTab'), SVG.iGlobe, ['/global','/map','/disasters'].includes(activePath)) +
       link('/china?section=alerts', web('mainChinaCta'), SVG.iPin, ['/china','/detail'].includes(activePath)) +
-      link('/bulletins', web('bulletinsNav'), SVG.iBell, activePath.startsWith('/bulletins'));
+      link('/bulletins', web('bulletinsNav'), SVG.iBell, activePath.startsWith('/bulletins')) +
+      link('/regional', regionalLabel, SVG.iGlobe, activePath === '/regional');
     navEl.innerHTML =
       '<button type="button" class="skip-content" data-action="skip-content">' + esc(web('skipContent')) + '</button>' +
       '<div class="site-topbar"><a class="brand site-wordmark" href="#/home" aria-label="GeoWarning">' + SVG.brand +
@@ -234,6 +237,7 @@
       dropdown('alerts', labels[1], SVG.iBell, 'site-nav-link', alertsActive, alerts) + analyticsLink + rescueLink(web('rescueNav')) + '</nav>' +
       '<div class="site-top-controls"><button type="button" class="nav-search-btn site-icon-button" data-action="open-search" aria-label="' +
       esc(web('searchTitle')) + '">' + SVG.iSearch + '<span>' + esc(web('searchTitle')) + '</span></button>' +
+      '<button type="button" class="site-icon-button inbox-trigger" data-open-inbox aria-label="' + esc(inboxLabel) + '" title="' + esc(inboxLabel) + '">' + SVG.iBell + '<span class="inbox-badge" data-inbox-badge hidden></span></button>' +
       '<label class="site-language"><span aria-hidden="true">' + esc(l === 'zh' ? '中文' : l.toUpperCase()) + '</span>' +
       '<select class="nav-lang-select" data-action="select-lang-select" aria-label="' + esc(i18n.t('language', l)) + '">' +
       i18n.LANGUAGES.map(function (lg) {
@@ -1104,6 +1108,15 @@
   function setupMainHistory() {
     var panel = document.getElementById('mainHistory');
     if (!panel || !panel.isConnected || panel.dataset.started) return;
+    if (window.NDCrisisMode?.enabled?.() && panel.dataset.crisisOverride !== '1') {
+      panel.dataset.crisisDeferred = 'true';
+      panel.innerHTML = '<div class="crisis-history-placeholder"><span>' +
+        esc(window.NDCrisisMode.t('crisisBanner', lang())) + '</span>' +
+        '<button type="button" class="btn btn-outline" data-action="load-crisis-history">' +
+        esc(window.NDCrisisMode.t('loadCharts', lang())) + '</button></div>';
+      return;
+    }
+    delete panel.dataset.crisisDeferred;
     panel.dataset.started = 'true';
     window.NDDatabaseHistory.mount(panel);
     if (parseQuery(location.hash.split('?')[1]).category === 'analytics') {
@@ -1134,6 +1147,7 @@
       '</section>' +
       '<div class="main-landing-inner">' +
         '<section class="home-monitors" aria-label="' + esc(web('monitorNav')) + '"></section>' +
+        (window.NDRegionalFeeds ? window.NDRegionalFeeds.homeRowHtml(l) : '') +
         '<div class="main-source-badges"><span class="eyebrow" data-main-source data-feed="weathercn">' + esc(mainSourceLabel()) + '</span>' +
           [['GDACS', 'gdacs'], ['USGS', 'usgs'], ['NWS', 'nws']].map(function (source) {
             return '<span class="eyebrow" data-feed="' + source[1] + '">' + esc(source[0]) + '</span>';
@@ -1150,6 +1164,8 @@
     renderMainGlobe();
     savedPlaces.render();
     setupMainHistory();
+    window.NDRegionalFeeds?.hydrateHome?.(l);
+    window.NDAlertInbox?.updateBadges?.();
     explainView();
   }
 
@@ -2512,11 +2528,24 @@
       '</div></div>';
 
     var guide = data.getGuides().find(function (entry) { return entry.name === alert.type; });
-    html += '<div class="detail-actions">' +
+    var intel = window.NDAlertIntel;
+    var intelActions = intel ? intel.actionBarHtml({
+      source: a.source || 'WeatherCN',
+      title: a.title,
+      severity: a.levelName,
+      location: a.area,
+      issued: alert.issuedAt || period.start,
+      expires: end ? end.getTime() : null,
+      instruction: instructions || '',
+      url: alert.sourceUrl || location.href
+    }, l) : '';
+    var intelCountdown = intel && end ? '<div style="margin-top:6px">' + intel.countdownHtml(end.getTime(), l) + '</div>' : '';
+    var intelRescue = intel ? intel.localRescuePlaceholder(alert.city || 'China', l, guide ? '#/guide?topic=' + encodeURIComponent(guide.id) : '#/guide') : '';
+    html += intelActions + intelRescue + '<div class="detail-actions">' +
       (guide ? '<a class="btn btn-outline" href="#/guide?topic=' + encodeURIComponent(guide.id) + '">' + esc(t.tabGuide) + ' →</a>' : '') +
       '<a class="btn btn-green" href="tel:12121">' + esc(t.callHotline) + '</a>' +
       '<button class="btn btn-outline" data-action="share">' + esc(t.share) + '</button>' +
-    '</div></aside></div></section>';
+    '</div>' + intelCountdown + '</aside></div></section>';
 
     viewEl.innerHTML = html;
     var changes = viewEl.querySelector('[data-warning-changes]');
@@ -2884,7 +2913,10 @@
       '<div class="disclaimer-row"><button class="btn btn-outline" data-action="show-disclaimer">' + esc(t.disclaimer) + '</button></div>' +
       '</div></section>';
 
+    if (window.NDCrisisMode) html += window.NDCrisisMode.checkinCardHtml(l);
+
     viewEl.innerHTML = html;
+    window.NDCrisisMode?.syncCheckin?.(viewEl.querySelector('[data-checkin-card]'));
     window.NDCore.setTitle(t.tabTools);
     explainView();
   }
@@ -2998,17 +3030,31 @@
       '</div>' +
       switchRow(t.highContrast, access.contrast === '1', 'toggle-contrast') +
       switchRow(t.reduceMotion, access.reduceMotion === '1', 'toggle-motion') +
-      switchRow(web('lightTheme'), document.documentElement.dataset.theme === 'light', 'toggle-theme-switch'));
+      switchRow(web('lightTheme'), document.documentElement.dataset.theme === 'light', 'toggle-theme-switch') +
+      (window.NDCrisisMode ? switchRow(window.NDCrisisMode.t('crisisTitle', l), window.NDCrisisMode.enabled(), 'toggle-crisis-mode') : ''));
 
     /* 通知 */
+    var every5Label = { zh: '每 5 分钟', en: 'Every 5 min', es: 'Cada 5 min', fr: 'Toutes les 5 min', it: 'Ogni 5 min' }[l] || 'Every 5 min';
+    var soundLabel = { zh: '预警提示音（可选）', en: 'Alert sound chime (opt-in)', es: 'Sonido de alerta (opcional)', fr: 'Sonnerie d’alerte (facultative)', it: 'Avviso sonoro (opzionale)' }[l] || 'Alert sound chime';
+    var qh = window.NDAlertInbox ? window.NDAlertInbox.readQuietHours() : { enabled: false, start: '22:00', end: '07:00', allowExtreme: true };
+    var quietHtml = window.NDAlertInbox
+      ? switchRow(window.NDAlertInbox.t('quietEnable', l), qh.enabled, 'toggle-quiet-hours') +
+        '<div class="quiet-hours-grid">' +
+          '<label>' + esc(window.NDAlertInbox.t('quietStart', l)) + ' <input type="time" data-quiet-start value="' + esc(qh.start) + '"></label>' +
+          '<label>' + esc(window.NDAlertInbox.t('quietEnd', l)) + ' <input type="time" data-quiet-end value="' + esc(qh.end) + '"></label>' +
+        '</div>' +
+        switchRow(window.NDAlertInbox.t('quietExtreme', l), qh.allowExtreme, 'toggle-quiet-extreme')
+      : '';
     html += foldCard('notif', settingsUI.notifExpanded, t.notifications,
       switchRow(t.notifEnable, notifEnabled, 'toggle-notif-switch') +
+      (window.NDAlertAudio ? switchRow(soundLabel, window.NDAlertAudio.soundEnabled(), 'toggle-alert-sound') : '') +
       '<div class="option-list">' +
-        [['15', t.every15], ['30', t.every30], ['60', t.every60]].map(function (op) {
+        [['5', every5Label], ['15', t.every15], ['30', t.every30], ['60', t.every60]].map(function (op) {
           return '<button class="option-item ' + (notifInterval === op[0] ? 'selected' : '') + '" data-action="notif-interval" data-value="' + op[0] + '"><span>' + esc(op[1]) + '</span>' +
             (notifInterval === op[0] ? '<span class="option-check">' + SVG.check + '</span>' : '') + '</button>';
         }).join('') +
       '</div>' +
+      quietHtml +
       '<div class="set-row"><span class="set-row-label">' + esc(t.notifLimit) + '</span>' +
         '<button class="btn btn-outline" data-action="notif-test">' + esc(t.notifTest) + '</button></div>' + savedPlaces.panel(true));
 
@@ -3025,6 +3071,26 @@
 
     html += window.NDSourceGuide.render(l);
     html += staticCard(localText('recentCheck'), '<div id="settingsDataChecks" tabindex="-1"></div>');
+
+    if (window.NDCrisisMode) {
+      html += staticCard(window.NDCrisisMode.t('offlineTitle', l) + ' & ' + window.NDCrisisMode.t('backupTitle', l),
+        window.NDCrisisMode.offlineCardHtml(l));
+      var regTitle = { zh: '区域官方预警', en: 'Regional official feeds', es: 'Fuentes regionales', fr: 'Flux régionaux', it: 'Feed regionali' }[l] || 'Regional official feeds';
+      var coverageRows = [
+        ['WeatherCN', '77 cities (CN)', '#/china'],
+        ['USGS', 'Global seismic', '#/global'],
+        ['GDACS', 'Global multi-hazard', '#/global'],
+        ['NWS (CAP 1.2)', 'United States', '#/bulletins'],
+        ['MeteoAlarm', 'Europe (30+ agencies)', '#/regional?region=europe'],
+        ['JMA', 'Japan seismic & tsunami', '#/regional?region=japan']
+      ];
+      var statusTable = '<div class="wc-table-wrap"><table class="wc-table"><thead><tr><th>' +
+        esc(web('sourceLabel')) + '</th><th>' + esc(regTitle) + '</th></tr></thead><tbody>' +
+        coverageRows.map(function (r) {
+          return '<tr><td><strong>' + esc(r[0]) + '</strong></td><td><a href="' + r[2] + '">' + esc(r[1]) + ' →</a></td></tr>';
+        }).join('') + '</tbody></table></div>';
+      html += staticCard(window.NDCrisisMode.t('feedsTitle', l), statusTable + window.NDCrisisMode.feedsCardHtml(l));
+    }
 
     var analytics = window.NDAnalytics;
     if (analytics?.configured) {
@@ -3049,7 +3115,13 @@
         '<button class="btn btn-outline btn-danger" data-action="reset-all">' + esc(t.resetAll) + '</button></div>');
 
     /* 关于 */
+    var installLabel = { zh: '安装为桌面/手机应用', en: 'Install GeoWarning app', es: 'Instalar aplicación', fr: 'Installer l’application', it: 'Installa app' }[l] || 'Install app';
+    var installRow = window.__ndwInstallPrompt
+      ? '<div class="set-row"><span class="set-row-label">' + esc(installLabel) + '</span>' +
+          '<button class="btn btn-green" data-action="install-pwa">' + esc(installLabel) + '</button></div>'
+      : '';
     html += staticCard(t.about,
+      installRow +
       '<div class="set-row"><span class="set-row-label">' + esc(t.disclaimer) + '</span>' +
         '<button class="btn btn-outline" data-action="show-disclaimer">' + esc(t.disclaimerTitle) + '</button></div>' +
       '<div class="set-row"><span class="set-row-label">' + esc(t.version) + '</span>' +
@@ -3060,6 +3132,7 @@
     window.NDCore.setTitle(t.settingsTitle);
     renderDataChecks();
     savedPlaces.render();
+    window.NDCrisisMode?.hydrateOfflineCard?.(viewEl);
     explainView();
   }
 
@@ -3100,6 +3173,11 @@
   }
 
   async function testNotification() {
+    window.NDAlertInbox?.record?.({
+      key: 'test:' + Date.now(), placeId: 'test', placeName: T().appName,
+      title: T().notifTest, severity: 'test', rank: 2, kind: 'test', href: '#/settings?notifications=1'
+    });
+    window.NDAlertAudio?.playChime?.(2);
     try {
       await window.NDSavedPlaces.deliver(T().notifTest, { body: T().appName, data: { href: '#/settings?notifications=1' } });
       wx.showToast({ title: T().notifSent, icon: 'none' });
@@ -3301,6 +3379,11 @@
         if (window.NDGames) { window.NDGames.stop(); }
         productsState.game = ['aqua', 'pyro'].includes(query.game) ? query.game : null;
         renderProducts();
+        break;
+      case '/regional':
+        window.NDRegionalFeeds?.render(viewEl, query, lang());
+        window.NDCore.setTitle(window.NDRegionalFeeds?.t('title', lang()) || 'Regional');
+        explainView();
         break;
       case '/settings':
         if (entering && query.notifications === '1') settingsUI.notifExpanded = true;
@@ -3524,6 +3607,42 @@
         renderSettings();
         break;
       case 'notif-test': testNotification(); break;
+      case 'load-crisis-history': {
+        var histPanel = document.getElementById('mainHistory');
+        if (histPanel) { histPanel.dataset.crisisOverride = '1'; setupMainHistory(); }
+        break;
+      }
+      case 'toggle-alert-sound':
+        if (window.NDAlertAudio) {
+          window.NDAlertAudio.setSoundEnabled(el.checked);
+          if (el.checked) window.NDAlertAudio.playChime(2, true);
+        }
+        break;
+      case 'toggle-quiet-hours':
+        if (window.NDAlertInbox) {
+          var q1 = window.NDAlertInbox.readQuietHours();
+          window.NDAlertInbox.saveQuietHours({ ...q1, enabled: el.checked });
+        }
+        break;
+      case 'toggle-quiet-extreme':
+        if (window.NDAlertInbox) {
+          var q2 = window.NDAlertInbox.readQuietHours();
+          window.NDAlertInbox.saveQuietHours({ ...q2, allowExtreme: el.checked });
+        }
+        break;
+      case 'toggle-crisis-mode':
+        if (window.NDCrisisMode) {
+          window.NDCrisisMode.setEnabled(el.checked);
+          renderSettings();
+        }
+        break;
+      case 'install-pwa':
+        if (window.__ndwInstallPrompt) {
+          window.__ndwInstallPrompt.prompt();
+          window.__ndwInstallPrompt = null;
+          renderSettings();
+        }
+        break;
       case 'select-source':
         if (d.value && d.value !== api.getEffectiveDataSource()) {
           wx.setStorageSync(SOURCE_KEY, d.value);
@@ -3574,8 +3693,82 @@
   function updateConnectionNotice() {
     var notice = document.getElementById('connectionNotice');
     var reachable = lastFetchOkAt && Date.now() - lastFetchOkAt < 60000;
-    if (notice) { notice.hidden = navigator.onLine !== false || reachable; notice.textContent = safetyText('offline'); }
+    if (notice) {
+      var showOffline = navigator.onLine !== false || reachable;
+      notice.hidden = showOffline;
+      if (!showOffline) {
+        notice.textContent = safetyText('offline');
+        if (window.NDCrisisMode && !window.NDCrisisMode.enabled()) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-outline';
+          btn.style.marginLeft = '10px';
+          btn.textContent = window.NDCrisisMode.t('crisisTitle', lang());
+          btn.addEventListener('click', function () {
+            window.NDCrisisMode.setEnabled(true);
+            updateConnectionNotice();
+          });
+          notice.appendChild(btn);
+        }
+      }
+    }
   }
+  window.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    window.__ndwInstallPrompt = event;
+  });
+  document.addEventListener('change', function (e) {
+    if (!window.NDAlertInbox) return;
+    if (e.target.matches('[data-quiet-start]')) {
+      var qs = window.NDAlertInbox.readQuietHours();
+      window.NDAlertInbox.saveQuietHours({ ...qs, start: e.target.value });
+    } else if (e.target.matches('[data-quiet-end]')) {
+      var qe = window.NDAlertInbox.readQuietHours();
+      window.NDAlertInbox.saveQuietHours({ ...qe, end: e.target.value });
+    }
+  });
+  var shortcutsDialog = null;
+  function openShortcutsHelp() {
+    var l = lang();
+    var idx = Math.max(0, ['zh', 'en', 'es', 'fr', 'it'].indexOf(l));
+    var labels = {
+      title: ['键盘快捷键', 'Keyboard shortcuts', 'Atajos de teclado', 'Raccourcis clavier', 'Scorciatoie da tastiera'][idx],
+      search: ['打开全站搜索', 'Open site search', 'Abrir búsqueda', 'Ouvrir la recherche', 'Apri ricerca'][idx],
+      close: ['关闭对话框或抽屉', 'Close dialog or drawer', 'Cerrar ventana', 'Fermer la fenêtre', 'Chiudi finestra'][idx],
+      help: ['显示此快捷键说明', 'Show this help dialog', 'Mostrar esta ayuda', 'Afficher cette aide', 'Mostra questa guida'][idx]
+    };
+    if (!shortcutsDialog) {
+      shortcutsDialog = document.createElement('dialog');
+      shortcutsDialog.className = 'shortcut-dialog';
+      shortcutsDialog.addEventListener('click', function (ev) {
+        if (ev.target === shortcutsDialog || ev.target.closest('[data-shortcuts-close]')) shortcutsDialog.close();
+      });
+      document.body.appendChild(shortcutsDialog);
+    }
+    shortcutsDialog.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center">' +
+      '<h2 style="margin:0;font-size:1.05rem">' + esc(labels.title) + '</h2>' +
+      '<button type="button" class="site-icon-button" data-shortcuts-close aria-label="' + esc(T(l).close) + '">×</button></div>' +
+      '<ul class="shortcut-list">' +
+        '<li><span>' + esc(labels.search) + '</span><span><kbd>/</kbd> · <kbd>Ctrl+K</kbd></span></li>' +
+        '<li><span>' + esc(labels.close) + '</span><kbd>Esc</kbd></li>' +
+        '<li><span>' + esc(labels.help) + '</span><kbd>?</kbd></li>' +
+      '</ul>';
+    if (!shortcutsDialog.open) shortcutsDialog.showModal();
+  }
+  document.addEventListener('keydown', function (e) {
+    var tag = e.target?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      document.querySelector('[data-action="open-search"]')?.click();
+    } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === '/') {
+      e.preventDefault();
+      document.querySelector('[data-action="open-search"]')?.click();
+    } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key === '?') {
+      e.preventDefault();
+      openShortcutsHelp();
+    }
+  });
   window.addEventListener('ndw-offline-ready', updateConnectionNotice);
   window.addEventListener('offline', function () {
     lastFetchOkAt = 0;

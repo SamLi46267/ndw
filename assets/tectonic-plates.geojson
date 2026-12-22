@@ -1,0 +1,24 @@
+{
+  "type": "FeatureCollection",
+  "name": "Major Tectonic Plate Boundaries",
+  "description": "Generalized global major tectonic plate boundary polylines for situational context (not exact fault-line engineering data).",
+  "features": [
+    { "type": "Feature", "properties": { "name": "Mid-Atlantic Ridge (North)" }, "geometry": { "type": "LineString", "coordinates": [[-17, 66], [-23, 63], [-29, 58], [-35, 52], [-30, 44], [-29, 38], [-35, 31], [-42, 24], [-46, 15], [-42, 8], [-32, 1], [-18, -1]] } },
+    { "type": "Feature", "properties": { "name": "Mid-Atlantic Ridge (South)" }, "geometry": { "type": "LineString", "coordinates": [[-18, -1], [-13, -7], [-14, -15], [-15, -24], [-14, -33], [-16, -42], [-12, -49], [-2, -55]] } },
+    { "type": "Feature", "properties": { "name": "Pacific Ring of Fire (West)" }, "geometry": { "type": "LineString", "coordinates": [[165, 55], [160, 52], [155, 48], [148, 44], [143, 39], [141, 35], [142, 30], [144, 24], [146, 18], [145, 12], [139, 8], [130, 6], [126, 12], [123, 18], [121, 24], [128, 30], [133, 34]] } },
+    { "type": "Feature", "properties": { "name": "Aleutian Trench" }, "geometry": { "type": "LineString", "coordinates": [[165, 55], [172, 53], [-178, 51], [-170, 52], [-162, 54], [-154, 57], [-147, 60], [-140, 59]] } },
+    { "type": "Feature", "properties": { "name": "Cascadia & San Andreas" }, "geometry": { "type": "LineString", "coordinates": [[-140, 59], [-135, 55], [-130, 50], [-126, 46], [-125, 41], [-123, 38], [-120, 35], [-116, 33], [-112, 29], [-108, 24], [-105, 19]] } },
+    { "type": "Feature", "properties": { "name": "Middle America Trench" }, "geometry": { "type": "LineString", "coordinates": [[-105, 19], [-100, 16], [-94, 14], [-89, 12], [-84, 9], [-79, 7]] } },
+    { "type": "Feature", "properties": { "name": "Peru-Chile Trench" }, "geometry": { "type": "LineString", "coordinates": [[-79, 7], [-80, 1], [-81, -5], [-78, -12], [-73, -18], [-71, -24], [-72, -32], [-74, -40], [-76, -47], [-74, -53], [-68, -56]] } },
+    { "type": "Feature", "properties": { "name": "Sundaland & Java Trench" }, "geometry": { "type": "LineString", "coordinates": [[92, 20], [94, 12], [96, 5], [100, -1], [106, -7], [114, -9], [122, -9], [128, -7], [131, -3], [126, 2], [126, 6]] } },
+    { "type": "Feature", "properties": { "name": "Tonga-Kermadec & New Zealand" }, "geometry": { "type": "LineString", "coordinates": [[179, -15], [-174, -18], [-174, -24], [-176, -30], [-178, -36], [176, -40], [171, -43], [166, -47], [161, -52]] } },
+    { "type": "Feature", "properties": { "name": "Alpine-Himalayan Belt" }, "geometry": { "type": "LineString", "coordinates": [[-10, 36], [-2, 36], [6, 37], [14, 38], [21, 37], [28, 36], [36, 36], [42, 39], [48, 36], [56, 30], [66, 26], [72, 34], [80, 30], [88, 28], [95, 27], [92, 20]] } },
+    { "type": "Feature", "properties": { "name": "East African Rift" }, "geometry": { "type": "LineString", "coordinates": [[35, 32], [37, 25], [40, 17], [42, 12], [39, 6], [36, -1], [35, -8], [34, -15], [35, -22]] } },
+    { "type": "Feature", "properties": { "name": "Carlsberg & Southwest Indian Ridge" }, "geometry": { "type": "LineString", "coordinates": [[42, 12], [51, 13], [59, 9], [66, 0], [68, -12], [70, -25], [56, -32], [44, -40], [32, -46], [16, -52], [-2, -55]] } },
+    { "type": "Feature", "properties": { "name": "Southeast Indian Ridge" }, "geometry": { "type": "LineString", "coordinates": [[70, -25], [78, -33], [90, -40], [104, -45], [120, -48], [138, -50], [150, -54], [161, -52]] } },
+    { "type": "Feature", "properties": { "name": "East Pacific Rise" }, "geometry": { "type": "LineString", "coordinates": [[-105, 19], [-104, 10], [-106, 0], [-110, -10], [-114, -22], [-113, -34], [-106, -44], [-112, -52], [-130, -58], [-150, -61], [-170, -60], [161, -52]] } },
+    { "type": "Feature", "properties": { "name": "Caribbean Boundary" }, "geometry": { "type": "LineString", "coordinates": [[-89, 15], [-82, 18], [-74, 19], [-66, 19], [-61, 15], [-61, 11], [-67, 10], [-74, 10], [-79, 7]] } },
+    { "type": "Feature", "properties": { "name": "Nazca-Cocos & Galapagos" }, "geometry": { "type": "LineString", "coordinates": [[-104, 2], [-96, 2], [-88, 1], [-80, 1]] } },
+    { "type": "Feature", "properties": { "name": "Scotia Arc" }, "geometry": { "type": "LineString", "coordinates": [[-68, -56], [-56, -54], [-42, -54], [-28, -56], [-26, -60], [-38, -62], [-54, -61], [-68, -56]] } }
+  ]
+}
