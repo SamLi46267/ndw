@@ -290,7 +290,8 @@
         if (scope !== 'global' && scope !== resolved.type) return [];
         const { city, code } = resolved;
         const [lat, lon] = city ? [city.lat, city.lng] : code ? usPoints[code] : [place.lat, place.lon];
-        return [{ id: place.id, name: describe(place), code: city ? city.adcode : code, lat, lon }];
+        const rKm = [50, 150, 300, 500].includes(Number(place.radiusKm)) ? Number(place.radiusKm) : radiusKm;
+        return [{ id: place.id, name: describe(place), code: city ? city.adcode : code, lat, lon, radiusKm: rKm }];
       });
     }
 
@@ -424,12 +425,58 @@
         [i18n.t('orangeAlert', l) + ' / ' + i18n.t('redAlert', l), i18n.t('redAlert', l)] :
         place.id.startsWith('us-') ? root.NDLiveBulletins.severityLabels(l) :
           [NDCore.web('gdacsOrange') + ' / ' + NDCore.web('gdacsRed') + ' · M5.5+', NDCore.web('gdacsRed') + ' · M7+'];
+      const radiusChoices = [50, 150, 300, 500];
+      const currentRadius = radiusChoices.includes(Number(place.radiusKm)) ? Number(place.radiusKm) : radiusKm;
+      const hazardOptions = [
+        ['quake', { zh: '地震', en: 'Quake', es: 'Sismo', fr: 'Séisme', it: 'Sisma' }],
+        ['cyclone', { zh: '气旋', en: 'Cyclone', es: 'Ciclón', fr: 'Cyclone', it: 'Ciclone' }],
+        ['flood', { zh: '洪水', en: 'Flood', es: 'Inund.', fr: 'Crue', it: 'Alluv.' }],
+        ['wildfire', { zh: '山火', en: 'Fire', es: 'Incendio', fr: 'Feu', it: 'Incendio' }],
+        ['weather', { zh: '天气', en: 'Weather', es: 'Clima', fr: 'Météo', it: 'Meteo' }]
+      ];
+      const selectedHazards = Array.isArray(place.hazards) ? place.hazards : null;
+      const radiusLabel = { zh: '关注半径', en: 'Radius', es: 'Radio', fr: 'Rayon', it: 'Raggio' }[l] || 'Radius';
+      const prefsHtml = isGlobal(place)
+        ? '<div class="place-prefs-row"><label>' + esc(radiusLabel) + ' <select data-watch-radius="' + esc(place.id) + '" aria-label="' + esc(radiusLabel + ' · ' + title) + '">' +
+            radiusChoices.map(r => '<option value="' + r + '"' + (r === currentRadius ? ' selected' : '') + '>' + r + ' km</option>').join('') +
+            '</select></label>' +
+            '<span class="place-hazard-chips">' + hazardOptions.map(([hk, labelsMap]) => {
+              const active = !selectedHazards || selectedHazards.includes(hk);
+              return '<button type="button" class="place-hazard-chip" data-watch-hazard="' + esc(place.id) + '" data-hazard-key="' + hk + '" aria-pressed="' + active + '">' + esc(labelsMap[l] || labelsMap.en) + '</button>';
+            }).join('') + '</span></div>'
+        : '';
       return '<article class="saved-place" data-saved-id="' + esc(place.id) + '"><header><div><h3><a href="' + esc(placeUrl(place)) + '">' + esc(title) +
         '</a></h3><small>' + esc(label(place)) + '</small></div><button type="button" class="btn btn-outline" data-remove-place="' +
         esc(place.id) + '" aria-label="' + esc(t('remove', l) + ' · ' + title) + '">' + esc(t('remove', l)) + '</button></header>' +
         summary + (manage ? '' : pointForecast(place, l)) + '<label>' + esc(t('threshold', l)) + '<select data-watch-threshold="' + esc(place.id) + '" aria-label="' +
         esc(t('threshold', l) + ' · ' + title) + '">' + thresholds.map((value, i) => '<option value="' + value +
-          '"' + (value === place.threshold ? ' selected' : '') + '>' + esc(i >= 2 ? t(labels[i], l) + ' · ' + severityNames[i - 2] : t(labels[i], l)) + '</option>').join('') + '</select></label></article>';
+          '"' + (value === place.threshold ? ' selected' : '') + '>' + esc(i >= 2 ? t(labels[i], l) + ' · ' + severityNames[i - 2] : t(labels[i], l)) + '</option>').join('') + '</select></label>' + prefsHtml + '</article>';
+    }
+
+    function riskSummaryHtml(current, l) {
+      if (!current.length) return '';
+      let totalAlerts = 0;
+      let topPlace = null;
+      let topRank = 0;
+      for (const p of current) {
+        const res = results.get(p.id);
+        if (!res?.rows?.length) continue;
+        totalAlerts += res.rows.length;
+        const maxRank = Math.max(...res.rows.map(r => r.rank || 0));
+        if (maxRank > topRank) { topRank = maxRank; topPlace = p; }
+      }
+      const labelText = {
+        zh: '关注地点风险汇总', en: 'My places risk summary', es: 'Resumen de riesgo', fr: 'Synthèse des risques', it: 'Riepilogo rischi'
+      }[l] || 'My places risk summary';
+      const highestText = {
+        zh: '最高级别地点', en: 'Highest', es: 'Mayor', fr: 'Plus élevé', it: 'Più alto'
+      }[l] || 'Highest';
+      const inboxLabel = root.NDAlertInbox?.t('inbox', l) || 'Alert inbox';
+      const unread = root.NDAlertInbox?.unreadCount?.() || 0;
+      return '<div class="places-risk-summary"><span><strong>' + esc(labelText) + '</strong> · ' + totalAlerts + ' ' + esc(t('reports', l)) +
+        (topPlace ? ' · ' + esc(highestText) + ': <b>' + esc(describe(topPlace)) + '</b>' : '') +
+        '</span><button type="button" class="btn btn-outline" data-open-inbox>' + esc(inboxLabel) +
+        (unread ? ' (' + unread + ')' : '') + '</button></div>';
     }
 
     function render() {
@@ -444,7 +491,7 @@
         const restore = controls.map(name => [name, active.dataset[name]]);
         const html = '<header><h2>' + esc(t('title', l)) + '</h2>' +
           (manage ? '' : '<a href="#/settings?notifications=1">' + esc(t('settings', l)) + '</a>') + '</header>' +
-          (current.length ? '<div class="saved-places-grid">' + current.map(place => renderCard(place, manage)).join('') + '</div>' :
+          (current.length ? riskSummaryHtml(current, l) + '<div class="saved-places-grid">' + current.map(place => renderCard(place, manage)).join('') + '</div>' :
             '<p>' + esc(t('empty', l)) + '</p>') +
           '<div class="saved-places-actions"><button type="button" class="btn btn-outline" data-add-place aria-haspopup="dialog">' +
           esc(t('addPlace', l)) + '</button></div>' +
@@ -600,9 +647,13 @@
       const gdacsView = root.NDGlobalFeeds.gdacsWindow(disasters.data, now);
       const freshDisasters = !!gdacsView?.fresh;
       if (!freshQuakes && !freshDisasters) return null;
+      const placeRadius = [50, 150, 300, 500].includes(Number(place.radiusKm)) ? Number(place.radiusKm) : radiusKm;
+      const allowedHazards = Array.isArray(place.hazards) ? new Set(place.hazards) : null;
+      const allow = key => !allowedHazards || allowedHazards.has(key);
+      const gdacsCategory = t => ({ TC: 'cyclone', FL: 'flood', WF: 'wildfire', DR: 'weather', VO: 'quake', TS: 'flood' })[t] || 'weather';
       const near = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) &&
-        distanceKm(place.lat, place.lon, lat, lon) <= radiusKm;
-      const quakes = freshQuakes ? GdacsStatus.recentQuakes(seismic.data, now).filter(quake => near(quake.latitude, quake.longitude)).map(quake => ({
+        distanceKm(place.lat, place.lon, lat, lon) <= placeRadius;
+      const quakes = freshQuakes && allow('quake') ? GdacsStatus.recentQuakes(seismic.data, now).filter(quake => near(quake.latitude, quake.longitude)).map(quake => ({
         lat: quake.latitude, lon: quake.longitude, id: 'quake:' + quake.id, rank: quake.magnitude >= 7 ? 4 : quake.magnitude >= 5.5 ? 3 : 1, notify: true, source: 'usgs', magnitude: quake.magnitude,
         title: 'M' + quake.magnitude + ' · ' + (quake.place || 'USGS'), location: quake.place || 'USGS',
         href: '#/disasters?mode=live&event=' + encodeURIComponent(quake.id)
@@ -610,7 +661,7 @@
       const gdacs = freshDisasters ? gdacsView.events.flatMap(feature => {
         const p = feature.properties;
         const [lon, lat] = feature.geometry?.coordinates || [];
-        if (!near(lat, lon)) return [];
+        if (!near(lat, lon) || !allow(gdacsCategory(p.eventtype))) return [];
         const level = String(p.alertlevel).toLowerCase();
         return [{
           lat, lon, id: p.eventtype + ':' + p.eventid, rank: ranks.gdacs[level] || 0, level, notify: true, source: 'gdacs',
@@ -647,10 +698,21 @@
             if (!ctx.enabled() || revision !== settingsRevision) return;
             const old = Object.hasOwn(history, row.id) ? history[row.id] : null;
             if (previous && !baselineOnly && row.rank >= place.threshold && (!old || row.rank > old.rank)) {
-              try {
-                await deliver(row.title, { body: describe(place) + (old ? ' · ' + t('escalation', lang()) : ''),
-                  tag: 'ndw-' + row.id, data: { href: row.href || placeUrl(place) } });
-              } catch (_) { continue; }
+              const entry = {
+                key: place.id + ':' + row.id, placeId: place.id, placeName: describe(place),
+                title: row.title, severity: row.level || '', rank: row.rank, kind: source,
+                href: row.href || placeUrl(place), at: now
+              };
+              root.NDAlertInbox?.record?.(entry);
+              const quiet = root.NDAlertInbox?.isQuietNow?.(undefined, new Date(now), row.rank);
+              if (!quiet) {
+                root.NDAlertAudio?.playChime?.(row.rank);
+                root.NDAlertInbox?.showEscalationBanner?.(entry, lang());
+                try {
+                  await deliver(row.title, { body: describe(place) + (old ? ' · ' + t('escalation', lang()) : ''),
+                    tag: 'ndw-' + row.id, data: { href: row.href || placeUrl(place) } });
+                } catch (_) { continue; }
+              }
             }
             Object.defineProperty(history, row.id, { value: { rank: row.rank, at: now }, enumerable: true, configurable: true });
           }
@@ -712,6 +774,21 @@
       if (forecast) return loadForecast(forecast.dataset.outlook);
       const picker = event.target.closest('[data-add-place]');
       if (picker) return openPlacePicker(picker.closest('[data-saved-panel]'));
+      const hazardBtn = event.target.closest('[data-watch-hazard]');
+      if (hazardBtn) {
+        const pid = hazardBtn.dataset.watchHazard;
+        const hk = hazardBtn.dataset.hazardKey;
+        const allKeys = ['quake', 'cyclone', 'flood', 'wildfire', 'weather'];
+        save(places().map(place => {
+          if (place.id !== pid) return place;
+          const set = new Set(Array.isArray(place.hazards) ? place.hazards : allKeys);
+          if (set.has(hk) && set.size > 1) set.delete(hk);
+          else set.add(hk);
+          return { ...place, hazards: set.size === allKeys.length ? 'all' : [...set] };
+        }), false);
+        check(pid);
+        return;
+      }
       const target = event.target.closest('[data-save-place], [data-remove-place]');
       if (!target) return;
       const toggle = target.dataset.savePlace;
@@ -727,6 +804,15 @@
       }
     });
     document.addEventListener('change', async event => {
+      const radiusId = event.target.dataset.watchRadius;
+      if (radiusId) {
+        const val = Number(event.target.value);
+        if ([50, 150, 300, 500].includes(val)) {
+          save(places().map(place => place.id === radiusId ? { ...place, radiusKm: val } : place), true);
+          check(radiusId);
+        }
+        return;
+      }
       const id = event.target.dataset.watchThreshold;
       const threshold = Number(event.target.value);
       if (!id || !thresholds.includes(threshold)) return;

@@ -199,7 +199,7 @@
     texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     const boundaries = new Map();
     const outlines = new Map();
-    function updateBorders(countries, selectedCountry, force = false) {
+    function updateBorders(countries, selectedCountry, force = false, plates = null) {
       if (!image.naturalWidth) return;
       if (countries !== earth.countries) {
         earth.countries = countries;
@@ -230,8 +230,9 @@
           boundaries.set(feature.properties.name, path);
           outlines.set(feature.properties.name, outline);
         }
-      } else if (!force && material.map && selectedCountry === earth.selection) return;
+      } else if (!force && material.map && selectedCountry === earth.selection && plates === earth.plates) return;
       earth.selection = selectedCountry;
+      earth.plates = plates;
       map.drawImage(image, 0, 0, surface.width, surface.height);
       // Static Blue Marble cloud mosaic on the decorative landing view only.
       if (clouds?.naturalWidth) {
@@ -245,6 +246,24 @@
       map.lineWidth = .8;
       map.strokeStyle = 'rgba(190,231,255,.55)';
       for (const path of outlines.values()) map.stroke(path);
+      if (plates?.features?.length) {
+        map.save();
+        map.strokeStyle = 'rgba(255,154,60,.82)';
+        map.lineWidth = 1.6;
+        map.beginPath();
+        for (const feature of plates.features) {
+          const coords = feature?.geometry?.coordinates || [];
+          coords.forEach(([lon, lat], idx) => {
+            const x = (.5 + lon / 360) * surface.width;
+            const y = (.5 - lat / 180) * surface.height;
+            const prev = coords[idx - 1];
+            if (!prev || Math.abs(lon - prev[0]) > 180) map.moveTo(x, y);
+            else map.lineTo(x, y);
+          });
+        }
+        map.stroke();
+        map.restore();
+      }
       const selected = boundaries.get(selectedCountry);
       if (selected) {
         map.fillStyle = 'rgba(61,211,200,.20)';
@@ -573,7 +592,7 @@
     }
     earth.redraw = schedule;
     earth.fail = fail;
-    earth.ready = () => earth.updateBorders(options.countries, options.selectedCountry);
+    earth.ready = () => earth.updateBorders(options.countries, options.selectedCountry, false, options.plates || null);
     earth.ready();
     renderer.domElement.addEventListener('webglcontextlost', fail);
     canvas.addEventListener('pointerdown', down);

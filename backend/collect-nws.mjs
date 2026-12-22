@@ -3,8 +3,45 @@ import { fileURLToPath } from 'node:url';
 import bulletins from '../js/live-bulletins.js';
 
 const endpoint = 'https://api.weather.gov/alerts/active';
-const fields = ['id', 'status', 'messageType', 'event', 'severity', 'areaDesc', 'effective', 'sent',
-  'expires', 'senderName', 'headline', 'description', 'instruction', 'references', 'geocode'];
+const fields = ['id', 'status', 'messageType', 'event', 'severity', 'urgency', 'certainty', 'response', 'category',
+  'areaDesc', 'effective', 'sent', 'expires', 'senderName', 'headline', 'description', 'instruction', 'references', 'geocode'];
+
+function simplifyRing(ring, maxPoints = 48) {
+  if (!Array.isArray(ring) || ring.length < 4) return null;
+  const step = ring.length > maxPoints ? (ring.length - 1) / (maxPoints - 1) : 1;
+  const out = [];
+  if (step === 1) {
+    for (const pt of ring) {
+      if (!Array.isArray(pt) || !Number.isFinite(pt[0]) || !Number.isFinite(pt[1])) return null;
+      out.push([Math.round(pt[0] * 1000) / 1000, Math.round(pt[1] * 1000) / 1000]);
+    }
+  } else {
+    for (let i = 0; i < maxPoints - 1; i++) {
+      const pt = ring[Math.round(i * step)];
+      if (!Array.isArray(pt) || !Number.isFinite(pt[0]) || !Number.isFinite(pt[1])) return null;
+      out.push([Math.round(pt[0] * 1000) / 1000, Math.round(pt[1] * 1000) / 1000]);
+    }
+    const last = ring[ring.length - 1];
+    out.push([Math.round(last[0] * 1000) / 1000, Math.round(last[1] * 1000) / 1000]);
+  }
+  return out.length >= 4 ? out : null;
+}
+
+export function simplifyGeometry(geom) {
+  if (!geom || typeof geom !== 'object' || !Array.isArray(geom.coordinates)) return null;
+  if (geom.type === 'Polygon') {
+    const outer = simplifyRing(geom.coordinates[0]);
+    return outer ? { type: 'Polygon', coordinates: [outer] } : null;
+  }
+  if (geom.type === 'MultiPolygon') {
+    const polys = geom.coordinates.slice(0, 4).map(poly => {
+      const outer = Array.isArray(poly) ? simplifyRing(poly[0], 32) : null;
+      return outer ? [outer] : null;
+    }).filter(Boolean);
+    return polys.length ? { type: 'MultiPolygon', coordinates: polys } : null;
+  }
+  return null;
+}
 
 export async function collectNws(fetcher = fetch, now = Date.now) {
   const features = [];
@@ -36,7 +73,8 @@ export async function collectNws(fetcher = fetch, now = Date.now) {
       const source = feature?.properties;
       if (!source || typeof source !== 'object') throw Error('Invalid NWS alert properties');
       const properties = Object.fromEntries(fields.filter(key => Object.hasOwn(source, key)).map(key => [key, source[key]]));
-      features.push({ type: 'Feature', properties });
+      const geometry = simplifyGeometry(feature.geometry);
+      features.push(geometry ? { type: 'Feature', properties, geometry } : { type: 'Feature', properties });
     }
     next = page.pagination?.next;
   }

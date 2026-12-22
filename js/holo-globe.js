@@ -215,7 +215,8 @@
     host.addEventListener('pointerleave', clearHover);
     host.addEventListener('click', inspect);
     function preference() {
-      reduced = motion.matches || document.documentElement.classList.contains('reduce-motion');
+      reduced = motion.matches || document.documentElement.classList.contains('reduce-motion') ||
+        document.documentElement.classList.contains('crisis-mode');
       button.hidden = reduced || !ready;
       button.setAttribute('aria-label', controls[manuallyPaused ? 1 : 0]);
       button.title = button.getAttribute('aria-label');

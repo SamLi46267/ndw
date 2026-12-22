@@ -27,5 +27,12 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
+  ],
+  "shortcuts": [
+    { "name": "Global Alerts", "url": "./#/global", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] },
+    { "name": "China Warnings", "url": "./#/china", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] },
+    { "name": "U.S. Alerts (NWS)", "url": "./#/bulletins", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Rescue Directory", "url": "./#/rescue", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Emergency Tools", "url": "./#/tools", "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }] }
   ]
 }

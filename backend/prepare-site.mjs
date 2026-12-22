@@ -1,4 +1,5 @@
 import { writeAnalysisCatalogs } from './analysis-catalogs.mjs';
+import { buildFeeds } from './build-feeds.mjs';
 import fs from 'node:fs';
 import { buildSourceHealth, writeRecentGdacs } from './source-health.mjs';
 import { buildSearchIndex } from './search-index.mjs';
@@ -37,6 +38,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   fs.writeFileSync(path.join(folder, 'source-health.json'), JSON.stringify(buildSourceHealth(folder)));
   writeRecentGdacs(folder);
   writeAnalysisCatalogs(folder);
+  const feeds = buildFeeds(root);
+  console.log('Feeds built:', JSON.stringify(feeds));
   console.log('Search documents:', search.documents.length);
   console.log('Site ready:', JSON.stringify(health));
 }

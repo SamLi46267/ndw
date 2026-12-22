@@ -238,3 +238,21 @@ test('NWS counts all reports before pagination, deduplicates revisions and ages 
   assert.equal(bulletins.status(feed, now + 1800000).fresh, false);
   assert.equal(bulletins.status(feed, now + bulletins.maxSnapshotAge), null);
 });
+
+test('NWS preserves CAP urgency, certainty, response, category, and Polygon geometry', () => {
+  const poly = { type: 'Polygon', coordinates: [[[-97.1, 32.1], [-96.1, 32.1], [-96.1, 33.1], [-97.1, 32.1]]] };
+  const payload = collection([{
+    ...feature('cap-1', {
+      severity: 'Extreme', urgency: 'Immediate', certainty: 'Observed',
+      response: 'Shelter', category: 'Met'
+    }),
+    geometry: poly
+  }]);
+  const data = bulletins.readFeed(payload, now);
+  assert.equal(data.rows.length, 1);
+  assert.equal(data.rows[0].urgency, 'Immediate');
+  assert.equal(data.rows[0].certainty, 'Observed');
+  assert.equal(data.rows[0].response, 'Shelter');
+  assert.equal(data.rows[0].category, 'Met');
+  assert.deepEqual(data.rows[0].geometry, poly);
+});
