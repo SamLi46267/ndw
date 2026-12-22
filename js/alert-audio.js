@@ -3,7 +3,7 @@
   'use strict';
 
   const SOUND_KEY = 'ndw_alert_sound';
-  const TTS_LOCALES = { zh: 'zh-CN', en: 'en-US', es: 'es-ES', fr: 'fr-FR', it: 'it-IT' };
+  const TTS_LOCALES = { zh: 'zh-CN', en: 'en-US', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', ja: 'ja-JP' };
   let activeButton = null;
 
   function soundEnabled() {

@@ -29,7 +29,7 @@
   }
   const placeKey = value => value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
   function locationIndex(world, regions, waters, language, fallback, allLanguages = false) {
-    const languages = ['zh','en','es','fr','it'];
+    const languages = ['zh','en','es','fr','it','ja'];
     const display = new Intl.DisplayNames([language],{type:'region'});
     const country = (code, name) => /^[A-Z]{2}$/.test(code || '') ? display.of(code) || name : name;
     // Use the same localized place for reports with ISO codes and name-only reports.

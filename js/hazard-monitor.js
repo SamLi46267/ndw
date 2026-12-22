@@ -2,40 +2,41 @@
 (function (root) {
   'use strict';
   const labels = {
-    live: ['实时', 'Live', 'En vivo', 'Direct', 'In diretta'],
-    stale: ['数据不完整或过期', 'Partial or delayed', 'Parcial o con retraso', 'Partiel ou retardé', 'Parziale o in ritardo'],
-    history: ['回放', 'Archive', 'Archivo', 'Archives', 'Archivio'],
-    local: ['当地', 'Local', 'Local', 'Locale', 'Locale'],
-    regions: ['GDACS 涉及国家', 'GDACS reports by country', 'Informes GDACS por país', 'Rapports GDACS par pays', 'Rapporti GDACS per paese'],
-    earthquakes: ['地震', 'Quakes', 'Sismos', 'Séismes', 'Sismi'],
-    noData: ['没有可显示的报告', 'No reports to display', 'Sin informes para mostrar', 'Aucun rapport à afficher', 'Nessun rapporto da mostrare'],
-    previous: ['上一条', 'Previous report', 'Informe anterior', 'Rapport précédent', 'Rapporto precedente'],
-    next: ['下一条', 'Next report', 'Siguiente informe', 'Rapport suivant', 'Rapporto successivo'],
-    pause: ['暂停轮播', 'Pause updates carousel', 'Pausar carrusel', 'Suspendre le défilement', 'Pausa scorrimento'],
-    play: ['自动轮播', 'Rotate reports', 'Alternar informes', 'Faire défiler les rapports', 'Scorri rapporti'],
-    sound: ['新报告提示音', 'Sound for new reports', 'Sonido para nuevos informes', 'Son des nouveaux rapports', 'Suono per nuovi rapporti'],
-    unavailable: ['声音不可用', 'Audio unavailable', 'Audio no disponible', 'Audio indisponible', 'Audio non disponibile'],
-    focus: ['重点', 'Priority', 'Prioridad', 'Priorité', 'Priorità'],
-    timeline: ['报告时间线', 'Report timeline', 'Cronología', 'Chronologie', 'Cronologia'],
-    occurred: ['发震时间', 'Origin time', 'Hora de origen', 'Heure du séisme', 'Ora del sisma'],
-    start: ['报告期开始', 'Period start', 'Inicio del período', 'Début de la période', 'Inizio periodo'],
-    end: ['报告期结束', 'Period end', 'Fin del período', 'Fin de la période', 'Fine periodo'],
-    updated: ['报告更新', 'Report updated', 'Informe actualizado', 'Rapport actualisé', 'Rapporto aggiornato'],
-    verified: ['核查数据源', 'Feed checked', 'Consulta de la fuente', 'Source vérifiée', 'Fonte verificata'],
-    countries: ['报告涉及国家', 'Countries listed', 'Países indicados', 'Pays mentionnés', 'Paesi indicati'],
-    sequence: ['附近地震', 'Nearby earthquakes', 'Sismos cercanos', 'Séismes voisins', 'Sismi vicini'],
+    live: ['实时', 'Live', 'En vivo', 'Direct', 'In diretta', 'リアルタイム'],
+    stale: ['数据不完整或过期', 'Partial or delayed', 'Parcial o con retraso', 'Partiel ou retardé', 'Parziale o in ritardo', '不完全または遅延'],
+    history: ['回放', 'Archive', 'Archivo', 'Archives', 'Archivio', 'アーカイブ'],
+    local: ['当地', 'Local', 'Local', 'Locale', 'Locale', '現地時刻'],
+    regions: ['GDACS 涉及国家', 'GDACS reports by country', 'Informes GDACS por país', 'Rapports GDACS par pays', 'Rapporti GDACS per paese', 'GDACS 国別レポート'],
+    earthquakes: ['地震', 'Quakes', 'Sismos', 'Séismes', 'Sismi', '地震'],
+    noData: ['没有可显示的报告', 'No reports to display', 'Sin informes para mostrar', 'Aucun rapport à afficher', 'Nessun rapporto da mostrare', '表示するレポートがありません'],
+    previous: ['上一条', 'Previous report', 'Informe anterior', 'Rapport précédent', 'Rapporto precedente', '前のレポート'],
+    next: ['下一条', 'Next report', 'Siguiente informe', 'Rapport suivant', 'Rapporto successivo', '次のレポート'],
+    pause: ['暂停轮播', 'Pause updates carousel', 'Pausar carrusel', 'Suspendre le défilement', 'Pausa scorrimento', '自動切り替えを一時停止'],
+    play: ['自动轮播', 'Rotate reports', 'Alternar informes', 'Faire défiler les rapports', 'Scorri rapporti', 'レポートを自動切り替え'],
+    sound: ['新报告提示音', 'Sound for new reports', 'Sonido para nuevos informes', 'Son des nouveaux rapports', 'Suono per nuovi rapporti', '新規レポートの通知音'],
+    unavailable: ['声音不可用', 'Audio unavailable', 'Audio no disponible', 'Audio indisponible', 'Audio non disponibile', '音声を利用できません'],
+    focus: ['重点', 'Priority', 'Prioridad', 'Priorité', 'Priorità', '優先'],
+    timeline: ['报告时间线', 'Report timeline', 'Cronología', 'Chronologie', 'Cronologia', 'レポート時系列'],
+    occurred: ['发震时间', 'Origin time', 'Hora de origen', 'Heure du séisme', 'Ora del sisma', '発生時刻'],
+    start: ['报告期开始', 'Period start', 'Inicio del período', 'Début de la période', 'Inizio periodo', '対象期間開始'],
+    end: ['报告期结束', 'Period end', 'Fin del período', 'Fin de la période', 'Fine periodo', '対象期間終了'],
+    updated: ['报告更新', 'Report updated', 'Informe actualizado', 'Rapport actualisé', 'Rapporto aggiornato', 'レポート更新'],
+    verified: ['核查数据源', 'Feed checked', 'Consulta de la fuente', 'Source vérifiée', 'Fonte verificata', 'データ元確認'],
+    countries: ['报告涉及国家', 'Countries listed', 'Países indicados', 'Pays mentionnés', 'Paesi indicati', '対象国・地域'],
+    sequence: ['附近地震', 'Nearby earthquakes', 'Sismos cercanos', 'Séismes voisins', 'Sismi vicini', '周辺の地震'],
     context: [
       '仅统计当前数据中震中附近 100 公里内、前后各 24 小时的其他地震。空间和时间接近不代表存在因果关系。',
       'Other earthquakes in the loaded data within 100 km and 24 hours either side of this event. Proximity alone cannot establish a connection.',
       'Otros sismos en los datos cargados a menos de 100 km y hasta 24 horas antes o después. La proximidad no implica relación.',
       'Autres séismes chargés dans un rayon de 100 km et dans les 24 h avant ou après. La proximité seule ne prouve pas de lien.',
-      'Altri sismi nei dati caricati entro 100 km e 24 ore prima o dopo. La vicinanza non dimostra un legame.'
+      'Altri sismi nei dati caricati entro 100 km e 24 ore prima o dopo. La vicinanza non dimostra un legame.',
+      '読み込まれたデータ内で、この地震から100 km以内・前後24時間以内に発生した他の地震です。時間・空間的な近接は因果関係を示すものではありません。'
     ],
-    before: ['之前', 'Before', 'Antes', 'Avant', 'Prima'],
-    after: ['之后', 'After', 'Después', 'Après', 'Dopo']
+    before: ['之前', 'Before', 'Antes', 'Avant', 'Prima', '以前'],
+    after: ['之后', 'After', 'Después', 'Après', 'Dopo', '以降']
   };
   function translator(lang) {
-    const index = ['zh', 'en', 'es', 'fr', 'it'].indexOf(lang);
+    const index = ['zh', 'en', 'es', 'fr', 'it', 'ja'].indexOf(lang);
     return key => labels[key][index] || labels[key][1];
   }
   function escape(value) {

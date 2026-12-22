@@ -128,6 +128,30 @@
       offline: 'Sei offline. Non è possibile aggiornare le allerte.', offlineReady: 'Le guide di sicurezza sono salvate per l’uso offline in questo browser.',
       offlinePreparing: 'Visita la pagina online per salvare le guide.', offlineUnsupported: 'Questo browser non supporta il salvataggio offline.',
       notificationLimit: 'I controlli avvengono solo mentre la pagina resta aperta. Le schede in background possono subire ritardi; chiudendo la pagina i controlli si fermano. Non sostituisce le allerte ufficiali di emergenza.'
+    },
+    ja: {
+      localNotices: "地域の警報記録",
+      priorityNotices: "赤・オレンジの警報",
+      noPriority: "前回確認時点で赤またはオレンジの警報はありません",
+      issued: "発表時刻",
+      openNotice: "通知を読む",
+      expired: "有効期間終了",
+      upcoming: "有効期間前",
+      unknown: "有効状態未確認",
+      active: "記載された有効期間内",
+      cancelled: "解除通知",
+      modelWeather: "気象モデル推定値",
+      trendScope: "このブラウザーで確認済みの都市",
+      refreshingWarnings: '公開済みの警報を取得しています…', refreshWarningsFailed: '公開済みの警報を取得できませんでした。',
+      refreshPublished: '公開データを更新', noNewChecks: 'これより新しい都市の確認結果はありません。', updatedCities: '{n} 都市の確認結果を更新しました。', lastNoAlerts: '前回確認時は警報なし', lastAlerts: '前回確認時は警報あり', lastRedAlert: '前回確認時は赤色警報あり',
+      historical: '破線リング：過去の確認', scanCount: '前回確認時の警報数：{n}', historyNotice: '履歴記録のみであり、現在の状況は不明です。過去の警報が現在も有効であると判断したり、過去に0件だったからといって現在安全であると判断したりしないでください。',
+      available: '更新周期内', outdated: 'データが古い可能性', unavailable: 'データを利用できません', lastChecked: '最終確認', neverChecked: '未確認',
+      selectCity: '都市を選択して確認時刻を表示', viewWarnings: 'この都市の警報を見る',
+      hazards: '想定される二次災害', hazardNote: '警報の種類とレベルから推測した可能性のある災害です。発生確率の予報ではありません。公式の案内に従ってください。',
+      original: '公式原文（中国語）', originalLink: '公式ソースを開く', checked: 'データ確認時刻', noticeSummary: '警報の概要',
+      offline: 'オフラインです。警報の更新は利用できません。', offlineReady: '安全ガイドはこのブラウザーでオフライン閲覧できるよう保存されています。',
+      offlinePreparing: 'オンラインでアクセスすると、安全ガイドをオフライン用に保存できます。', offlineUnsupported: 'このブラウザーはオフライン保存に対応していません。',
+      notificationLimit: '通知の確認はこのページを開いている間のみ行われます。バックグラウンドタブでは遅延する場合があり、ページを閉じると停止します。公式の緊急警報の代わりにはなりません。'
     }
   };
   var maxAge = 6 * 60 * 60 * 1000;

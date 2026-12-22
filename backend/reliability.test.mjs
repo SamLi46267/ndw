@@ -17,9 +17,10 @@ test('freshness separates known, outdated, missing and future checks', () => {
   assert.equal(policy.freshness(now - 60000, now), 'available');
   assert.equal(policy.freshness(now - 21600000, now), 'outdated');
   for (const value of [null, undefined, NaN, 0, now + 600000]) assert.equal(policy.freshness(value, now), 'unavailable');
-  for (const lang of ['zh', 'en', 'es', 'fr', 'it']) {
+  for (const lang of ['zh', 'en', 'es', 'fr', 'it', 'ja']) {
     assert.deepEqual(Object.keys(policy.copy[lang]).sort(), Object.keys(policy.copy.en).sort());
-    if (lang !== 'zh') assert(!/[\u3400-\u9fff]/u.test(JSON.stringify(policy.copy[lang])));
+    if (lang === 'ja') assert(/[\u3040-\u30ff]/u.test(JSON.stringify(policy.copy[lang])));
+    else if (lang !== 'zh') assert(!/[\u3400-\u9fff]/u.test(JSON.stringify(policy.copy[lang])));
   }
 });
 
@@ -60,7 +61,7 @@ test('empty, malformed and fully outdated data cannot be published as healthy', 
 
 test('localized summaries do not expose heuristic risk percentages', () => {
   const i18n = module('i18n');
-  for (const lang of ['en', 'es', 'fr', 'it']) {
+  for (const lang of ['en', 'es', 'fr', 'it', 'ja']) {
     const text = i18n.alertSummary({ title: '暴雨橙色预警', type: '暴雨', level: 'orange', risks: [{ key: 'urban_flooding', prob: 82 }] }, lang);
     assert(!text.includes('82') && !text.includes('%'));
   }

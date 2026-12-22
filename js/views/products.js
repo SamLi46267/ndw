@@ -101,7 +101,7 @@
       var g = state.game;
       var name = g === 'aqua' ? t.gameAquaName : t.gamePyroName;
       var how = g === 'aqua' ? t.gameAquaHow : t.gamePyroHow;
-      var help = {zh:'游戏说明',en:'How to play',es:'Cómo jugar',fr:'Comment jouer',it:'Come giocare'}[document.documentElement.lang.split('-')[0]] || 'How to play';
+      var help = {zh:'游戏说明',en:'How to play',es:'Cómo jugar',fr:'Comment jouer',it:'Come giocare',ja:'遊び方'}[document.documentElement.lang.split('-')[0]] || 'How to play';
       function toolbarIcon(icon) {
         const strokes = {
           pause: 'M8 5v14M16 5v14', play: 'M6 4v16l13-8z',

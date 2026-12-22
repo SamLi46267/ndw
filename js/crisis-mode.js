@@ -4,39 +4,39 @@
   'use strict';
 
   const CRISIS_KEY = 'ndw_crisis_mode_v1';
-  const LANGS = ['zh', 'en', 'es', 'fr', 'it'];
+  const LANGS = ['zh', 'en', 'es', 'fr', 'it', 'ja'];
   const COPY = {
-    crisisTitle: ['低带宽应急模式', 'Low-bandwidth crisis mode', 'Modo emergencia (bajo consumo)', 'Mode urgence (bas débit)', 'Modalità emergenza (basso consumo)'],
-    crisisDesc: ['暂停三维地球与重型图表，提高对比度并置顶关注地点与离线指南。', 'Pauses 3D globes and heavy charts, raises readability, and keeps alerts and offline guides accessible.', 'Pausa globos 3D y gráficos pesados para ahorrar batería y datos.', 'Met en pause les globes 3D et graphiques lourds pour économiser batterie et données.', 'Mette in pausa i globi 3D e i grafici pesanti per risparmiare batteria e dati.'],
-    crisisBanner: ['应急低带宽模式已开启', 'Crisis low-bandwidth mode active', 'Modo emergencia activo', 'Mode urgence actif', 'Modalità emergenza attiva'],
-    exitCrisis: ['退出应急模式', 'Exit crisis mode', 'Salir', 'Quitter', 'Esci'],
-    loadCharts: ['按需加载历史数据分析', 'Load historical analytics on demand', 'Cargar análisis histórico', 'Charger l’analyse historique', 'Carica analisi storica'],
-    offlineTitle: ['离线应急包状态', 'Offline readiness', 'Estado sin conexión', 'Préparation hors ligne', 'Prontezza offline'],
-    cachedAssets: ['已缓存核心文件', 'Cached core files', 'Archivos en caché', 'Fichiers en cache', 'File in cache'],
-    rescueReady: ['救援名录可用', 'Rescue directory ready', 'Directorio listo', 'Annuaire prêt', 'Elenco pronto'],
-    savedPlaces: ['已保存地点', 'Saved places', 'Lugares guardados', 'Lieux suivis', 'Luoghi salvati'],
-    refreshKit: ['校验/刷新离线包', 'Verify / refresh offline kit', 'Verificar / actualizar', 'Vérifier / actualiser', 'Verifica / aggiorna'],
-    refreshed: ['离线缓存已校验', 'Offline cache verified', 'Caché verificado', 'Cache vérifié', 'Cache verificata'],
-    backupTitle: ['应急配置备份与恢复', 'Backup & restore (JSON)', 'Copia y restauración (JSON)', 'Sauvegarde et restauration', 'Backup e ripristino (JSON)'],
-    exportBtn: ['导出备份 JSON', 'Export backup JSON', 'Exportar copia JSON', 'Exporter JSON', 'Esporta backup JSON'],
-    importBtn: ['导入备份 JSON', 'Import backup JSON', 'Importar copia JSON', 'Importer JSON', 'Importa backup JSON'],
-    printPlan: ['打印家庭应急计划', 'Print family plan', 'Imprimir plan familiar', 'Imprimer le plan familial', 'Stampa piano familiare'],
-    backupDone: ['备份已导出', 'Backup downloaded', 'Copia descargada', 'Sauvegarde téléchargée', 'Backup scaricato'],
-    restoreDone: ['备份已恢复，请刷新页面', 'Backup restored', 'Copia restaurada', 'Sauvegarde restaurée', 'Backup ripristinato'],
-    restoreInvalid: ['备份文件格式无效，未更改现有数据', 'Invalid backup file; existing data unchanged', 'Archivo inválido; datos sin cambios', 'Fichier invalide ; données inchangées', 'File non valido; dati invariati'],
-    checkinTitle: ['快速报平安 / 求助消息', 'Quick safety check-in message', 'Mensaje rápido de estado', 'Message rapide de sécurité', 'Messaggio rapido di sicurezza'],
-    safeStatus: ['我目前安全', 'I am safe', 'Estoy a salvo', 'Je suis en sécurité', 'Sono al sicuro'],
-    helpStatus: ['我需要协助', 'I need assistance', 'Necesito ayuda', 'J’ai besoin d’aide', 'Ho bisogno di aiuto'],
-    placePlaceholder: ['当前位置或城市（可选）', 'Current location or city (optional)', 'Ubicación o ciudad (opcional)', 'Lieu ou ville (facultatif)', 'Luogo o città (facoltativo)'],
-    includeTime: ['附加当前时间', 'Include timestamp', 'Incluir hora', 'Inclure l’heure', 'Includi data e ora'],
-    copyMsg: ['复制消息', 'Copy message', 'Copiar mensaje', 'Copier le message', 'Copia messaggio'],
-    copyLink: ['复制链接', 'Copy link', 'Copiar enlace', 'Copier le lien', 'Copia link'],
-    linkCopied: ['链接已复制', 'Link copied', 'Enlace copiado', 'Lien copié', 'Link copiato'],
-    shareMsg: ['分享', 'Share', 'Compartir', 'Partager', 'Condividi'],
-    copied: ['消息已复制', 'Message copied', 'Mensaje copiado', 'Message copié', 'Messaggio copiato'],
-    feedsTitle: ['系统状态与开放订阅源 (Atom / GeoJSON)', 'System status & open feeds (Atom / GeoJSON)', 'Estado y canales abiertos (Atom / GeoJSON)', 'État du système et flux ouverts', 'Stato sistema e feed aperti'],
-    yes: ['就绪', 'Ready', 'Listo', 'Prêt', 'Pronto'],
-    no: ['待缓存', 'Not cached', 'Sin caché', 'Non en cache', 'Non in cache']
+    crisisTitle: ['低带宽应急模式', 'Low-bandwidth crisis mode', 'Modo emergencia (bajo consumo)', 'Mode urgence (bas débit)', 'Modalità emergenza (basso consumo)', '低帯域緊急モード'],
+    crisisDesc: ['暂停三维地球与重型图表，提高对比度并置顶关注地点与离线指南。', 'Pauses 3D globes and heavy charts, raises readability, and keeps alerts and offline guides accessible.', 'Pausa globos 3D y gráficos pesados para ahorrar batería y datos.', 'Met en pause les globes 3D et graphiques lourds pour économiser batterie et données.', 'Mette in pausa i globi 3D e i grafici pesanti per risparmiare batteria e dati.', '3D地球儀や重いグラフを一時停止し、視認性を高めて警報とオフラインガイドを優先表示します。'],
+    crisisBanner: ['应急低带宽模式已开启', 'Crisis low-bandwidth mode active', 'Modo emergencia activo', 'Mode urgence actif', 'Modalità emergenza attiva', '低帯域緊急モードが有効です'],
+    exitCrisis: ['退出应急模式', 'Exit crisis mode', 'Salir', 'Quitter', 'Esci', '緊急モードを終了'],
+    loadCharts: ['按需加载历史数据分析', 'Load historical analytics on demand', 'Cargar análisis histórico', 'Charger l’analyse historique', 'Carica analisi storica', '過去の統計分析を読み込む'],
+    offlineTitle: ['离线应急包状态', 'Offline readiness', 'Estado sin conexión', 'Préparation hors ligne', 'Prontezza offline', 'オフライン準備状況'],
+    cachedAssets: ['已缓存核心文件', 'Cached core files', 'Archivos en caché', 'Fichiers en cache', 'File in cache', 'キャッシュ済みコアファイル'],
+    rescueReady: ['救援名录可用', 'Rescue directory ready', 'Directorio listo', 'Annuaire prêt', 'Elenco pronto', '救助ディレクトリ利用可能'],
+    savedPlaces: ['已保存地点', 'Saved places', 'Lugares guardados', 'Lieux suivis', 'Luoghi salvati', '保存した地点'],
+    refreshKit: ['校验/刷新离线包', 'Verify / refresh offline kit', 'Verificar / actualizar', 'Vérifier / actualiser', 'Verifica / aggiorna', 'オフラインパックを確認・更新'],
+    refreshed: ['离线缓存已校验', 'Offline cache verified', 'Caché verificado', 'Cache vérifié', 'Cache verificata', 'オフラインキャッシュを確認しました'],
+    backupTitle: ['应急配置备份与恢复', 'Backup & restore (JSON)', 'Copia y restauración (JSON)', 'Sauvegarde et restauration', 'Backup e ripristino (JSON)', 'バックアップと復元（JSON）'],
+    exportBtn: ['导出备份 JSON', 'Export backup JSON', 'Exportar copia JSON', 'Exporter JSON', 'Esporta backup JSON', 'バックアップ JSON を書き出し'],
+    importBtn: ['导入备份 JSON', 'Import backup JSON', 'Importar copia JSON', 'Importer JSON', 'Importa backup JSON', 'バックアップ JSON を読み込み'],
+    printPlan: ['打印家庭应急计划', 'Print family plan', 'Imprimir plan familiar', 'Imprimer le plan familial', 'Stampa piano familiare', '家族の防災計画を印刷'],
+    backupDone: ['备份已导出', 'Backup downloaded', 'Copia descargada', 'Sauvegarde téléchargée', 'Backup scaricato', 'バックアップを保存しました'],
+    restoreDone: ['备份已恢复，请刷新页面', 'Backup restored', 'Copia restaurada', 'Sauvegarde restaurée', 'Backup ripristinato', 'バックアップを復元しました'],
+    restoreInvalid: ['备份文件格式无效，未更改现有数据', 'Invalid backup file; existing data unchanged', 'Archivo inválido; datos sin cambios', 'Fichier invalide ; données inchangées', 'File non valido; dati invariati', '無効なバックアップファイルです。既存データは変更されていません'],
+    checkinTitle: ['快速报平安 / 求助消息', 'Quick safety check-in message', 'Mensaje rápido de estado', 'Message rapide de sécurité', 'Messaggio rapido di sicurezza', '安否確認・救助要請メッセージ作成'],
+    safeStatus: ['我目前安全', 'I am safe', 'Estoy a salvo', 'Je suis en sécurité', 'Sono al sicuro', '私は無事です'],
+    helpStatus: ['我需要协助', 'I need assistance', 'Necesito ayuda', 'J’ai besoin d’aide', 'Ho bisogno di aiuto', '助けが必要です'],
+    placePlaceholder: ['当前位置或城市（可选）', 'Current location or city (optional)', 'Ubicación o ciudad (opcional)', 'Lieu ou ville (facultatif)', 'Luogo o città (facultativo)', '現在地または都市名（任意）'],
+    includeTime: ['附加当前时间', 'Include timestamp', 'Incluir hora', 'Inclure l’heure', 'Includi data e ora', '現在時刻を含める'],
+    copyMsg: ['复制消息', 'Copy message', 'Copiar mensaje', 'Copier le message', 'Copia messaggio', 'メッセージをコピー'],
+    copyLink: ['复制链接', 'Copy link', 'Copiar enlace', 'Copier le lien', 'Copia link', 'リンクをコピー'],
+    linkCopied: ['链接已复制', 'Link copied', 'Enlace copiado', 'Lien copié', 'Link copiato', 'リンクをコピーしました'],
+    shareMsg: ['分享', 'Share', 'Compartir', 'Partager', 'Condividi', '共有'],
+    copied: ['消息已复制', 'Message copied', 'Mensaje copiado', 'Message copié', 'Messaggio copiato', 'メッセージをコピーしました'],
+    feedsTitle: ['系统状态与开放订阅源 (Atom / GeoJSON)', 'System status & open feeds (Atom / GeoJSON)', 'Estado y canales abiertos (Atom / GeoJSON)', 'État du système et flux ouverts', 'Stato sistema e feed aperti', 'システム状況と公開フィード（Atom / GeoJSON）'],
+    yes: ['就绪', 'Ready', 'Listo', 'Prêt', 'Pronto', '利用可'],
+    no: ['待缓存', 'Not cached', 'Sin caché', 'Non en cache', 'Non in cache', '未キャッシュ']
   };
 
   function t(key, lang = 'en') {
@@ -227,10 +227,10 @@
   function feedsCardHtml(lang = 'en') {
     const i = Math.max(0, LANGS.indexOf(lang));
     const feeds = [
-      [['全球重大灾害（红/橙 GDACS + M5.5+）', 'Global Major (Red/Orange GDACS + M5.5+)', 'Globales graves (GDACS rojo/naranja + M5.5+)', 'Majeurs mondiaux (GDACS rouge/orange + M5.5+)', 'Gravi globali (GDACS rosso/arancione + M5.5+)'][i], 'public-data/feeds/global-major.xml', 'Atom'],
-      [['美国严重与极重预警（NWS）', 'U.S. Severe & Extreme (NWS)', 'EE. UU. graves y extremos (NWS)', 'États-Unis graves et extrêmes (NWS)', 'USA gravi ed estremi (NWS)'][i], 'public-data/feeds/us-severe.xml', 'Atom'],
-      [['中国当前有效预警（WeatherCN）', 'China Active Warnings (WeatherCN)', 'Alertas activas de China (WeatherCN)', 'Alertes actives Chine (WeatherCN)', 'Allerte attive Cina (WeatherCN)'][i], 'public-data/feeds/china-active.xml', 'Atom'],
-      [['全球有效预警统一汇总', 'All Active Alerts (Unified)', 'Todas las alertas activas (unificado)', 'Toutes les alertes actives (unifié)', 'Tutte le allerte attive (unificato)'][i], 'public-data/feeds/all-active.geojson', 'GeoJSON']
+      [['全球重大灾害（红/橙 GDACS + M5.5+）', 'Global Major (Red/Orange GDACS + M5.5+)', 'Globales graves (GDACS rojo/naranja + M5.5+)', 'Majeurs mondiaux (GDACS rouge/orange + M5.5+)', 'Gravi globali (GDACS rosso/arancione + M5.5+)', '世界の重大災害（GDACS 赤・橙 + M5.5+）'][i], 'public-data/feeds/global-major.xml', 'Atom'],
+      [['美国严重与极重预警（NWS）', 'U.S. Severe & Extreme (NWS)', 'EE. UU. graves y extremos (NWS)', 'États-Unis graves et extrêmes (NWS)', 'USA gravi ed estremi (NWS)', '米国の深刻・極めて重大な警報（NWS）'][i], 'public-data/feeds/us-severe.xml', 'Atom'],
+      [['中国当前有效预警（WeatherCN）', 'China Active Warnings (WeatherCN)', 'Alertas activas de China (WeatherCN)', 'Alertes actives Chine (WeatherCN)', 'Allerte attive Cina (WeatherCN)', '中国の現在有効な警報（WeatherCN）'][i], 'public-data/feeds/china-active.xml', 'Atom'],
+      [['全球有效预警统一汇总', 'All Active Alerts (Unified)', 'Todas las alertas activas (unificado)', 'Toutes les alertes actives (unifié)', 'Tutte le allerte attive (unificato)', '世界の有効警報統合フィード'][i], 'public-data/feeds/all-active.geojson', 'GeoJSON']
     ];
     return '<div class="feed-sub-list">' + feeds.map(([label, path, kind]) =>
       '<div class="feed-sub-item"><div><strong>' + esc(label) + '</strong> <small>(' + kind + ')</small><br><code>' + esc(path) + '</code></div>' +

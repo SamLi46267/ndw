@@ -17,23 +17,28 @@ const regional = require('../js/regional-feeds.js');
 
 const CJK = /[\u4e00-\u9fff]/;
 
-test('alert-intelligence formats CAP badges, countdowns, MMI scale, tsunami banner, and briefs across all 5 languages', () => {
+const KANA = /[\u3040-\u30ff]/;
+
+test('alert-intelligence formats CAP badges, countdowns, MMI scale, tsunami banner, and briefs across all 6 languages', () => {
   const now = Date.parse('2026-12-20T12:00:00Z');
-  for (const lang of ['zh', 'en', 'es', 'fr', 'it']) {
+  for (const lang of ['zh', 'en', 'es', 'fr', 'it', 'ja']) {
     const cap = intel.capBadgesHtml({ urgency: 'Immediate', certainty: 'Observed', response: 'Evacuate' }, lang);
     assert.match(cap, /cap-chip/);
     assert.match(cap, /data-cap-tone="urgent"/);
-    if (lang !== 'zh') assert.equal(CJK.test(cap), false, `CJK leak in CAP badges for ${lang}`);
+    if (lang === 'ja') assert.equal(KANA.test(cap), true, 'Expected Japanese kana in CAP badges');
+    else if (lang !== 'zh') assert.equal(CJK.test(cap), false, `CJK leak in CAP badges for ${lang}`);
 
     const cdFuture = intel.countdownText(now + 2 * 3600000 + 15 * 60000, lang, now);
     assert.ok(cdFuture.includes('2') && cdFuture.includes('15'));
     const cdExp = intel.countdownText(now - 60000, lang, now);
     assert.ok(cdExp.length > 0);
-    if (lang !== 'zh') assert.equal(CJK.test(cdFuture + cdExp), false, `CJK leak in countdown for ${lang}`);
+    if (lang === 'ja') assert.equal(KANA.test(cdFuture + cdExp), true, 'Expected Japanese kana in countdown');
+    else if (lang !== 'zh') assert.equal(CJK.test(cdFuture + cdExp), false, `CJK leak in countdown for ${lang}`);
 
     const mmi = intel.mmiScaleLabel(5.4, lang);
     assert.match(mmi, /MMI V \(5\.4\)/);
-    if (lang !== 'zh') assert.equal(CJK.test(mmi), false);
+    if (lang === 'ja') assert.equal(mmi.includes('中程度'), true, 'Expected Japanese MMI label');
+    else if (lang !== 'zh') assert.equal(CJK.test(mmi), false);
 
     const impact = intel.quakeImpactHtml({ tsunami: true, mmi: 6.2, felt: 142 }, lang);
     assert.match(impact, /tsunami-banner/);
@@ -98,12 +103,13 @@ test('backup validation accepts valid GeoWarning backups and rejects malformed p
   assert.equal(crisis.validateBackupObject({ app: 'GeoWarning', version: 1, data: { family_plan: '{bad' } }), null);
   assert.equal(crisis.validateBackupObject(null), null);
 
-  for (const lang of ['zh', 'en', 'es', 'fr', 'it']) {
+  for (const lang of ['zh', 'en', 'es', 'fr', 'it', 'ja']) {
     const safeMsg = crisis.formatCheckinMessage('safe', 'Tokyo', true, lang);
     const helpMsg = crisis.formatCheckinMessage('help', 'Osaka', false, lang);
     assert.ok(safeMsg.includes('Tokyo') && safeMsg.includes('[GeoWarning]'));
     assert.ok(helpMsg.includes('Osaka'));
-    if (lang !== 'zh') assert.equal(CJK.test(safeMsg + helpMsg), false);
+    if (lang === 'ja') assert.equal(KANA.test(safeMsg + helpMsg), true);
+    else if (lang !== 'zh') assert.equal(CJK.test(safeMsg + helpMsg), false);
   }
 });
 

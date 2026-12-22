@@ -41,16 +41,16 @@
   }
 
   function projectionControls() {
-    const index = Math.max(0, ['zh', 'en', 'es', 'fr', 'it'].indexOf(lang()));
+    const index = Math.max(0, ['zh', 'en', 'es', 'fr', 'it', 'ja'].indexOf(lang()));
     const country = state.country;
     const hints = unavailable3D
-      ? ['此设备暂不支持三维显示', '3D unavailable on this device', '3D no disponible', '3D indisponible', '3D non disponibile']
-      : ['拖动旋转 · 点击标记查看报告', 'Drag to rotate · Select a marker for details', 'Gira y selecciona un marcador', 'Faites pivoter et sélectionnez un repère', 'Ruota e seleziona un indicatore'];
+      ? ['此设备暂不支持三维显示', '3D unavailable on this device', '3D no disponible', '3D indisponible', '3D non disponibile', 'この端末では3D表示を利用できません']
+      : ['拖动旋转 · 点击标记查看报告', 'Drag to rotate · Select a marker for details', 'Gira y selecciona un marcador', 'Faites pivoter et sélectionnez un repère', 'Ruota e seleziona un indicatore', 'ドラッグで回転 · マーカー選択で詳細表示'];
     const panelToggle = (state.sideCollapsed
-      ? ['显示事件列表', 'Show events', 'Mostrar eventos', 'Afficher la liste', 'Mostra eventi']
-      : ['收起事件列表', 'Hide events', 'Ocultar eventos', 'Masquer la liste', 'Nascondi eventi'])[index];
-    const plateLabel = ['板块边界', 'Tectonic plates', 'Placas tectónicas', 'Plaques tectoniques', 'Placche tettoniche'][index];
-    const radiiLabel = ['关注半径', 'Watch radii', 'Radios de vigilancia', 'Rayons de veille', 'Raggi di controllo'][index];
+      ? ['显示事件列表', 'Show events', 'Mostrar eventos', 'Afficher la liste', 'Mostra eventi', '一覧を表示']
+      : ['收起事件列表', 'Hide events', 'Ocultar eventos', 'Masquer la liste', 'Nascondi eventi', '一覧を隠す'])[index];
+    const plateLabel = ['板块边界', 'Tectonic plates', 'Placas tectónicas', 'Plaques tectoniques', 'Placche tettoniche', 'プレート境界'][index];
+    const radiiLabel = ['关注半径', 'Watch radii', 'Radios de vigilancia', 'Rayons de veille', 'Raggi di controllo', '監視半径'][index];
     const majorLabel = window.NDAlertIntel?.t('majorOnly', lang()) || 'Major / Urgent only';
     return '<div class="map-projection">' + ['3d', '2d'].map(mode =>
       '<button type="button" data-g="projection" data-v="' + mode + '" aria-pressed="' + (mode === projection) + '">' + mode.toUpperCase() + '</button>'
@@ -202,23 +202,23 @@
   function lang() { return state.ctx.lang(); }
 
   var mapLabels = {
-    controls: ['地图筛选与图层', 'Map filters and layers', 'Filtros y capas del mapa', 'Filtres et couches de la carte', 'Filtri e livelli della mappa'],
-    cities: ['城市位置', 'City locations', 'Ubicaciones de ciudades', 'Emplacement des villes', 'Posizioni delle città'],
-    flag: ['海啸标记', 'Tsunami flags', 'Indicadores de tsunami', 'Indicateurs de tsunami', 'Indicatori di tsunami'],
-    flagMeaning: ['地震记录中的海啸标记用于提示查阅海啸信息。请查看官方公告以确认警报状态。', 'An earthquake record’s tsunami flag points readers to tsunami information. Check official bulletins for warning status.', 'El indicador de un registro sísmico remite a información sobre tsunamis. Consulta los boletines oficiales para conocer el estado de las alertas.', 'L’indicateur d’une fiche sismique renvoie aux informations sur les tsunamis. Consultez les bulletins officiels pour connaître les alertes en vigueur.', 'L’indicatore in una scheda sismica rimanda a informazioni sugli tsunami. Consulta i bollettini ufficiali per lo stato delle allerte.'],
-    tsunamiCentre: ['海啸官方公告', 'Official tsunami bulletins', 'Boletines oficiales de tsunami', 'Bulletins officiels sur les tsunamis', 'Bollettini ufficiali sugli tsunami'],
-    glossary: ['USGS 字段说明', 'USGS field definitions', 'Definiciones de campos del USGS', 'Définitions des champs de l’USGS', 'Definizioni dei campi USGS'],
-    flagged: ['来源已标记', 'Flagged by source', 'Marcado por la fuente', 'Signalé par la source', 'Segnalato dalla fonte'],
-    unflagged: ['来源未标记', 'No source flag', 'Sin indicador de la fuente', 'Aucun indicateur de la source', 'Nessun indicatore della fonte'],
-    significance: ['显著性评分', 'Significance score', 'Puntuación de relevancia', 'Indice d’importance', 'Indice di rilevanza'],
-    recent: ['近期地震', 'Recent earthquakes', 'Terremotos recientes', 'Séismes récents', 'Terremoti recenti'],
-    list: ['地图上的报告', 'Mapped reports', 'Informes en el mapa', 'Rapports sur la carte', 'Rapporti sulla mappa'],
-    overdue: ['地震快照已过期或采集时间未知。请查看事件时间及官方来源。', 'The earthquake snapshot is overdue or has no verified collection time. Check event times and the source.', 'Los datos sísmicos están atrasados o carecen de una hora de consulta verificada. Consulta las horas de los eventos y la fuente.', 'Les données sismiques sont en retard ou la date de collecte est inconnue. Consultez les heures des événements et la source.', 'I dati sismici sono in ritardo o privi di un orario di raccolta verificato. Controlla gli orari degli eventi e la fonte.'],
-    lastListed: ['上次列出', 'Last listed', 'En la última lista', 'Dernière liste', 'Nell’ultimo elenco'],
-    significanceFilter: ['M4.5 及以上', 'Magnitude 4.5 and above', 'Magnitud 4,5 o superior', 'Magnitude de 4,5 ou plus', 'Magnitudo di almeno 4,5'],
-    unknown: ['未报告', 'Unreported', 'Sin informar', 'Non indiqué', 'Non segnalato']
+    controls: ['地图筛选与图层', 'Map filters and layers', 'Filtros y capas del mapa', 'Filtres et couches de la carte', 'Filtri e livelli della mappa', '地図フィルターとレイヤー'],
+    cities: ['城市位置', 'City locations', 'Ubicaciones de ciudades', 'Emplacement des villes', 'Posizioni delle città', '都市の位置'],
+    flag: ['海啸标记', 'Tsunami flags', 'Indicadores de tsunami', 'Indicateurs de tsunami', 'Indicatori di tsunami', '津波フラグ'],
+    flagMeaning: ['地震记录中的海啸标记用于提示查阅海啸信息。请查看官方公告以确认警报状态。', 'An earthquake record’s tsunami flag points readers to tsunami information. Check official bulletins for warning status.', 'El indicador de un registro sísmico remite a información sobre tsunamis. Consulta los boletines oficiales para conocer el estado de las alertas.', 'L’indicateur d’une fiche sismique renvoie aux informations sur les tsunamis. Consultez les bulletins officiels pour connaître les alertes en vigueur.', 'L’indicatore in una scheda sismica rimanda a informazioni sugli tsunami. Consulta i bollettini ufficiali per lo stato delle allerte.', '地震記録の津波フラグは津波情報の確認を促す表示です。警報状況は公式発表を確認してください。'],
+    tsunamiCentre: ['海啸官方公告', 'Official tsunami bulletins', 'Boletines oficiales de tsunami', 'Bulletins officiels sur les tsunamis', 'Bollettini ufficiali sugli tsunami', '公式津波情報'],
+    glossary: ['USGS 字段说明', 'USGS field definitions', 'Definiciones de campos del USGS', 'Définitions des champs de l’USGS', 'Definizioni dei campi USGS', 'USGS 項目定義'],
+    flagged: ['来源已标记', 'Flagged by source', 'Marcado por la fuente', 'Signalé par la source', 'Segnalato dalla fonte', 'データ元フラグあり'],
+    unflagged: ['来源未标记', 'No source flag', 'Sin indicador de la fuente', 'Aucun indicateur de la source', 'Nessun indicatore della fonte', 'データ元フラグなし'],
+    significance: ['显著性评分', 'Significance score', 'Puntuación de relevancia', 'Indice d’importance', 'Indice di rilevanza', '重要度スコア'],
+    recent: ['近期地震', 'Recent earthquakes', 'Terremotos recientes', 'Séismes récents', 'Terremoti recenti', '最近の地震'],
+    list: ['地图上的报告', 'Mapped reports', 'Informes en el mapa', 'Rapports sur la carte', 'Rapporti sulla mappa', '地図上のレポート'],
+    overdue: ['地震快照已过期或采集时间未知。请查看事件时间及官方来源。', 'The earthquake snapshot is overdue or has no verified collection time. Check event times and the source.', 'Los datos sísmicos están atrasados o carecen de una hora de consulta verificada. Consulta las horas de los eventos y la fuente.', 'Les données sismiques sont en retard ou la date de collecte est inconnue. Consultez les heures des événements et la source.', 'I dati sismici sono in ritardo o privi di un orario di raccolta verificato. Controlla gli orari degli eventi e la fonte.', '地震スナップショットの更新が遅延しているか確認時刻が不明です。発生時刻と公式データ元を確認してください。'],
+    lastListed: ['上次列出', 'Last listed', 'En la última lista', 'Dernière liste', 'Nell’ultimo elenco', '前回掲載'],
+    significanceFilter: ['M4.5 及以上', 'Magnitude 4.5 and above', 'Magnitud 4,5 o superior', 'Magnitude de 4,5 ou plus', 'Magnitudo di almeno 4,5', 'M4.5 以上'],
+    unknown: ['未报告', 'Unreported', 'Sin informar', 'Non indiqué', 'Non segnalato', '未報告']
   };
-  function label(key) { return mapLabels[key][Math.max(0, ['zh', 'en', 'es', 'fr', 'it'].indexOf(lang()))]; }
+  function label(key) { return mapLabels[key][Math.max(0, ['zh', 'en', 'es', 'fr', 'it', 'ja'].indexOf(lang()))]; }
 
   function fetchJson(url) {
     return fetch(url, { cache: 'no-cache' }).then(function (r) {

@@ -6,7 +6,8 @@
     zh: ['播放', '暂停', '后退', '全部日期', '播放速度', '地震发生时间和 GDACS 报告日期 · UTC · 跳过无记录日期'],
     es: ['Reproducir', 'Pausa', 'Atrás', 'Todas las fechas', 'Velocidad', 'Sismos e informes GDACS · UTC · Se omiten días sin registros'],
     fr: ['Lecture', 'Pause', 'Retour', 'Toutes les dates', 'Vitesse', 'Séismes et rapports GDACS · UTC · Jours sans données omis'],
-    it: ['Riproduci', 'Pausa', 'Indietro', 'Tutte le date', 'Velocità', 'Terremoti e rapporti GDACS · UTC · Giorni senza dati saltati']
+    it: ['Riproduci', 'Pausa', 'Indietro', 'Tutte le date', 'Velocità', 'Terremoti e rapporti GDACS · UTC · Giorni senza dati saltati'],
+    ja: ['再生', '一時停止', '戻る', '全期間', '再生速度', '地震発生時刻と GDACS 報告日 · UTC · 記録のない日はスキップ']
   };
 
   function frames(quakes, gdacs, start, end) {

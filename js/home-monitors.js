@@ -2,15 +2,15 @@
 (function (root) {
   'use strict';
   const labels = {
-    quakes: ['地震 · 24 小时', 'Earthquakes · 24h', 'Sismos · 24 h', 'Séismes · 24 h', 'Sismi · 24 h'],
-    events: ['GDACS 事件', 'GDACS events', 'Eventos GDACS', 'Événements GDACS', 'Eventi GDACS'],
-    warned: ['有预警的城市', 'Cities with alerts', 'Ciudades con alertas', 'Villes en alerte', 'Città in allerta'],
-    notices: ['未到期通告', 'Unexpired notices', 'Avisos sin caducar', 'Bulletins non expirés', 'Bollettini non scaduti'],
-    priority: ['严重或极重', 'Severe or extreme', 'Graves o extremos', 'Graves ou extrêmes', 'Gravi o estremi'],
-    partial: ['部分数据', 'Partial data', 'Datos parciales', 'Données partielles', 'Dati parziali'],
-    previous: ['上次记录', 'Last reported', 'Último informe', 'Dernier relevé', 'Ultimo dato'],
-    latest: ['最近查询', 'Latest check', 'Última consulta', 'Dernier contrôle', 'Ultimo controllo'],
-    current: ['已更新', 'Current', 'Actual', 'À jour', 'Aggiornato']
+    quakes: ['地震 · 24 小时', 'Earthquakes · 24h', 'Sismos · 24 h', 'Séismes · 24 h', 'Sismi · 24 h', '地震 · 24時間'],
+    events: ['GDACS 事件', 'GDACS events', 'Eventos GDACS', 'Événements GDACS', 'Eventi GDACS', 'GDACS イベント'],
+    warned: ['有预警的城市', 'Cities with alerts', 'Ciudades con alertas', 'Villes en alerte', 'Città in allerta', '警報のある都市'],
+    notices: ['未到期通告', 'Unexpired notices', 'Avisos sin caducar', 'Bulletins non expirés', 'Bollettini non scaduti', '有効な通知'],
+    priority: ['严重或极重', 'Severe or extreme', 'Graves o extremos', 'Graves ou extrêmes', 'Gravi o estremi', '深刻・極めて重大'],
+    partial: ['部分数据', 'Partial data', 'Datos parciales', 'Données partielles', 'Dati parziali', '一部データ'],
+    previous: ['上次记录', 'Last reported', 'Último informe', 'Dernier relevé', 'Ultimo dato', '最終報告'],
+    latest: ['最近查询', 'Latest check', 'Última consulta', 'Dernier contrôle', 'Ultimo controllo', '最終確認'],
+    current: ['已更新', 'Current', 'Actual', 'À jour', 'Aggiornato', '最新']
   };
   const sources = Object.create(null);
   const due = Object.create(null);
@@ -35,7 +35,7 @@
     const feeds = root.NDGlobalFeeds;
     const nws = root.NDLiveBulletins;
     const published = { publishedOnly: true };
-    const index = ['zh', 'en', 'es', 'fr', 'it'].indexOf(lang);
+    const index = ['zh', 'en', 'es', 'fr', 'it', 'ja'].indexOf(lang);
     const label = key => labels[key]?.[index] || labels[key]?.[1] || root.NDAlertTools.t(key, lang);
 
     function metric(value, name) {

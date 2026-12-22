@@ -46,6 +46,15 @@
       retry: 'Salva offline',
       verify: 'Verifica i file',
       limits: 'Gli avvisi in tempo reale e i link esterni richiedono una connessione.'
+    },
+    ja: {
+      checking: 'オフライン用ガイドを準備しています…',
+      ready: '安全ガイド、緊急ツール、救援ディレクトリをこの端末に保存しました。',
+      failed: 'オフライン用ファイルが不完全です。再接続して保存を完了してください。',
+      unavailable: 'このブラウザーではオフライン保存を利用できません。',
+      retry: 'オフライン保存',
+      verify: '保存済みファイルを確認',
+      limits: 'リアルタイム警報や外部リンクの利用にはインターネット接続が必要です。'
     }
   };
   const supported = 'serviceWorker' in navigator && 'caches' in window;

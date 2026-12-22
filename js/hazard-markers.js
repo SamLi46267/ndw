@@ -158,7 +158,7 @@
   }
 
   function title(lang) {
-    return ({zh:'地图报告', en:'Map reports', es:'Informes del mapa',fr:'Rapports de la carte',it:'Segnalazioni sulla mappa'})[lang] || 'Map reports';
+    return ({zh:'地图报告', en:'Map reports', es:'Informes del mapa',fr:'Rapports de la carte',it:'Segnalazioni sulla mappa',ja:'地図レポート'})[lang] || 'Map reports';
   }
   function describe(row, lang) {
     const date = row.at && new Date(row.at);

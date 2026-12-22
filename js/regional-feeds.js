@@ -3,24 +3,24 @@
 (function (root) {
   'use strict';
 
-  const LANGS = ['zh', 'en', 'es', 'fr', 'it'];
+  const LANGS = ['zh', 'en', 'es', 'fr', 'it', 'ja'];
   const MAX_FRESH_MS = 2 * 3600000;
   const COPY = {
-    title: ['区域官方预警（欧洲 · 日本）', 'Regional official warnings (Europe · Japan)', 'Alertas oficiales regionales (Europa · Japón)', 'Alertes officielles régionales (Europe · Japon)', 'Allerte ufficiali regionali (Europa · Giappone)'],
-    europe: ['欧洲 MeteoAlarm', 'Europe · MeteoAlarm', 'Europa · MeteoAlarm', 'Europe · MeteoAlarm', 'Europa · MeteoAlarm'],
-    japan: ['日本气象厅 JMA', 'Japan · JMA', 'Japón · JMA', 'Japon · JMA', 'Giappone · JMA'],
-    europeSub: ['30+ 欧洲国家官方气象预警', 'Official warnings across 30+ European agencies', 'Avisos oficiales de más de 30 países europeos', 'Alertes officielles de plus de 30 pays européens', 'Allerte ufficiali di oltre 30 paesi europei'],
-    japanSub: ['地震烈度与海啸官方信息', 'Official seismic & tsunami advisories', 'Avisos sísmicos y de tsunami oficiales', 'Bulletins sismiques et tsunamis officiels', 'Bollettini sismici e tsunami ufficiali'],
-    awaiting: ['等待首次定时采集', 'Awaiting first scheduled check', 'Esperando la primera consulta', 'En attente du premier relevé', 'In attesa del primo controllo'],
-    outdated: ['数据已延迟', 'Outdated', 'Desactualizado', 'Obsolète', 'Non aggiornato'],
-    current: ['已更新', 'Current', 'Actual', 'À jour', 'Aggiornato'],
-    unavailable: ['暂不可用', 'Unavailable', 'No disponible', 'Indisponible', 'Non disponibile'],
-    emptyFresh: ['上次核查时无有效预警', 'No active alerts at last check', 'Sin alertas activas en el último control', 'Aucune alerte active au dernier contrôle', 'Nessuna allerta attiva all’ultimo controllo'],
-    openAll: ['查看区域详情', 'View regional feed', 'Ver fuente regional', 'Voir le flux régional', 'Apri feed regionale'],
-    officialSite: ['官方入口', 'Official portal', 'Portal oficial', 'Portail officiel', 'Portale ufficiale'],
-    lastCheck: ['最近核查', 'Last checked', 'Última consulta', 'Dernier contrôle', 'Ultimo controllo'],
-    backHome: ['返回首页', 'Back to home', 'Volver al inicio', 'Retour à l’accueil', 'Torna alla home'],
-    alertsCount: ['条记录', 'alerts', 'alertas', 'alertes', 'allerte']
+    title: ['区域官方预警（欧洲 · 日本）', 'Regional official warnings (Europe · Japan)', 'Alertas oficiales regionales (Europa · Japón)', 'Alertes officielles régionales (Europe · Japon)', 'Allerte ufficiali regionali (Europa · Giappone)', '地域の公式警報（ヨーロッパ・日本）'],
+    europe: ['欧洲 MeteoAlarm', 'Europe · MeteoAlarm', 'Europa · MeteoAlarm', 'Europe · MeteoAlarm', 'Europa · MeteoAlarm', 'ヨーロッパ · MeteoAlarm'],
+    japan: ['日本气象厅 JMA', 'Japan · JMA', 'Japón · JMA', 'Japon · JMA', 'Giappone · JMA', '日本 · 気象庁（JMA）'],
+    europeSub: ['30+ 欧洲国家官方气象预警', 'Official warnings across 30+ European agencies', 'Avisos oficiales de más de 30 países europeos', 'Alertes officielles de plus de 30 pays européens', 'Allerte ufficiali di oltre 30 paesi europei', 'ヨーロッパ30か国以上の公式気象警報'],
+    japanSub: ['地震烈度与海啸官方信息', 'Official seismic & tsunami advisories', 'Avisos sísmicos y de tsunami oficiales', 'Bulletins sismiques et tsunamis officiels', 'Bollettini sismici e tsunami ufficiali', '地震情報・津波注意報などの公式情報'],
+    awaiting: ['等待首次定时采集', 'Awaiting first scheduled check', 'Esperando la primera consulta', 'En attente du premier relevé', 'In attesa del primo controllo', '初回の定期取得待ち'],
+    outdated: ['数据已延迟', 'Outdated', 'Desactualizado', 'Obsolète', 'Non aggiornato', '更新遅延'],
+    current: ['已更新', 'Current', 'Actual', 'À jour', 'Aggiornato', '最新'],
+    unavailable: ['暂不可用', 'Unavailable', 'No disponible', 'Indisponible', 'Non disponibile', '利用不可'],
+    emptyFresh: ['上次核查时无有效预警', 'No active alerts at last check', 'Sin alertas activas en el último control', 'Aucune alerte active au dernier contrôle', 'Nessuna allerta attiva all’ultimo controllo', '最終確認時点では有効な警報なし'],
+    openAll: ['查看区域详情', 'View regional feed', 'Ver fuente regional', 'Voir le flux régional', 'Apri feed regionale', '地域フィードを見る'],
+    officialSite: ['官方入口', 'Official portal', 'Portal oficial', 'Portail officiel', 'Portale ufficiale', '公式ポータル'],
+    lastCheck: ['最近核查', 'Last checked', 'Última consulta', 'Dernier contrôle', 'Ultimo controllo', '最終確認'],
+    backHome: ['返回首页', 'Back to home', 'Volver al inicio', 'Retour à l’accueil', 'Torna alla home', 'ホームに戻る'],
+    alertsCount: ['条记录', 'alerts', 'alertas', 'alertes', 'allerte', '件']
   };
 
   function t(key, lang = 'en') {

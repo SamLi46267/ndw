@@ -103,6 +103,21 @@
       mapPan: 'Su uno schermo piccolo, scorri la mappa in orizzontale per vedere tutti gli stati.', mapUnknown: 'Dati sulle allerte non disponibili',
       severity: { extreme: 'Estrema', severe: 'Grave', moderate: 'Moderata', minor: 'Lieve' },
       cadence: 'Aggiornamento ogni 10 minuti mentre la pagina è visibile.'
+    },
+    ja: {
+      title: '米国の気象警報', lead: '米国国立気象局（NWS）の対象陸上・海域向け公式情報を原文で表示します。新しい順に表示され、州または準州で絞り込めます。',
+      viewAll: '米国の全警報を見る', allTitle: '米国の全気象警報', backToMap: '米国警報マップ',
+      filter: '州・準州', all: '対象地域すべて', refresh: '更新', map: 'NWS 公式マップ',
+      loading: 'NWS を確認中…', failed: 'NWS に接続できません。最新の警報は公式マップで確認してください。',
+      empty: 'この応答には条件に一致する有効なメッセージがありません。', issued: '発表', expires: '有効期限', issuer: '発表機関',
+      lastTitle: '期限内の警報一覧', noMatches: '一致する警報はありません',
+      updated: 'データ元の最終更新', agency: '公式メッセージ', instructions: '発表機関からの指示',
+      published: 'NWS 公開スナップショット', overdue: 'スナップショットの更新が遅延しています',
+      mapTitle: "州別の警報", mapHelp: "州を選択すると一覧を絞り込みます。色は NWS がその州について報告している最高重大度を示します。", mapCount: "警報件数", bulletinsTitle: "有効な警報一覧", mapFailed: "地図を利用できません",
+      mapHighest: '報告されている最高重大度', mapClear: '有効な警報なし', mapSeverityUnknown: '重大度不明',
+      mapPan: '小さな画面では地図を横にスクロールして全州を確認できます。', mapUnknown: '警報データを利用できません',
+      severity: { extreme: '極めて重大', severe: '重大', moderate: '中程度', minor: '軽微' },
+      cadence: 'ページ表示中は10分ごとに確認します。'
     }
   };
 
@@ -339,10 +354,10 @@
   }
 
   function mapPanel(t, lang) {
-    const locale = Math.max(0, ['zh', 'en', 'es', 'fr', 'it'].indexOf(lang));
-    const territories = ['美国属地', 'U.S. territories', 'Territorios de EE. UU.', 'Territoires américains', 'Territori degli Stati Uniti'][locale];
-    const otherCountries = ['其他国家', 'Other countries', 'Otros países', 'Autres pays', 'Altri paesi'][locale];
-    const polyLabel = ['预警多边形', 'Warning polygons', 'Polígonos de alerta', 'Polygones d’alerte', 'Poligoni di allerta'][locale];
+    const locale = Math.max(0, ['zh', 'en', 'es', 'fr', 'it', 'ja'].indexOf(lang));
+    const territories = ['美国属地', 'U.S. territories', 'Territorios de EE. UU.', 'Territoires américains', 'Territori degli Stati Uniti', '米国準州'][locale];
+    const otherCountries = ['其他国家', 'Other countries', 'Otros países', 'Autres pays', 'Altri paesi', 'その他の国'][locale];
+    const polyLabel = ['预警多边形', 'Warning polygons', 'Polígonos de alerta', 'Polygones d’alerte', 'Poligoni di allerta', '警報ポリゴン'][locale];
     return '<section class="bulletin-map-card" aria-labelledby="nwsMapTitle">' +
         '<div class="bulletin-map-heading"><h2 id="nwsMapTitle">' + (root.ND_ICONS?.iGlobe || '') + t.mapTitle + '</h2>' +
         explanations.disclosure(lang, 'us-map-controls', t.mapTitle, [tools.t('activateHint', lang), t.mapHelp, t.mapPan]) +

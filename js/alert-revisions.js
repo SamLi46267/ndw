@@ -3,24 +3,24 @@
   'use strict';
 
   const labels = {
-    changes: ['预警更新', 'What changed', 'Qué cambió', 'Ce qui a changé', 'Che cosa è cambiato'],
-    raised: ['级别升高', 'Severity increased', 'Aumentó la gravedad', 'Gravité accrue', 'Gravità aumentata'],
-    lowered: ['级别降低', 'Severity decreased', 'Disminuyó la gravedad', 'Gravité réduite', 'Gravità diminuita'],
-    expanded: ['范围扩大', 'Area expanded', 'Se amplió el área', 'Zone élargie', 'Area estesa'],
-    areaChanged: ['范围变更', 'Area changed', 'Cambió el área', 'Zone modifiée', 'Area modificata'],
-    extended: ['有效期延长', 'Expiry extended', 'Se amplió la vigencia', 'Validité prolongée', 'Scadenza posticipata'],
-    shortened: ['有效期缩短', 'Expiry shortened', 'Se acortó la vigencia', 'Validité raccourcie', 'Scadenza anticipata'],
-    periodChanged: ['报告时段变更', 'Reported period changed', 'Cambió el período informado', 'Période signalée modifiée', 'Periodo segnalato modificato'],
-    cancelled: ['已取消', 'Canceled', 'Cancelado', 'Annulé', 'Annullato'],
-    cancellations: ['近期取消的预警', 'Recent cancellations', 'Cancelaciones recientes', 'Annulations récentes', 'Annullamenti recenti'],
-    revised: ['发布方已更新', 'Updated by issuer', 'Actualizado por el emisor', 'Mis à jour par l’émetteur', 'Aggiornato dall’ente'],
-    instructions: ['发布方指引', 'Instructions from the issuing agency', 'Indicaciones del organismo emisor', 'Consignes de l’organisme émetteur', 'Istruzioni dell’ente emittente'],
-    guidance: ['一般防护建议', 'General safety guidance', 'Consejos generales de seguridad', 'Conseils généraux de sécurité', 'Consigli generali di sicurezza'],
-    starts: ['生效时间', 'Effective from', 'Vigente desde', 'En vigueur à partir de', 'In vigore da'],
-    expires: ['失效时间', 'Expires', 'Vence', 'Expire', 'Scade'],
-    area: ['影响区域', 'Affected area', 'Zona afectada', 'Zone touchée', 'Area interessata']
+    changes: ['预警更新', 'What changed', 'Qué cambió', 'Ce qui a changé', 'Che cosa è cambiato', '更新内容'],
+    raised: ['级别升高', 'Severity increased', 'Aumentó la gravedad', 'Gravité accrue', 'Gravità aumentata', 'レベル引き上げ'],
+    lowered: ['级别降低', 'Severity decreased', 'Disminuyó la gravedad', 'Gravité réduite', 'Gravità diminuita', 'レベル引き下げ'],
+    expanded: ['范围扩大', 'Area expanded', 'Se amplió el área', 'Zone élargie', 'Area estesa', '対象範囲拡大'],
+    areaChanged: ['范围变更', 'Area changed', 'Cambió el área', 'Zone modifiée', 'Area modificata', '対象範囲変更'],
+    extended: ['有效期延长', 'Expiry extended', 'Se amplió la vigencia', 'Validité prolongée', 'Scadenza posticipata', '有効期限延長'],
+    shortened: ['有效期缩短', 'Expiry shortened', 'Se acortó la vigencia', 'Validité raccourcie', 'Scadenza anticipata', '有効期限短縮'],
+    periodChanged: ['报告时段变更', 'Reported period changed', 'Cambió el período informado', 'Période signalée modifiée', 'Periodo segnalato modificato', '報告期間変更'],
+    cancelled: ['已取消', 'Canceled', 'Cancelado', 'Annulé', 'Annullato', '解除・取り消し'],
+    cancellations: ['近期取消的预警', 'Recent cancellations', 'Cancelaciones recientes', 'Annulations récentes', 'Annullamenti recenti', '最近の解除情報'],
+    revised: ['发布方已更新', 'Updated by issuer', 'Actualizado por el emisor', 'Mis à jour par l’émetteur', 'Aggiornato dall’ente', '発表元により更新'],
+    instructions: ['发布方指引', 'Instructions from the issuing agency', 'Indicaciones del organismo emisor', 'Consignes de l’organisme émetteur', 'Istruzioni dell’ente emittente', '発表機関からの指示'],
+    guidance: ['一般防护建议', 'General safety guidance', 'Consejos generales de seguridad', 'Conseils généraux de sécurité', 'Consigli generali di sicurezza', '一般的な安全行動'],
+    starts: ['生效时间', 'Effective from', 'Vigente desde', 'En vigueur à partir de', 'In vigore da', '発効時刻'],
+    expires: ['失效时间', 'Expires', 'Vence', 'Expire', 'Scade', '失効時刻'],
+    area: ['影响区域', 'Affected area', 'Zona afectada', 'Zone touchée', 'Area interessata', '影響地域']
   };
-  const languages = ['zh', 'en', 'es', 'fr', 'it'];
+  const languages = ['zh', 'en', 'es', 'fr', 'it', 'ja'];
 
   function text(key, lang) {
     return labels[key][Math.max(0, languages.indexOf(lang))];

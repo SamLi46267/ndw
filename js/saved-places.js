@@ -5,43 +5,43 @@
   const seenKey = 'ndw-saved-alerts';
   const radiusKm = 150;
   const copy = {
-    reports: ['通报', 'Reports', 'Informes', 'Signalements', 'Segnalazioni'],
-    remaining: ['更多附近报告', 'More nearby reports', 'Más informes cercanos', 'Autres signalements à proximité', 'Altre segnalazioni vicine'],
-    changes: ['上次访问后新增或升级', 'New or escalated since last visit', 'Nuevos o agravados desde la última visita', 'Nouveaux ou aggravés depuis votre dernière visite', 'Nuovi o aggravati dall’ultima visita'],
-    forecast: ['未来 24 小时预报', '24-hour forecast', 'Previsión de 24 horas', 'Prévisions sur 24 h', 'Previsioni a 24 ore'],
-    point: ['参考点', 'Reference point', 'Punto de referencia', 'Point de référence', 'Punto di riferimento'],
-    gusts: ['最强阵风', 'Peak gust', 'Racha máxima', 'Rafale maximale', 'Raffica massima'],
-    precipitation: ['最大小时降水概率', 'Peak hourly precipitation chance', 'Probabilidad horaria máxima de precipitación', 'Probabilité horaire maximale de précipitations', 'Probabilità oraria massima di precipitazioni'],
-    temperature: ['气温范围', 'Temperature range', 'Rango de temperatura', 'Plage de températures', 'Intervallo di temperatura'],
-    title: ['关注地点', 'Saved places', 'Lugares guardados', 'Lieux enregistrés', 'Luoghi salvati'],
-    empty: ['添加地点，在首页查看当地预警。', 'Add a place to see its alerts here.', 'Añade un lugar para ver sus alertas.', 'Ajoutez un lieu pour voir ses alertes.', 'Aggiungi un luogo per vederne gli avvisi.'],
-    addPlace: ['添加地点', 'Add a place', 'Añadir un lugar', 'Ajouter un lieu', 'Aggiungi un luogo'],
-    searchPlace: ['搜索城市、国家或美国州', 'Search for a city, country, or U.S. state', 'Busca una ciudad, un país o un estado de EE. UU.', 'Rechercher une ville, un pays ou un État américain', 'Cerca una città, un paese o uno stato USA'],
-    searchHint: ['也可输入纬度和经度，例如 35.69, 139.75。', 'You can also enter latitude and longitude, for example 35.69, 139.75.', 'También puedes introducir latitud y longitud, por ejemplo 35.69, 139.75.', 'Vous pouvez aussi saisir une latitude et une longitude, par exemple 35.69, 139.75.', 'Puoi anche inserire latitudine e longitudine, ad esempio 35.69, 139.75.'],
-    searchEmpty: ['没有匹配地点。试试其他名称或输入坐标。', 'No matching places. Try another name or enter coordinates.', 'No hay coincidencias. Prueba otro nombre o introduce coordenadas.', 'Aucun lieu trouvé. Essayez un autre nom ou saisissez des coordonnées.', 'Nessuna corrispondenza. Prova un altro nome o inserisci le coordinate.'],
-    catalogError: ['全球城市列表暂不可用。仍可输入坐标。', 'The global city list is unavailable. You can still enter coordinates.', 'No se puede cargar la lista mundial. Aún puedes introducir coordenadas.', 'La liste mondiale est indisponible. Vous pouvez saisir des coordonnées.', 'L’elenco mondiale non è disponibile. Puoi comunque inserire le coordinate.'],
-    china: ['中国城市', 'China city', 'Ciudad de China', 'Ville chinoise', 'Città cinese'],
-    us: ['美国州或属地', 'US state or territory', 'Estado o territorio de EE. UU.', 'État ou territoire américain', 'Stato o territorio USA'],
-    save: ['保存地点', 'Save place', 'Guardar lugar', 'Enregistrer le lieu', 'Salva luogo'],
-    saved: ['已保存', 'Saved', 'Guardado', 'Enregistré', 'Salvato'],
-    remove: ['移除地点', 'Remove place', 'Quitar lugar', 'Retirer le lieu', 'Rimuovi luogo'],
-    locate: ['使用我的位置', 'Use my location', 'Usar mi ubicación', 'Utiliser ma position', 'Usa la mia posizione'],
-    locateError: ['无法获取位置。你仍可手动添加地点。', 'Location unavailable. You can still add a place manually.', 'Ubicación no disponible. Puedes añadir un lugar manualmente.', 'Position indisponible. Vous pouvez ajouter un lieu manuellement.', 'Posizione non disponibile. Puoi aggiungere un luogo manualmente.'],
-    locating: ['正在获取位置…', 'Finding your location…', 'Buscando tu ubicación…', 'Recherche de votre position…', 'Ricerca della posizione…'],
-    nearby: ['附近的全球灾害报告', 'Nearby global reports', 'Informes globales cercanos', 'Signalements mondiaux à proximité', 'Segnalazioni globali vicine'],
-    nearbyCity: ['附近的已覆盖城市', 'Closest covered city', 'Ciudad cubierta más cercana', 'Ville couverte la plus proche', 'Città coperta più vicina'],
-    radius: ['地点周边 150 公里内的报告', 'Reported locations within 150 km', 'Ubicaciones notificadas a menos de 150 km', 'Positions signalées dans un rayon de 150 km', 'Posizioni segnalate entro 150 km'],
-    nearbyEmpty: ['范围内暂无报告', 'No reports in range', 'Sin informes en el área', 'Aucun signalement à proximité', 'Nessuna segnalazione nell’area'],
-    noAlerts: ['上次检查无有效预警', 'No active alerts at last check', 'Sin alertas activas en la última comprobación', 'Aucune alerte active à la dernière vérification', 'Nessun avviso attivo all’ultimo controllo'],
-    more: ['查看全部', 'View all', 'Ver todo', 'Tout afficher', 'Vedi tutti'],
-    threshold: ['通知级别', 'Notify me about', 'Notificarme sobre', 'Me notifier pour', 'Notificami per'],
-    all: ['所有级别', 'All levels', 'Todos los niveles', 'Tous les niveaux', 'Tutti i livelli'],
-    high: ['较高级别', 'Higher levels', 'Niveles altos', 'Niveaux élevés', 'Livelli elevati'],
-    highest: ['最高级别', 'Highest level', 'Nivel máximo', 'Niveau maximal', 'Livello massimo'],
-    muted: ['不通知', 'Muted', 'Silenciado', 'En sourdine', 'Disattivato'],
-    settings: ['通知设置', 'Notification settings', 'Ajustes de notificaciones', 'Paramètres de notification', 'Impostazioni notifiche'],
-    limit: ['最多保存 12 个地点。请先移除一个地点。', 'You can save up to 12 places. Remove a place to add another.', 'Puedes guardar hasta 12 lugares. Quita uno para añadir otro.', 'Vous pouvez enregistrer 12 lieux. Retirez-en un pour en ajouter.', 'Puoi salvare fino a 12 luoghi. Rimuovine uno per aggiungerne un altro.'],
-    escalation: ['预警升级', 'Alert escalated', 'Alerta agravada', 'Alerte aggravée', 'Livello di allerta aumentato']
+    reports: ['通报', 'Reports', 'Informes', 'Signalements', 'Segnalazioni', '報告'],
+    remaining: ['更多附近报告', 'More nearby reports', 'Más informes cercanos', 'Autres signalements à proximité', 'Altre segnalazioni vicine', 'その他の付近の報告'],
+    changes: ['上次访问后新增或升级', 'New or escalated since last visit', 'Nuevos o agravados desde la última visita', 'Nouveaux ou aggravés depuis votre dernière visite', 'Nuovi o aggravati dall’ultima visita', '前回訪問後に新規または引き上げ'],
+    forecast: ['未来 24 小时预报', '24-hour forecast', 'Previsión de 24 horas', 'Prévisions sur 24 h', 'Previsioni a 24 ore', '今後24時間の予報'],
+    point: ['参考点', 'Reference point', 'Punto de referencia', 'Point de référence', 'Punto di riferimento', '基準点'],
+    gusts: ['最强阵风', 'Peak gust', 'Racha máxima', 'Rafale maximale', 'Raffica massima', '最大瞬間風速'],
+    precipitation: ['最大小时降水概率', 'Peak hourly precipitation chance', 'Probabilidad horaria máxima de precipitación', 'Probabilité horaire maximale de précipitations', 'Probabilità oraria massima di precipitazioni', '最大1時間降水確率'],
+    temperature: ['气温范围', 'Temperature range', 'Rango de temperatura', 'Plage de températures', 'Intervallo di temperatura', '気温の範囲'],
+    title: ['关注地点', 'Saved places', 'Lugares guardados', 'Lieux enregistrés', 'Luoghi salvati', '保存した地点'],
+    empty: ['添加地点，在首页查看当地预警。', 'Add a place to see its alerts here.', 'Añade un lugar para ver sus alertas.', 'Ajoutez un lieu pour voir ses alertes.', 'Aggiungi un luogo per vederne gli avvisi.', '地点を追加すると、ここに地域の警報が表示されます。'],
+    addPlace: ['添加地点', 'Add a place', 'Añadir un lugar', 'Ajouter un lieu', 'Aggiungi un luogo', '地点を追加'],
+    searchPlace: ['搜索城市、国家或美国州', 'Search for a city, country, or U.S. state', 'Busca una ciudad, un país o un estado de EE. UU.', 'Rechercher une ville, un pays ou un État américain', 'Cerca una città, un paese o uno stato USA', '都市・国・米国州を検索'],
+    searchHint: ['也可输入纬度和经度，例如 35.69, 139.75。', 'You can also enter latitude and longitude, for example 35.69, 139.75.', 'También puedes introducir latitud y longitud, por ejemplo 35.69, 139.75.', 'Vous pouvez aussi saisir une latitude et une longitude, par exemple 35.69, 139.75.', 'Puoi anche inserire latitudine e longitudine, ad esempio 35.69, 139.75.', '緯度と経度を直接入力することもできます（例: 35.69, 139.75）。'],
+    searchEmpty: ['没有匹配地点。试试其他名称或输入坐标。', 'No matching places. Try another name or enter coordinates.', 'No hay coincidencias. Prueba otro nombre o introduce coordenadas.', 'Aucun lieu trouvé. Essayez un autre nom ou saisissez des coordonnées.', 'Nessuna corrispondenza. Prova un altro nome o inserisci le coordinate.', '一致する地点がありません。別の名称を試すか座標を入力してください。'],
+    catalogError: ['全球城市列表暂不可用。仍可输入坐标。', 'The global city list is unavailable. You can still enter coordinates.', 'No se puede cargar la lista mundial. Aún puedes introducir coordenadas.', 'La liste mondiale est indisponible. Vous pouvez saisir des coordonnées.', 'L’elenco mondiale non è disponibile. Puoi comunque inserire le coordinate.', '世界都市リストを取得できません。座標は直接入力できます。'],
+    china: ['中国城市', 'China city', 'Ciudad de China', 'Ville chinoise', 'Città cinese', '中国の都市'],
+    us: ['美国州或属地', 'US state or territory', 'Estado o territorio de EE. UU.', 'État ou territoire américain', 'Stato o territorio USA', '米国の州・準州'],
+    save: ['保存地点', 'Save place', 'Guardar lugar', 'Enregistrer le lieu', 'Salva luogo', '地点を保存'],
+    saved: ['已保存', 'Saved', 'Guardado', 'Enregistré', 'Salvato', '保存済み'],
+    remove: ['移除地点', 'Remove place', 'Quitar lugar', 'Retirer le lieu', 'Rimuovi luogo', '地点を削除'],
+    locate: ['使用我的位置', 'Use my location', 'Usar mi ubicación', 'Utiliser ma position', 'Usa la mia posizione', '現在地を使用'],
+    locateError: ['无法获取位置。你仍可手动添加地点。', 'Location unavailable. You can still add a place manually.', 'Ubicación no disponible. Puedes añadir un lugar manualmente.', 'Position indisponible. Vous pouvez ajouter un lieu manuellement.', 'Posizione non disponibile. Puoi aggiungere un luogo manualmente.', '位置情報を取得できませんでした。手動で地点を追加できます。'],
+    locating: ['正在获取位置…', 'Finding your location…', 'Buscando tu ubicación…', 'Recherche de votre position…', 'Ricerca della posizione…', '現在地を取得中…'],
+    nearby: ['附近的全球灾害报告', 'Nearby global reports', 'Informes globales cercanos', 'Signalements mondiaux à proximité', 'Segnalazioni globali vicine', '付近の世界災害報告'],
+    nearbyCity: ['附近的已覆盖城市', 'Closest covered city', 'Ciudad cubierta más cercana', 'Ville couverte la plus proche', 'Città coperta più vicina', '最寄りの対象都市'],
+    radius: ['地点周边 150 公里内的报告', 'Reported locations within 150 km', 'Ubicaciones notificadas a menos de 150 km', 'Positions signalées dans un rayon de 150 km', 'Posizioni segnalate entro 150 km', '半径150km以内の報告地点'],
+    nearbyEmpty: ['范围内暂无报告', 'No reports in range', 'Sin informes en el área', 'Aucun signalement à proximité', 'Nessuna segnalazione nell’area', '範囲内の報告なし'],
+    noAlerts: ['上次检查无有效预警', 'No active alerts at last check', 'Sin alertas activas en la última comprobación', 'Aucune alerte active à la dernière vérification', 'Nessun avviso attivo all’ultimo controllo', '最終確認時点では有効な警報なし'],
+    more: ['查看全部', 'View all', 'Ver todo', 'Tout afficher', 'Vedi tutti', 'すべて表示'],
+    threshold: ['通知级别', 'Notify me about', 'Notificarme sobre', 'Me notifier pour', 'Notificami per', '通知レベル'],
+    all: ['所有级别', 'All levels', 'Todos los niveles', 'Tous les niveaux', 'Tutti i livelli', 'すべてのレベル'],
+    high: ['较高级别', 'Higher levels', 'Niveles altos', 'Niveaux élevés', 'Livelli elevati', '高レベル以上'],
+    highest: ['最高级别', 'Highest level', 'Nivel máximo', 'Niveau maximal', 'Livello massimo', '最高レベルのみ'],
+    muted: ['不通知', 'Muted', 'Silenciado', 'En sourdine', 'Disattivato', 'ミュート'],
+    settings: ['通知设置', 'Notification settings', 'Ajustes de notificaciones', 'Paramètres de notification', 'Impostazioni notifiche', '通知設定'],
+    limit: ['最多保存 12 个地点。请先移除一个地点。', 'You can save up to 12 places. Remove a place to add another.', 'Puedes guardar hasta 12 lugares. Quita uno para añadir otro.', 'Vous pouvez enregistrer 12 lieux. Retirez-en un pour en ajouter.', 'Puoi salvare fino a 12 luoghi. Rimuovine uno per aggiungerne un altro.', '最大12地点まで保存できます。追加するには1件削除してください。'],
+    escalation: ['预警升级', 'Alert escalated', 'Alerta agravada', 'Alerte aggravée', 'Livello di allerta aumentato', '警報レベル引き上げ']
   };
   const ranks = {
     china: { blue: 1, yellow: 2, orange: 3, red: 4 },
@@ -69,7 +69,7 @@
   const thresholds = [0, 1, 3, 4];
 
   function t(label, lang) {
-    return copy[label][Math.max(0, ['zh', 'en', 'es', 'fr', 'it'].indexOf(lang))];
+    return copy[label][Math.max(0, ['zh', 'en', 'es', 'fr', 'it', 'ja'].indexOf(lang))];
   }
 
   function distanceKm(lat, lon, otherLat, otherLon) {
@@ -428,14 +428,14 @@
       const radiusChoices = [50, 150, 300, 500];
       const currentRadius = radiusChoices.includes(Number(place.radiusKm)) ? Number(place.radiusKm) : radiusKm;
       const hazardOptions = [
-        ['quake', { zh: '地震', en: 'Quake', es: 'Sismo', fr: 'Séisme', it: 'Sisma' }],
-        ['cyclone', { zh: '气旋', en: 'Cyclone', es: 'Ciclón', fr: 'Cyclone', it: 'Ciclone' }],
-        ['flood', { zh: '洪水', en: 'Flood', es: 'Inund.', fr: 'Crue', it: 'Alluv.' }],
-        ['wildfire', { zh: '山火', en: 'Fire', es: 'Incendio', fr: 'Feu', it: 'Incendio' }],
-        ['weather', { zh: '天气', en: 'Weather', es: 'Clima', fr: 'Météo', it: 'Meteo' }]
+        ['quake', { zh: '地震', en: 'Quake', es: 'Sismo', fr: 'Séisme', it: 'Sisma', ja: '地震' }],
+        ['cyclone', { zh: '气旋', en: 'Cyclone', es: 'Ciclón', fr: 'Cyclone', it: 'Ciclone', ja: '台風' }],
+        ['flood', { zh: '洪水', en: 'Flood', es: 'Inund.', fr: 'Crue', it: 'Alluv.', ja: '洪水' }],
+        ['wildfire', { zh: '山火', en: 'Fire', es: 'Incendio', fr: 'Feu', it: 'Incendio', ja: '山火事' }],
+        ['weather', { zh: '天气', en: 'Weather', es: 'Clima', fr: 'Météo', it: 'Meteo', ja: '気象' }]
       ];
       const selectedHazards = Array.isArray(place.hazards) ? place.hazards : null;
-      const radiusLabel = { zh: '关注半径', en: 'Radius', es: 'Radio', fr: 'Rayon', it: 'Raggio' }[l] || 'Radius';
+      const radiusLabel = { zh: '关注半径', en: 'Radius', es: 'Radio', fr: 'Rayon', it: 'Raggio', ja: '監視半径' }[l] || 'Radius';
       const prefsHtml = isGlobal(place)
         ? '<div class="place-prefs-row"><label>' + esc(radiusLabel) + ' <select data-watch-radius="' + esc(place.id) + '" aria-label="' + esc(radiusLabel + ' · ' + title) + '">' +
             radiusChoices.map(r => '<option value="' + r + '"' + (r === currentRadius ? ' selected' : '') + '>' + r + ' km</option>').join('') +
@@ -466,10 +466,10 @@
         if (maxRank > topRank) { topRank = maxRank; topPlace = p; }
       }
       const labelText = {
-        zh: '关注地点风险汇总', en: 'My places risk summary', es: 'Resumen de riesgo', fr: 'Synthèse des risques', it: 'Riepilogo rischi'
+        zh: '关注地点风险汇总', en: 'My places risk summary', es: 'Resumen de riesgo', fr: 'Synthèse des risques', it: 'Riepilogo rischi', ja: '登録地点のリスク概要'
       }[l] || 'My places risk summary';
       const highestText = {
-        zh: '最高级别地点', en: 'Highest', es: 'Mayor', fr: 'Plus élevé', it: 'Più alto'
+        zh: '最高级别地点', en: 'Highest', es: 'Mayor', fr: 'Plus élevé', it: 'Più alto', ja: '最高レベル'
       }[l] || 'Highest';
       const inboxLabel = root.NDAlertInbox?.t('inbox', l) || 'Alert inbox';
       const unread = root.NDAlertInbox?.unreadCount?.() || 0;

@@ -4,13 +4,13 @@ import fs from 'node:fs';
 import locale from '../js/ui-locales.js';
 import search from '../js/directory-search.js';
 const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
-const languages=['zh','en','es','fr','it'];
+const languages=['zh','en','es','fr','it','ja'];
 test('new directory and disaster interfaces have translations for every supported language',()=>{
  for(const file of ['js/rescue.js','js/disaster-list.js','js/global.js','js/search.js','js/app.js']){
   const re=/(?:\bt|window\.NDLocale\.phrase)\('(?:[^'\\]|\\.)*',\s*'((?:[^'\\]|\\.)*)'/g;
   for(const match of read(file).matchAll(re)){
    const key=match[1].replace(/\\'/g,"'");
-   for(const lang of ['es','fr','it'])assert.ok(locale.messages[key]?.[lang],file+': '+lang+': '+key);
+   for(const lang of ['es','fr','it','ja'])assert.ok(locale.messages[key]?.[lang],file+': '+lang+': '+key);
   }
  }
 });
@@ -35,5 +35,7 @@ test('country names and resource counts follow the language, including singulars
  assert.equal(locale.count(1,'resources','en'),'1 resource');
  assert.equal(locale.count(2,'resources','en'),'2 resources');
  assert.equal(locale.count(1,'records','it'),'1 registrazione');
+ assert.equal(locale.count(2,'records','ja'),'2 件の記録');
  assert.equal(locale.phrase('实时灾害','Live disasters','fr'),'Catastrophes en cours');
+ assert.match(locale.phrase('实时灾害','Live disasters','ja'),/[\u3040-\u30ff\u4e00-\u9fff]/);
 });

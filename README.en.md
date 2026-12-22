@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · [Open the website](https://geowarning.cn/)
 
-A static, mobile-friendly site for checking disaster reports and finding preparedness resources. The interface supports Chinese, English, Spanish, French, and Italian. Switch between light and dark themes on Main. The browser remembers your choice.
+A static, mobile-friendly site for checking disaster reports and finding preparedness resources. The interface supports Chinese, English, Spanish, French, Italian, and Japanese. Switch between light and dark themes on Main. The browser remembers your choice.
 
 ## What you can do
 

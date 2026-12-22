@@ -5,26 +5,26 @@
   const INBOX_KEY = 'ndw_alert_inbox_v1';
   const QUIET_KEY = 'ndw_quiet_hours_v1';
   const MAX_ITEMS = 100;
-  const LANGS = ['zh', 'en', 'es', 'fr', 'it'];
+  const LANGS = ['zh', 'en', 'es', 'fr', 'it', 'ja'];
   const COPY = {
-    inbox: ['预警收件箱', 'Alert inbox', 'Bandeja de alertas', 'Boîte d’alertes', 'Casella allerte'],
-    unread: ['未读', 'Unread', 'No leídas', 'Non lues', 'Non lette'],
-    all: ['全部', 'All', 'Todas', 'Toutes', 'Tutte'],
-    markRead: ['标记已读', 'Acknowledge', 'Confirmar', 'Acquitter', 'Conferma'],
-    markAllRead: ['全部已读', 'Mark all read', 'Marcar todo leído', 'Tout lire', 'Segna tutte lette'],
-    clear: ['清空', 'Clear', 'Vaciar', 'Vider', 'Svuota'],
-    empty: ['暂无保存地点的预警记录。', 'No alert notifications recorded for your saved places yet.', 'Aún no hay alertas registradas para tus lugares.', 'Aucune alerte enregistrée pour vos lieux.', 'Nessun avviso registrato per i tuoi luoghi.'],
-    emptyUnread: ['没有未读预警。', 'No unread alerts.', 'No hay alertas sin leer.', 'Aucune alerte non lue.', 'Nessun avviso non letto.'],
-    view: ['查看预警', 'Open alert', 'Ver alerta', 'Voir l’alerte', 'Apri avviso'],
-    close: ['关闭', 'Close', 'Cerrar', 'Fermer', 'Chiudi'],
-    newAlert: ['关注地点收到新预警', 'New alert for a saved place', 'Nueva alerta para un lugar guardado', 'Nouvelle alerte pour un lieu suivi', 'Nuova allerta per un luogo salvato'],
-    quietHours: ['免打扰时段', 'Quiet hours', 'Horario silencioso', 'Heures calmes', 'Ore silenziose'],
-    quietEnable: ['启用免打扰时段', 'Enable quiet hours', 'Activar horario silencioso', 'Activer les heures calmes', 'Attiva ore silenziose'],
-    quietStart: ['开始', 'Start', 'Inicio', 'Début', 'Inizio'],
-    quietEnd: ['结束', 'End', 'Fin', 'Fin', 'Fine'],
-    quietExtreme: ['仍允许红色/极重预警提醒', 'Always allow Red / Extreme alerts', 'Permitir siempre alertas Rojas / Extremas', 'Toujours autoriser les alertes Rouges / Extrêmes', 'Consenti sempre allerte Rosse / Estreme'],
-    acknowledged: ['已确认', 'Acknowledged', 'Confirmada', 'Acquittée', 'Confermata'],
-    readAloud: ['朗读', 'Read', 'Leer', 'Lire', 'Leggi']
+    inbox: ['预警收件箱', 'Alert inbox', 'Bandeja de alertas', 'Boîte d’alertes', 'Casella allerte', '警報受信箱'],
+    unread: ['未读', 'Unread', 'No leídas', 'Non lues', 'Non lette', '未読'],
+    all: ['全部', 'All', 'Todas', 'Toutes', 'Tutte', 'すべて'],
+    markRead: ['标记已读', 'Acknowledge', 'Confirmar', 'Acquitter', 'Conferma', '既読にする'],
+    markAllRead: ['全部已读', 'Mark all read', 'Marcar todo leído', 'Tout lire', 'Segna tutte lette', 'すべて既読'],
+    clear: ['清空', 'Clear', 'Vaciar', 'Vider', 'Svuota', '消去'],
+    empty: ['暂无保存地点的预警记录。', 'No alert notifications recorded for your saved places yet.', 'Aún no hay alertas registradas para tus lugares.', 'Aucune alerte enregistrée pour vos lieux.', 'Nessun avviso registrato per i tuoi luoghi.', '保存した地点の警報通知記録はまだありません。'],
+    emptyUnread: ['没有未读预警。', 'No unread alerts.', 'No hay alertas sin leer.', 'Aucune alerte non lue.', 'Nessun avviso non letto.', '未読の警報はありません。'],
+    view: ['查看预警', 'Open alert', 'Ver alerta', 'Voir l’alerte', 'Apri avviso', '警報を開く'],
+    close: ['关闭', 'Close', 'Cerrar', 'Fermer', 'Chiudi', '閉じる'],
+    newAlert: ['关注地点收到新预警', 'New alert for a saved place', 'Nueva alerta para un lugar guardado', 'Nouvelle alerte pour un lieu suivi', 'Nuova allerta per un luogo salvato', '登録地点に新しい警報が届きました'],
+    quietHours: ['免打扰时段', 'Quiet hours', 'Horario silencioso', 'Heures calmes', 'Ore silenziose', 'おやすみ時間'],
+    quietEnable: ['启用免打扰时段', 'Enable quiet hours', 'Activar horario silencioso', 'Activer les heures calmes', 'Attiva ore silenziose', 'おやすみ時間を有効化'],
+    quietStart: ['开始', 'Start', 'Inicio', 'Début', 'Inizio', '開始'],
+    quietEnd: ['结束', 'End', 'Fin', 'Fin', 'Fine', '終了'],
+    quietExtreme: ['仍允许红色/极重预警提醒', 'Always allow Red / Extreme alerts', 'Permitir siempre alertas Rojas / Extremas', 'Toujours autoriser les alertes Rouges / Extrêmes', 'Consenti sempre allerte Rosse / Estreme', '赤色・極めて重大な警報は常に通知する'],
+    acknowledged: ['已确认', 'Acknowledged', 'Confirmada', 'Acquittée', 'Confermata', '確認済み'],
+    readAloud: ['朗读', 'Read', 'Leer', 'Lire', 'Leggi', '読み上げ']
   };
 
   function t(key, lang = 'en') {

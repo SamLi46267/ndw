@@ -9,7 +9,8 @@
     zh: '三维预警地球。拖动或使用方向键旋转，按 + 或 − 缩放，按 Home 复位。可在下方列表中选择预警。',
     es: 'Globo de alertas 3D. Arrastra o usa las flechas para girar, + y − para acercar o alejar e Inicio para restablecer. Selecciona una alerta en la lista.',
     fr: 'Globe des alertes en 3D. Faites glisser ou utilisez les flèches pour tourner, + et − pour zoomer, Début pour réinitialiser. Sélectionnez une alerte dans la liste.',
-    it: 'Globo 3D delle allerte. Trascina o usa le frecce per ruotare, + e − per lo zoom e Home per ripristinare. Scegli un evento nell’elenco.'
+    it: 'Globo 3D delle allerte. Trascina o usa le frecce per ruotare, + e − per lo zoom e Home per ripristinare. Scegli un evento nell’elenco.',
+    ja: '3D警報地球儀。ドラッグまたは矢印キーで回転、+ と − で拡大・縮小、Home キーでリセットできます。下のリストから警報を選択してください。'
   };
 
   // Illustrative sky, kept separate from geographic markers and redrawn only on resize.
@@ -59,7 +60,8 @@
     zh: ['暂停自转', '开始自转'],
     es: ['Pausar rotación', 'Iniciar rotación'],
     fr: ['Suspendre la rotation', 'Lancer la rotation'],
-    it: ['Pausa rotazione', 'Avvia rotazione']
+    it: ['Pausa rotazione', 'Avvia rotazione'],
+    ja: ['回転を一時停止', '回転を開始']
   };
   let rotateChoice;
 

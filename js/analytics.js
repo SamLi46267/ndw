@@ -84,14 +84,16 @@
     en: ['Visitor analytics', 'Allow visitor analytics', 'With your permission, we collect page load and browser performance data. Visitor analytics does not collect your personal information or saved preferences. You can turn it off in Settings.', 'Analytics privacy information', 'Could not save your analytics preference.'],
     es: ['Estadísticas de visitas', 'Permitir estadísticas de visitas', 'Con tu permiso, medimos las cargas de página y el rendimiento del navegador. Las estadísticas de visitas no recopilan tus datos personales ni tus preferencias guardadas. Puedes desactivarlas en Configuración.', 'Privacidad de las estadísticas', 'No se pudo guardar tu preferencia de estadísticas.'],
     fr: ['Statistiques de visite', 'Autoriser les statistiques de visite', 'Avec votre accord, nous mesurons les chargements de page et les performances du navigateur. Les statistiques de visite ne collectent ni vos données personnelles ni vos préférences enregistrées. Vous pouvez désactiver cette option dans les paramètres.', 'Confidentialité des statistiques', 'Impossible d’enregistrer votre préférence de statistiques.'],
-    it: ['Statistiche sulle visite', 'Consenti le statistiche sulle visite', 'Con il tuo consenso, misuriamo i caricamenti di pagina e le prestazioni del browser. Le statistiche sulle visite non raccolgono i tuoi dati personali né le preferenze salvate. Puoi disattivarle nelle Impostazioni.', 'Privacy delle statistiche', 'Impossibile salvare la preferenza sulle statistiche.']
+    it: ['Statistiche sulle visite', 'Consenti le statistiche sulle visite', 'Con il tuo consenso, misuriamo i caricamenti di pagina e le prestazioni del browser. Le statistiche sulle visite non raccolgono i tuoi dati personali né le preferenze salvate. Puoi disattivarle nelle Impostazioni.', 'Privacy delle statistiche', 'Impossibile salvare la preferenza sulle statistiche.'],
+    ja: ['アクセス解析', 'アクセス解析を許可する', '同意いただいた場合のみ、ページの読み込みやブラウザー性能のデータを収集します。個人情報や保存された設定は収集しません。設定画面からいつでもオフにできます。', 'アクセス解析のプライバシー情報', 'アクセス解析の設定を保存できませんでした。']
   };
   var choices = {
     zh: ['允许', '拒绝', '管理设置'],
     en: ['Allow', 'Decline', 'Manage settings'],
     es: ['Permitir', 'Rechazar', 'Gestionar preferencias'],
     fr: ['Autoriser', 'Refuser', 'Gérer les préférences'],
-    it: ['Consenti', 'Rifiuta', 'Gestisci le preferenze']
+    it: ['Consenti', 'Rifiuta', 'Gestisci le preferenze'],
+    ja: ['許可', '拒否', '設定を管理']
   };
 
   function text(language) {

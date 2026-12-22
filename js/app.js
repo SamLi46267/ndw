@@ -28,23 +28,23 @@
   }
 
   var localLabels = {
-    unknown: ['暂无法确认当前预警', 'Live warnings unavailable', 'Alertas en directo no disponibles', 'Alertes en direct indisponibles', 'Allerte in tempo reale non disponibili'],
-    recentReport: ['最近一次预警记录', 'Latest warning records', 'Últimos avisos registrados', 'Derniers avis enregistrés', 'Ultimi avvisi registrati'],
-    latestResult: ['最近一次查询结果', 'Latest available result', 'Último resultado disponible', 'Dernier résultat disponible', 'Ultimo risultato disponibile'],
-    recentCheck: ['最近一次成功查询', 'Last successful check', 'Última consulta correcta', 'Dernière vérification réussie', 'Ultimo controllo riuscito'],
-    pastNotice: ['历史记录', 'Past report', 'Aviso anterior', 'Avis antérieur', 'Avviso precedente'],
-    checkOfficial: ['查看当地官方预警', 'Check official warnings for your area', 'Consulta los avisos oficiales de tu zona', 'Consultez les alertes officielles de votre secteur', 'Consulta le allerte ufficiali della tua zona'],
-    offline: ['当前离线', 'Offline', 'Sin conexión', 'Hors ligne', 'Offline'],
-    clear: ['暂无生效预警', 'No active warnings', 'Sin alertas vigentes', 'Aucune alerte en vigueur', 'Nessuna allerta in vigore'],
-    active: ['有生效预警', 'Active warnings', 'Hay alertas vigentes', 'Alertes en vigueur', 'Allerte in vigore'],
-    official: ['中国气象局实时预警', 'CMA live warnings', 'Alertas en directo de la CMA', 'Alertes en direct de la CMA', 'Allerte in tempo reale della CMA'],
-    guangzhouOfficial: ['广州市气象台预警信号', 'Guangzhou Meteorological Observatory warnings', 'Avisos del Observatorio Meteorológico de Cantón', 'Alertes de l’observatoire météorologique de Canton', 'Allerte dell’osservatorio meteorologico di Canton'],
-    cityFeed: ['预警数据来自所选城市的快照', 'Warning data comes from the selected city’s snapshot', 'Datos de la última consulta de la ciudad seleccionada', 'Données issues du dernier relevé de la ville sélectionnée', 'Dati dell’ultima rilevazione della città selezionata'],
-    scopeUnknown: ['此通告是否覆盖所选区县尚未确认', 'Coverage of the selected district is unconfirmed', 'Cobertura del distrito seleccionado sin confirmar', 'Couverture du district sélectionné non confirmée', 'Copertura del distretto selezionato non confermata'],
-    missing: ['未提供', 'Not provided', 'Sin datos', 'Non renseigné', 'Non indicato']
+    unknown: ['暂无法确认当前预警', 'Live warnings unavailable', 'Alertas en directo no disponibles', 'Alertes en direct indisponibles', 'Allerte in tempo reale non disponibili', '最新の警報を取得できません'],
+    recentReport: ['最近一次预警记录', 'Latest warning records', 'Últimos avisos registrados', 'Derniers avis enregistrés', 'Ultimi avvisi registrati', '最新の警報記録'],
+    latestResult: ['最近一次查询结果', 'Latest available result', 'Último resultado disponible', 'Dernier résultat disponible', 'Ultimo risultato disponibile', '最新の確認結果'],
+    recentCheck: ['最近一次成功查询', 'Last successful check', 'Última consulta correcta', 'Dernière vérification réussie', 'Ultimo controllo riuscito', '最終確認成功'],
+    pastNotice: ['历史记录', 'Past report', 'Aviso anterior', 'Avis antérieur', 'Avviso precedente', '過去の記録'],
+    checkOfficial: ['查看当地官方预警', 'Check official warnings for your area', 'Consulta los avisos oficiales de tu zona', 'Consultez les alertes officielles de votre secteur', 'Consulta le allerte ufficiali della tua zona', 'お住まいの地域の公式警報を確認'],
+    offline: ['当前离线', 'Offline', 'Sin conexión', 'Hors ligne', 'Offline', 'オフライン'],
+    clear: ['暂无生效预警', 'No active warnings', 'Sin alertas vigentes', 'Aucune alerte en vigueur', 'Nessuna allerta in vigore', '現在有効な警報はありません'],
+    active: ['有生效预警', 'Active warnings', 'Hay alertas vigentes', 'Alertes en vigueur', 'Allerte in vigore', '有効な警報があります'],
+    official: ['中国气象局实时预警', 'CMA live warnings', 'Alertas en directo de la CMA', 'Alertes en direct de la CMA', 'Allerte in tempo reale della CMA', '中国気象局のリアルタイム警報'],
+    guangzhouOfficial: ['广州市气象台预警信号', 'Guangzhou Meteorological Observatory warnings', 'Avisos del Observatorio Meteorológico de Cantón', 'Alertes de l’observatoire météorologique de Canton', 'Allerte dell’osservatorio meteorologico di Canton', '広州市気象台の警報シグナル'],
+    cityFeed: ['预警数据来自所选城市的快照', 'Warning data comes from the selected city’s snapshot', 'Datos de la última consulta de la ciudad seleccionada', 'Données issues du dernier relevé de la ville sélectionnée', 'Dati dell’ultima rilevazione della città selezionata', '警報データは選択した都市のスナップショットに基づいています'],
+    scopeUnknown: ['此通告是否覆盖所选区县尚未确认', 'Coverage of the selected district is unconfirmed', 'Cobertura del distrito seleccionado sin confirmar', 'Couverture du district sélectionné non confirmée', 'Copertura del distretto selezionato non confermata', '選択した区・県が対象か未確認です'],
+    missing: ['未提供', 'Not provided', 'Sin datos', 'Non renseigné', 'Non indicato', '未提供']
   };
   function localText(key) {
-    return localLabels[key][Math.max(0, ['zh', 'en', 'es', 'fr', 'it'].indexOf(lang()))];
+    return localLabels[key][Math.max(0, ['zh', 'en', 'es', 'fr', 'it', 'ja'].indexOf(lang()))];
   }
 
   var explanations = __require('explanations');
@@ -187,7 +187,8 @@
       en: ['Map', 'Alerts', 'Emergency', 'More options', 'Primary navigation', 'Rescue'],
       es: ['Mapa', 'Alertas', 'Emergencias', 'Más opciones', 'Navegación principal', 'Rescate'],
       fr: ['Carte', 'Alertes', 'Urgence', 'Plus d’options', 'Navigation principale', 'Secours'],
-      it: ['Mappa', 'Allerte', 'Emergenza', 'Altre opzioni', 'Navigazione principale', 'Soccorso']
+      it: ['Mappa', 'Allerte', 'Emergenza', 'Altre opzioni', 'Navigazione principale', 'Soccorso'],
+      ja: ['地図', '警報', '緊急支援', 'その他のメニュー', 'メインナビゲーション', '救助']
     };
     var labels = localized[l] || localized.en;
     var items = navItems(l);
@@ -1127,7 +1128,7 @@
   function renderMainPage() {
     var l = lang();
     var title = web('mainTitle');
-    var accent = { en: 'it arrives.', zh: '提前一步。', es: 'de que llegue.', fr: 'avant qu’il n’arrive.', it: 'prima che arrivi.' }[l];
+    var accent = { en: 'it arrives.', zh: '提前一步。', es: 'de que llegue.', fr: 'avant qu’il n’arrive.', it: 'prima che arrivi.', ja: 'いち早く把握。' }[l];
     var split = title.endsWith(accent) ? title.length - accent.length : title.length;
     var html = '<div class="main-landing">' +
       '<section class="main-hero">' +
@@ -1189,21 +1190,22 @@
   var dbRequest = 0;
 
   var dbLabels = {
-    seismic: { zh: '地震及其他地震动事件', en: 'Seismic events', es: 'Eventos sísmicos', fr: 'Événements sismiques', it: 'Eventi sismici' },
-    archiveSource: { zh: '档案来源', en: 'Archive source', es: 'Fuente del archivo', fr: 'Source des archives', it: 'Fonte dell’archivio' },
-    eventId: { zh: '事件编号', en: 'Event ID', es: 'ID del evento', fr: 'Identifiant', it: 'ID evento' },
-    gdacsStart: { zh: '开始日期', en: 'Start date', es: 'Fecha de inicio', fr: 'Date de début', it: 'Data di inizio' },
-    usMonth: { zh: '月份', en: 'Month', es: 'Mes', fr: 'Mois', it: 'Mese' },
-    usEvent: { zh: '预警事件', en: 'Alert event', es: 'Evento de alerta', fr: 'Événement d’alerte', it: 'Evento di allerta' },
-    usStates: { zh: '州/属地', en: 'States / areas', es: 'Estados / áreas', fr: 'États / zones', it: 'Stati / aree' },
-    usMsgType: { zh: '消息类型', en: 'Message type', es: 'Tipo de mensaje', fr: 'Type de message', it: 'Tipo di messaggio' },
-    usMonthsIndexed: { zh: '已索引月份', en: 'Indexed months', es: 'Meses indexados', fr: 'Mois indexés', it: 'Mesi indicizzati' },
+    seismic: { zh: '地震及其他地震动事件', en: 'Seismic events', es: 'Eventos sísmicos', fr: 'Événements sismiques', it: 'Eventi sismici', ja: '地震および関連事象' },
+    archiveSource: { zh: '档案来源', en: 'Archive source', es: 'Fuente del archivo', fr: 'Source des archives', it: 'Fonte dell’archivio', ja: 'アーカイブ出典' },
+    eventId: { zh: '事件编号', en: 'Event ID', es: 'ID del evento', fr: 'Identifiant', it: 'ID evento', ja: 'イベントID' },
+    gdacsStart: { zh: '开始日期', en: 'Start date', es: 'Fecha de inicio', fr: 'Date de début', it: 'Data di inizio', ja: '開始日' },
+    usMonth: { zh: '月份', en: 'Month', es: 'Mes', fr: 'Mois', it: 'Mese', ja: '月' },
+    usEvent: { zh: '预警事件', en: 'Alert event', es: 'Evento de alerta', fr: 'Événement d’alerte', it: 'Evento di allerta', ja: '警報種別' },
+    usStates: { zh: '州/属地', en: 'States / areas', es: 'Estados / áreas', fr: 'États / zones', it: 'Stati / aree', ja: '州・地域' },
+    usMsgType: { zh: '消息类型', en: 'Message type', es: 'Tipo de mensaje', fr: 'Type de message', it: 'Tipo di messaggio', ja: 'メッセージ種別' },
+    usMonthsIndexed: { zh: '已索引月份', en: 'Indexed months', es: 'Meses indexados', fr: 'Mois indexés', it: 'Mesi indicizzati', ja: 'インデックス済み月数' },
     usNote: {
       zh: '保留按发布时间采集到的 NWS 天气警报及更新；可按月份与严重级别筛选。',
       en: 'Retained NWS alert messages and updates sorted newest first. Filter by month or severity below.',
       es: 'Mensajes e historial del NWS ordenados del más reciente al más antiguo; filtra por mes o gravedad.',
       fr: 'Messages et mises à jour NWS archivés du plus récent au plus ancien ; filtrez par mois ou gravité.',
-      it: 'Messaggi e aggiornamenti NWS archiviati dal più recente al meno recente; filtra per mese o gravità.'
+      it: 'Messaggi e aggiornamenti NWS archiviati dal più recente al meno recente; filtra per mese o gravità.',
+      ja: '発表時刻順に保存された NWS 警報と更新履歴です。月や深刻度で絞り込めます。'
     }
   };
   function dbLabel(key) { return dbLabels[key][lang()] || dbLabels[key].en; }
@@ -3034,8 +3036,8 @@
       (window.NDCrisisMode ? switchRow(window.NDCrisisMode.t('crisisTitle', l), window.NDCrisisMode.enabled(), 'toggle-crisis-mode') : ''));
 
     /* 通知 */
-    var every5Label = { zh: '每 5 分钟', en: 'Every 5 min', es: 'Cada 5 min', fr: 'Toutes les 5 min', it: 'Ogni 5 min' }[l] || 'Every 5 min';
-    var soundLabel = { zh: '预警提示音（可选）', en: 'Alert sound chime (opt-in)', es: 'Sonido de alerta (opcional)', fr: 'Sonnerie d’alerte (facultative)', it: 'Avviso sonoro (opzionale)' }[l] || 'Alert sound chime';
+    var every5Label = { zh: '每 5 分钟', en: 'Every 5 min', es: 'Cada 5 min', fr: 'Toutes les 5 min', it: 'Ogni 5 min', ja: '5分ごと' }[l] || 'Every 5 min';
+    var soundLabel = { zh: '预警提示音（可选）', en: 'Alert sound chime (opt-in)', es: 'Sonido de alerta (opcional)', fr: 'Sonnerie d’alerte (facultative)', it: 'Avviso sonoro (opzionale)', ja: '警報通知音（任意）' }[l] || 'Alert sound chime';
     var qh = window.NDAlertInbox ? window.NDAlertInbox.readQuietHours() : { enabled: false, start: '22:00', end: '07:00', allowExtreme: true };
     var quietHtml = window.NDAlertInbox
       ? switchRow(window.NDAlertInbox.t('quietEnable', l), qh.enabled, 'toggle-quiet-hours') +
@@ -3075,15 +3077,15 @@
     if (window.NDCrisisMode) {
       html += staticCard(window.NDCrisisMode.t('offlineTitle', l) + ' & ' + window.NDCrisisMode.t('backupTitle', l),
         window.NDCrisisMode.offlineCardHtml(l));
-      var li = Math.max(0, ['zh', 'en', 'es', 'fr', 'it'].indexOf(l));
-      var regTitle = { zh: '区域官方预警', en: 'Regional official feeds', es: 'Fuentes regionales', fr: 'Flux régionaux', it: 'Feed regionali' }[l] || 'Regional official feeds';
+      var li = Math.max(0, ['zh', 'en', 'es', 'fr', 'it', 'ja'].indexOf(l));
+      var regTitle = { zh: '区域官方预警', en: 'Regional official feeds', es: 'Fuentes regionales', fr: 'Flux régionaux', it: 'Feed regionali', ja: '地域の公式フィード' }[l] || 'Regional official feeds';
       var coverageRows = [
-        ['WeatherCN', ['中国 77 座城市', '77 cities (China)', '77 ciudades (China)', '77 villes (Chine)', '77 città (Cina)'][li], '#/china'],
-        ['USGS', ['全球地震监测', 'Global seismic', 'Sismos globales', 'Séismes mondiaux', 'Sismi globali'][li], '#/global'],
-        ['GDACS', ['全球多灾种预警', 'Global multi-hazard', 'Multiamenaza global', 'Multirisques mondiaux', 'Multirischio globale'][li], '#/global'],
-        ['NWS (CAP 1.2)', ['美国官方通告', 'United States', 'Estados Unidos', 'États-Unis', 'Stati Uniti'][li], '#/bulletins'],
-        ['MeteoAlarm', ['欧洲 30+ 气象机构', 'Europe (30+ agencies)', 'Europa (30+ agencias)', 'Europe (30+ agences)', 'Europa (30+ agenzie)'][li], '#/regional?region=europe'],
-        ['JMA', ['日本地震与海啸', 'Japan seismic & tsunami', 'Japón sismos y tsunami', 'Japon séismes et tsunami', 'Giappone sismi e tsunami'][li], '#/regional?region=japan']
+        ['WeatherCN', ['中国 77 座城市', '77 cities (China)', '77 ciudades (China)', '77 villes (Chine)', '77 città (Cina)', '中国77都市'][li], '#/china'],
+        ['USGS', ['全球地震监测', 'Global seismic', 'Sismos globales', 'Séismes mondiaux', 'Sismi globali', '世界の地震情報'][li], '#/global'],
+        ['GDACS', ['全球多灾种预警', 'Global multi-hazard', 'Multiamenaza global', 'Multirisques mondiaux', 'Multirischio globale', '世界の複合災害'][li], '#/global'],
+        ['NWS (CAP 1.2)', ['美国官方通告', 'United States', 'Estados Unidos', 'États-Unis', 'Stati Uniti', '米国公式警報'][li], '#/bulletins'],
+        ['MeteoAlarm', ['欧洲 30+ 气象机构', 'Europe (30+ agencies)', 'Europa (30+ agencias)', 'Europe (30+ agences)', 'Europa (30+ agenzie)', '欧州30か国以上'][li], '#/regional?region=europe'],
+        ['JMA', ['日本地震与海啸', 'Japan seismic & tsunami', 'Japón sismos y tsunami', 'Japon séismes et tsunami', 'Giappone sismi e tsunami', '日本 地震・津波'][li], '#/regional?region=japan']
       ];
       var statusTable = '<div class="wc-table-wrap"><table class="wc-table"><thead><tr><th>' +
         esc(web('sourceLabel')) + '</th><th>' + esc(regTitle) + '</th></tr></thead><tbody>' +
@@ -3116,7 +3118,7 @@
         '<button class="btn btn-outline btn-danger" data-action="reset-all">' + esc(t.resetAll) + '</button></div>');
 
     /* 关于 */
-    var installLabel = { zh: '安装为桌面/手机应用', en: 'Install GeoWarning app', es: 'Instalar aplicación', fr: 'Installer l’application', it: 'Installa app' }[l] || 'Install app';
+    var installLabel = { zh: '安装为桌面/手机应用', en: 'Install GeoWarning app', es: 'Instalar aplicación', fr: 'Installer l’application', it: 'Installa app', ja: 'アプリをインストール' }[l] || 'Install app';
     var installRow = window.__ndwInstallPrompt
       ? '<div class="set-row"><span class="set-row-label">' + esc(installLabel) + '</span>' +
           '<button class="btn btn-green" data-action="install-pwa">' + esc(installLabel) + '</button></div>'
@@ -3732,12 +3734,12 @@
   var shortcutsDialog = null;
   function openShortcutsHelp() {
     var l = lang();
-    var idx = Math.max(0, ['zh', 'en', 'es', 'fr', 'it'].indexOf(l));
+    var idx = Math.max(0, ['zh', 'en', 'es', 'fr', 'it', 'ja'].indexOf(l));
     var labels = {
-      title: ['键盘快捷键', 'Keyboard shortcuts', 'Atajos de teclado', 'Raccourcis clavier', 'Scorciatoie da tastiera'][idx],
-      search: ['打开全站搜索', 'Open site search', 'Abrir búsqueda', 'Ouvrir la recherche', 'Apri ricerca'][idx],
-      close: ['关闭对话框或抽屉', 'Close dialog or drawer', 'Cerrar ventana', 'Fermer la fenêtre', 'Chiudi finestra'][idx],
-      help: ['显示此快捷键说明', 'Show this help dialog', 'Mostrar esta ayuda', 'Afficher cette aide', 'Mostra questa guida'][idx]
+      title: ['键盘快捷键', 'Keyboard shortcuts', 'Atajos de teclado', 'Raccourcis clavier', 'Scorciatoie da tastiera', 'キーボードショートカット'][idx],
+      search: ['打开全站搜索', 'Open site search', 'Abrir búsqueda', 'Ouvrir la recherche', 'Apri ricerca', 'サイト内検索を開く'][idx],
+      close: ['关闭对话框或抽屉', 'Close dialog or drawer', 'Cerrar ventana', 'Fermer la fenêtre', 'Chiudi finestra', 'ダイアログ・メニューを閉じる'][idx],
+      help: ['显示此快捷键说明', 'Show this help dialog', 'Mostrar esta ayuda', 'Afficher cette aide', 'Mostra questa guida', 'このヘルプを表示'][idx]
     };
     if (!shortcutsDialog) {
       shortcutsDialog = document.createElement('dialog');

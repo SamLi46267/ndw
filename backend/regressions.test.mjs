@@ -228,7 +228,7 @@ test('GDACS analysis catalogs preserve latest datemodified distinct from earlies
   }
 });
 
-test('all five locales define required mini-game upgrade keys', () => {
+test('all six locales define required mini-game upgrade keys', () => {
   const ctx = {
     window: { __modules: {} },
     localStorage: { getItem: () => null },
@@ -243,7 +243,7 @@ test('all five locales define required mini-game upgrade keys', () => {
     'gameRestart', 'gameSoundOn', 'gameSoundOff', 'gameWind', 'gameWindCalm',
     'gamePar', 'gameEmberBonus', 'gameCalloutBuzzer', 'gameCalloutDeadeye', 'gameCalloutAwesome'
   ];
-  for (const lang of ['zh', 'en', 'es', 'fr', 'it']) {
+  for (const lang of ['zh', 'en', 'es', 'fr', 'it', 'ja']) {
     const pack = i18n.pack(lang).t;
     for (const key of required) {
       assert.equal(typeof pack[key], 'string', `${lang}.${key} should be a string`);

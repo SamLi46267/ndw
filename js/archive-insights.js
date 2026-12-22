@@ -3,24 +3,24 @@
   'use strict';
   const {esc, lang} = root.NDCore;
   const words = {
-    trends: ['趋势','Trends','Tendencias','Tendances','Tendenze'],
-    daily: ['每日记录 · UTC','Daily records · UTC','Registros diarios · UTC','Relevés quotidiens · UTC','Record giornalieri · UTC'],
-    average: ['7 天移动平均','7-day moving average','Media móvil de 7 días','Moyenne mobile sur 7 jours','Media mobile a 7 giorni'],
-    season: ['各月每日平均记录数','Seasonality · records per reporting day','Estacionalidad · registros por día con datos','Saisonnalité · relevés par jour avec données','Stagionalità · record per giorno con dati'],
-    year: ['同比变化','Year over year','Variación interanual','Variation annuelle','Variazione annua'],
-    days: ['可比较的天数','Matched days','Días comparables','Jours comparables','Giorni comparabili'],
-    pairs: ['只比较两年中来源相同且均有记录的对应日期。','Only matching calendar days with records from the same sources in both years are compared.','Solo se comparan fechas equivalentes con registros de las mismas fuentes en ambos años.','Seuls les mêmes jours avec des relevés des mêmes sources les deux années sont comparés.','Sono confrontati solo i giorni corrispondenti con record delle stesse fonti in entrambi gli anni.'],
-    note: ['按已筛选的存档记录统计。空白表示无匹配记录。平均值仅使用有记录的日期，7 天均值要求连续 7 天均有记录。','Counts use matching archive records. Blanks mean no matching records. Averages use only days with records. The 7-day line requires seven consecutive reporting days.','Los recuentos usan el archivo filtrado. Los huecos indican que no hay registros coincidentes. Las medias usan días con datos y la línea requiere siete días consecutivos.','Les décomptes utilisent les archives filtrées. Les blancs indiquent une absence de relevés correspondants. Les moyennes utilisent les jours avec relevés et la courbe exige sept jours consécutifs.','I conteggi usano i record filtrati. I vuoti indicano giorni senza record corrispondenti. Le medie usano i giorni con dati e la linea richiede sette giorni consecutivi.'],
-    coverage: ['各来源有记录的天数','Days with records by source','Días con datos por fuente','Jours avec relevés par source','Giorni con dati per fonte'],
-    coverageNote: ['记录的存在不代表采集完整。','Archive coverage can vary within each month.','Los registros no garantizan una recopilación completa.','Les relevés ne garantissent pas une collecte complète.','La presenza di record non garantisce una raccolta completa.'],
-    rank: ['国家和地区排名','Country and region rankings','Clasificación por país y región','Classement par pays et région','Classifica per paese e regione'],
-    share: ['复制链接','Copy link','Copiar enlace','Copier le lien','Copia link'],
-    copied: ['已复制链接','Link copied','Enlace copiado','Lien copié','Link copiato'],
-    image: ['下载图表 (SVG)','Save chart (SVG)','Guardar gráfico (SVG)','Enregistrer le graphique (SVG)','Salva grafico (SVG)'],
-    export: ['导出匹配记录 (CSV)','Export matching records (CSV)','Exportar registros (CSV)','Exporter les relevés (CSV)','Esporta record (CSV)'],
-    language: ['请切换到链接的原始语言以查看筛选结果','Switch to the shared view’s language to restore localized filters','Cambia al idioma original para recuperar los filtros','Sélectionnez la langue d’origine pour rétablir les filtres','Seleziona la lingua originale per ripristinare i filtri']
+    trends: ['趋势','Trends','Tendencias','Tendances','Tendenze','トレンド'],
+    daily: ['每日记录 · UTC','Daily records · UTC','Registros diarios · UTC','Relevés quotidiens · UTC','Record giornalieri · UTC','日次記録 · UTC'],
+    average: ['7 天移动平均','7-day moving average','Media móvil de 7 días','Moyenne mobile sur 7 jours','Media mobile a 7 giorni','7日移動平均'],
+    season: ['各月每日平均记录数','Seasonality · records per reporting day','Estacionalidad · registros por día con datos','Saisonnalité · relevés par jour avec données','Stagionalità · record per giorno con dati','季節性 · 記録日あたりの平均件数'],
+    year: ['同比变化','Year over year','Variación interanual','Variation annuelle','Variazione annua','前年比'],
+    days: ['可比较的天数','Matched days','Días comparables','Jours comparables','Giorni comparabili','比較可能な日数'],
+    pairs: ['只比较两年中来源相同且均有记录的对应日期。','Only matching calendar days with records from the same sources in both years are compared.','Solo se comparan fechas equivalentes con registros de las mismas fuentes en ambos años.','Seuls les mêmes jours avec des relevés des mêmes sources les deux années sont comparés.','Sono confrontati solo i giorni corrispondenti con record delle stesse fonti in entrambi gli anni.','両年とも同じデータ元から記録がある同一日付のみを比較します。'],
+    note: ['按已筛选的存档记录统计。空白表示无匹配记录。平均值仅使用有记录的日期，7 天均值要求连续 7 天均有记录。','Counts use matching archive records. Blanks mean no matching records. Averages use only days with records. The 7-day line requires seven consecutive reporting days.','Los recuentos usan el archivo filtrado. Los huecos indican que no hay registros coincidentes. Las medias usan días con datos y la línea requiere siete días consecutivos.','Les décomptes utilisent les archives filtrées. Les blancs indiquent une absence de relevés correspondants. Les moyennes utilisent les jours avec relevés et la courbe exige sept jours consécutifs.','I conteggi usano i record filtrati. I vuoti indicano giorni senza record corrispondenti. Le medie usano i giorni con dati e la linea richiede sette giorni consecutivi.','絞り込まれたアーカイブ記録を集計しています。空白は一致する記録がない日です。平均は記録のある日のみを使用し、7日移動平均は7日連続で記録がある場合のみ表示します。'],
+    coverage: ['各来源有记录的天数','Days with records by source','Días con datos por fuente','Jours avec relevés par source','Giorni con dati per fonte','データ元別の記録日数'],
+    coverageNote: ['记录的存在不代表采集完整。','Archive coverage can vary within each month.','Los registros no garantizan una recopilación completa.','Les relevés ne garantissent pas une collecte complète.','La presenza di record non garantisce una raccolta completa.','記録の有無は収集の完全性を保証するものではありません。'],
+    rank: ['国家和地区排名','Country and region rankings','Clasificación por país y región','Classement par pays et région','Classifica per paese e regione','国・地域ランキング'],
+    share: ['复制链接','Copy link','Copiar enlace','Copier le lien','Copia link','リンクをコピー'],
+    copied: ['已复制链接','Link copied','Enlace copiado','Lien copié','Link copiato','リンクをコピーしました'],
+    image: ['下载图表 (SVG)','Save chart (SVG)','Guardar gráfico (SVG)','Enregistrer le graphique (SVG)','Salva grafico (SVG)','グラフを保存 (SVG)'],
+    export: ['导出匹配记录 (CSV)','Export matching records (CSV)','Exportar registros (CSV)','Exporter les relevés (CSV)','Esporta record (CSV)','一致する記録を出力 (CSV)'],
+    language: ['请切换到链接的原始语言以查看筛选结果','Switch to the shared view’s language to restore localized filters','Cambia al idioma original para recuperar los filtros','Sélectionnez la langue d’origine pour rétablir les filtres','Seleziona la lingua originale per ripristinare i filtri','フィルターを復元するには共有元の言語に切り替えてください']
   };
-  const t = key => words[key][['zh','en','es','fr','it'].indexOf(lang())] || words[key][1];
+  const t = key => words[key][['zh','en','es','fr','it','ja'].indexOf(lang())] || words[key][1];
   const number = n => n.toLocaleString(lang(),{maximumFractionDigits:1});
   const dayKey = ms => new Date(ms).toISOString().slice(0,10);
   const dayMs = 86400000;

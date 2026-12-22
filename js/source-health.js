@@ -2,21 +2,21 @@
 (function (root) {
   'use strict';
   const labels = {
-    current: ['近期已查', 'Recent', 'Reciente', 'Récent', 'Recente'],
-    stale: ['查询已延迟', 'Overdue', 'Con retraso', 'En retard', 'In ritardo'],
-    unknown: ['查询时间未知', 'No verified check', 'Sin consulta verificada', 'Aucune vérification confirmée', 'Nessun controllo verificato'],
-    demand: ['按需查询', 'On demand', 'Bajo demanda', 'À la demande', 'Su richiesta'],
-    checks: ['有记录的小时数（UTC）', 'Hours with observations (UTC)', 'Horas con observaciones (UTC)', 'Heures avec relevés (UTC)', 'Ore con rilevazioni (UTC)'],
-    gap: ['无记录', 'No observation', 'Sin observaciones', 'Aucun relevé', 'Nessuna rilevazione'],
-    coverage: ['近期已查城市', 'Cities checked in 6 h', 'Ciudades consultadas en 6 h', 'Villes vérifiées en 6 h', 'Città verificate in 6 ore'],
-    quakes: ['地震', 'Earthquakes', 'Sismos', 'Séismes', 'Terremoti'],
-    catalog: ['近期地震目录', 'Recent earthquake catalog', 'Catálogo sísmico reciente', 'Catalogue sismique récent', 'Catalogo sismico recente'],
-    browser: ['浏览器最近请求耗时', 'Last browser request', 'Última petición del navegador', 'Dernière requête du navigateur', 'Ultima richiesta del browser'],
-    note: ['每天最多记录 24 个小时。空档表示缺少观测，无法据此判断有无预警。耗时仅反映本设备加载数据的时间。', 'Each day shows up to 24 observed hours. Gaps mean missing observations. Request times measure loading on this device.', 'Cada día muestra hasta 24 horas observadas. Los huecos indican falta de datos. Los tiempos miden la carga en este dispositivo.', 'Chaque jour compte jusqu’à 24 heures observées. Les lacunes signalent des relevés manquants. Les durées mesurent le chargement sur cet appareil.', 'Ogni giorno mostra fino a 24 ore osservate. Gli intervalli vuoti indicano dati mancanti. I tempi misurano il caricamento su questo dispositivo.'],
-    retry: ['刷新状态', 'Refresh status', 'Actualizar estado', 'Actualiser l’état', 'Aggiorna stato'],
-    offline: ['无法读取发布状态，仅显示本机已有记录。', 'Published status unavailable. Showing checks saved on this device.', 'Estado publicado no disponible. Se muestran las consultas locales.', 'État publié indisponible. Seules les vérifications locales sont affichées.', 'Stato pubblicato non disponibile. Vengono mostrati i controlli locali.'],
-    loading: ['正在读取状态…', 'Loading status…', 'Cargando estado…', 'Chargement de l’état…', 'Caricamento dello stato…'],
-    summary: ['状态文件加载耗时', 'Status file loaded in', 'Tiempo de carga del estado', 'Chargement de l’état', 'Caricamento dello stato']
+    current: ['近期已查', 'Recent', 'Reciente', 'Récent', 'Recente', '最近確認済み'],
+    stale: ['查询已延迟', 'Overdue', 'Con retraso', 'En retard', 'In ritardo', '確認が遅延'],
+    unknown: ['查询时间未知', 'No verified check', 'Sin consulta verificada', 'Aucune vérification confirmée', 'Nessun controllo verificato', '確認記録なし'],
+    demand: ['按需查询', 'On demand', 'Bajo demanda', 'À la demande', 'Su richiesta', 'オンデマンド'],
+    checks: ['有记录的小时数（UTC）', 'Hours with observations (UTC)', 'Horas con observaciones (UTC)', 'Heures avec relevés (UTC)', 'Ore con rilevazioni (UTC)', '観測記録のある時間数（UTC）'],
+    gap: ['无记录', 'No observation', 'Sin observaciones', 'Aucun relevé', 'Nessuna rilevazione', '記録なし'],
+    coverage: ['近期已查城市', 'Cities checked in 6 h', 'Ciudades consultadas en 6 h', 'Villes vérifiées en 6 h', 'Città verificate in 6 ore', '6時間以内に確認済みの都市'],
+    quakes: ['地震', 'Earthquakes', 'Sismos', 'Séismes', 'Terremoti', '地震'],
+    catalog: ['近期地震目录', 'Recent earthquake catalog', 'Catálogo sísmico reciente', 'Catalogue sismique récent', 'Catalogo sismico recente', '最近の地震カタログ'],
+    browser: ['浏览器最近请求耗时', 'Last browser request', 'Última petición del navegador', 'Dernière requête du navigateur', 'Ultima richiesta del browser', 'ブラウザーの直近リクエスト時間'],
+    note: ['每天最多记录 24 个小时。空档表示缺少观测，无法据此判断有无预警。耗时仅反映本设备加载数据的时间。', 'Each day shows up to 24 observed hours. Gaps mean missing observations. Request times measure loading on this device.', 'Cada día muestra hasta 24 horas observadas. Los huecos indican falta de datos. Los tiempos miden la carga en este dispositivo.', 'Chaque jour compte jusqu’à 24 heures observées. Les lacunes signalent des relevés manquants. Les durées mesurent le chargement sur cet appareil.', 'Ogni giorno mostra fino a 24 ore osservate. Gli intervalli vuoti indicano dati mancanti. I tempi misurano il caricamento su questo dispositivo.', '1日あたり最大24時間分の観測を記録します。空白は観測データがない時間帯を示します。所要時間はこの端末での読み込み時間です。'],
+    retry: ['刷新状态', 'Refresh status', 'Actualizar estado', 'Actualiser l’état', 'Aggiorna stato', '状態を更新'],
+    offline: ['无法读取发布状态，仅显示本机已有记录。', 'Published status unavailable. Showing checks saved on this device.', 'Estado publicado no disponible. Se muestran las consultas locales.', 'État publié indisponible. Seules les vérifications locales sont affichées.', 'Stato pubblicato non disponibile. Vengono mostrati i controlli locali.', '公開状態を取得できません。この端末に保存された確認記録を表示しています。'],
+    loading: ['正在读取状态…', 'Loading status…', 'Cargando estado…', 'Chargement de l’état…', 'Caricamento dello stato…', '状態を読み込み中…'],
+    summary: ['状态文件加载耗时', 'Status file loaded in', 'Tiempo de carga del estado', 'Chargement de l’état', 'Caricamento dello stato', '状態ファイルの読み込み時間']
   };
   const minute = 60000;
   const day = 86400000;
@@ -80,7 +80,7 @@
   }
 
   function render(panel, lang, region, result) {
-    const i = Math.max(0, ['zh', 'en', 'es', 'fr', 'it'].indexOf(lang));
+    const i = Math.max(0, ['zh', 'en', 'es', 'fr', 'it', 'ja'].indexOf(lang));
     const t = key => labels[key][i];
     const { esc, formatLocalDate, dataChecks } = root.NDCore;
     const data = result?.data;
@@ -138,7 +138,7 @@
     panel.setAttribute('aria-busy', 'true');
     const button = panel.querySelector('[data-refresh-health]');
     if (button) button.disabled = true;
-    else panel.textContent = labels.loading[Math.max(0, ['zh', 'en', 'es', 'fr', 'it'].indexOf(lang))];
+    else panel.textContent = labels.loading[Math.max(0, ['zh', 'en', 'es', 'fr', 'it', 'ja'].indexOf(lang))];
     if (force || !recent || Date.now() - recent.loaded > minute) {
       pending ??= readStatus().catch(() => null).finally(() => { pending = null; });
       recent = await pending;
