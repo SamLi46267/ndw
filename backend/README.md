@@ -222,3 +222,24 @@ provider using `NDSearch.registerSource(() => [{label, category, href, keywords}
 New navigation items are picked up from the shared navigation list, and headings
 and section text on the current rendered page are also searchable. Keep private
 configuration outside public-data; only published content belongs in the catalog.
+
+
+## Regional official feeds (MeteoAlarm & JMA)
+
+Two additive regional collectors run via GitHub Actions with no API keys required:
+
+- **Europe (MeteoAlarm):** `backend/collect-meteoalarm.mjs` runs via `.github/workflows/collect-meteoalarm.yml` (scheduled every 30 minutes, plus manual dispatch) and updates `public-data/europe-alerts.json`. The CAP/Atom parser rejects DTD/XXE declarations and filters out expired or non-`Actual` entries.
+- **Japan (JMA):** `backend/collect-jma.mjs` runs via `.github/workflows/collect-jma.yml` (scheduled every 20 minutes, plus manual dispatch) and updates `public-data/japan-alerts.json` with seismic intensity (Shindo) and tsunami advisories.
+
+The frontend displays honest status states (`awaiting` when `checkedAt` is null, `current`, `outdated` after 2 hours, or `unavailable` on missing/future timestamps) and never implies an area is safe when uncollected or stale.
+
+
+## Static Atom 1.0 & GeoJSON syndication feeds
+
+`backend/prepare-site.mjs` invokes `backend/build-feeds.mjs` during staging and deployment to emit four static feeds strictly from published snapshots, requiring no external push server or backend:
+
+- `public-data/feeds/global-major.xml` — Red/Orange GDACS events and M5.5+ earthquakes (Atom 1.0).
+- `public-data/feeds/us-severe.xml` — NWS Severe and Extreme active alerts (Atom 1.0).
+- `public-data/feeds/china-active.xml` — Active WeatherCN warnings (Atom 1.0).
+- `public-data/feeds/all-active.geojson` — Unified active alerts GeoJSON FeatureCollection.
+
