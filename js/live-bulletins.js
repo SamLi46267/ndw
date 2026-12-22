@@ -127,6 +127,15 @@
   function stamp(value) {
     return typeof value === 'string' && /(?:Z|[+-]\d\d:\d\d)$/i.test(value) ? Date.parse(value) : NaN;
   }
+  function upcomingRows(feed, now) {
+    const earliest = new Map();
+    for (const {at, references} of feed.replacements) {
+      for (const id of references) earliest.set(id, Math.min(earliest.get(id) ?? Infinity, at));
+    }
+    return Array.from(feed.reports.values()).filter(row =>
+      row.effective > now && row.effective < row.expires && (earliest.get(row.id) ?? Infinity) > row.effective
+    ).sort((a,b) => a.effective - b.effective);
+  }
   function activeRows(feed, now) {
     const replaced = new Set();
     for (const replacement of feed.replacements) {
@@ -349,7 +358,7 @@
       '<section class="bulletin-records" aria-labelledby="nwsRecordsTitle">' +
         '<div class="bulletin-records-heading"><h2 id="nwsRecordsTitle">' + t.bulletinsTitle + '</h2><span class="bulletin-total"></span></div>' +
         (listOnly ? '' : '<a class="btn btn-outline bulletin-view-all" href="#/bulletins/all">' + t.viewAll + '</a>') +
-        '<div class="bulletin-list"></div><div data-nws-cancellations></div></section>' + (listOnly ? '' : '</div>') +
+        '<div data-nws-upcoming></div><div class="bulletin-list"></div><div data-nws-cancellations></div></section>' + (listOnly ? '' : '</div><section data-us-forecast></section>') +
       '</div></section>';
   }
 
@@ -555,6 +564,7 @@
     }, lang);
 
     function updateSave() {
+      root.NDForecast?.mount(section.querySelector('[data-us-forecast]'), lang, 'us', select.value && 'us:' + select.value);
       saveSlot.innerHTML = select.value ? root.ndwPlaces?.markButton('us-' + select.value) || '' : '';
     }
     updateSave();
@@ -652,6 +662,7 @@
       if (count) svg.appendChild(g);
     }
 
+    const upcoming = section.querySelector('[data-nws-upcoming]');
     function updateRows() {
       clearTimeout(expiryTimer);
       const now = Date.now();
@@ -683,6 +694,16 @@
         if (wasOpen && cancellations.firstElementChild) cancellations.firstElementChild.open = true;
       }
       const verified = !!snapshot?.fresh;
+      const future = verified ? upcomingRows(feed,now).filter(row =>
+        (!select.value || row.states.includes(select.value)) &&
+        (!majorOnly || ['extreme','severe'].includes(row.severity))) : [];
+      const upcomingHtml = future.length ? '<details><summary>NWS · ' +
+        esc(root.__modules.reliability.text('upcoming',lang)) + ' · ' + future.length + '</summary>' +
+        future.map(row=>rowHtml(row,t,clock,lang,false)).join('') + '</details>' : '';
+      if (upcoming.savedHtml !== upcomingHtml) {
+        upcoming.innerHTML = upcomingHtml;
+        upcoming.savedHtml = upcomingHtml;
+      }
       if (!select.value) listTitle.textContent = verified ? t.bulletinsTitle : t.lastTitle;
       section.dataset.freshness = tooOld ? 'unavailable' : verified ? 'current' : 'previous';
       const html = visible.map(row => rowHtml(row, t, clock, lang, verified)).join('') ||
@@ -724,6 +745,8 @@
       section.dataset.freshness = 'unavailable';
       lastHtml = null;
       list.innerHTML = '<p class="bulletin-list-empty">' + t.mapUnknown + '</p>';
+      upcoming.replaceChildren();
+      upcoming.savedHtml = '';
       cancellations.replaceChildren();
       cancellations.savedHtml = '';
       listTotal.textContent = '';
@@ -905,6 +928,6 @@
   }
 
   const api = { render, mount, unmount, loadCurrentBulletins, activeRows, maxSnapshotAge, areas, severityLabel, severityLabels, status };
-  if (typeof module === 'object' && module.exports) module.exports = { ...api, readFeed, loadBulletins, newestBulletins, stateSummaries, mapBreakdown, summaryHtml, mapHtml, territoryMapsHtml, rowHtml, messages };
+  if (typeof module === 'object' && module.exports) module.exports = { ...api, upcomingRows, readFeed, loadBulletins, newestBulletins, stateSummaries, mapBreakdown, summaryHtml, mapHtml, territoryMapsHtml, rowHtml, messages };
   else root.NDLiveBulletins = api;
 })(typeof window === 'object' ? window : globalThis);

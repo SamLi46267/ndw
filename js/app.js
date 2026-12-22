@@ -1155,8 +1155,9 @@
           }).join('') +
           '<a href="#/settings?section=sources">' + esc(web('sourcesNav')) + ' →</a></div>' +
         savedPlaces.panel() +
+        '<section id="homeForecast"></section>' +
         '<div class="home-section-divider" aria-hidden="true"></div>' +
-        '<section id="mainHistory" class="db-body" aria-label="' + esc(window.NDDatabaseHistory.title()) + '"></section>' +
+        '<section id="mainHistory" class="db-body" aria-label="' + esc(window.NDDatabaseHistory.title()) + '"></section><section id="forecastSkill"></section>' +
       '</div>' +
     '</div>';
     viewEl.innerHTML = html;
@@ -1164,6 +1165,10 @@
     document.body.classList.add('main-page');
     renderMainGlobe();
     savedPlaces.render();
+    if (!window.NDCrisisMode?.enabled?.()) {
+      window.NDForecast?.mount(document.getElementById('homeForecast'), l);
+      window.NDForecast?.performancePanel(document.getElementById('forecastSkill'), l);
+    }
     setupMainHistory();
     window.NDRegionalFeeds?.hydrateHome?.(l);
     window.NDAlertInbox?.updateBadges?.();
@@ -1850,7 +1855,7 @@
       '</aside></section>';
 
     html += '<div class="container china-map-panel">' + nationalPanel +
-      '<div data-city-statistics></div></div></div>';
+      '<section id="cnForecast"></section><div data-city-statistics></div></div></div>';
     var focusedRefresh = document.activeElement.closest('#view [data-action="refresh"], #view [data-action="refresh-map"]');
     var refreshParent = focusedRefresh?.closest('.hero, .national-panel, .local-panel');
     updateChinaMapSheet.dispose?.();
@@ -1862,6 +1867,7 @@
     var focusedSavedCity = viewEl.contains(document.activeElement) &&
       document.activeElement.matches('[data-action="focus-saved-city"]') && document.activeElement.dataset.city;
     viewEl.innerHTML = html;
+    window.NDForecast?.mount(document.getElementById('cnForecast'), l, 'cn', 'cn:' + s.adcode);
     window.NDCore.setTitle(web('chinaTab'));
     explainView();
     if (focusedHelp) viewEl.querySelector('details[data-help="' + CSS.escape(focusedHelp.dataset.help) + '"] summary')?.focus({ preventScroll: true });

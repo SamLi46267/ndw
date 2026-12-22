@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://gibs.earthdata.nasa.gov; font-src 'self' data:; connect-src 'self' https://api.weather.gov https://api.open-meteo.com https://earthquake.usgs.gov https://www.gdacs.org https://cloudflareinsights.com https://static.cloudflareinsights.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://gibs.earthdata.nasa.gov; font-src 'self' data:; connect-src 'self' https://api.weather.gov https://api.open-meteo.com https://geocoding-api.open-meteo.com https://ensemble-api.open-meteo.com https://flood-api.open-meteo.com https://earthquake.usgs.gov https://www.gdacs.org https://cloudflareinsights.com https://static.cloudflareinsights.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#071320">
   <meta name="description" content="GeoWarning 汇集中国气象预警、全球地震与 GDACS 灾害报告、美国天气预警及应急防御工具。">
@@ -36,6 +36,8 @@
   <link rel="stylesheet" href="css/site-layout.css?v=header-dropdowns">
   <link rel="stylesheet" href="css/redesign.css?v=orbit1">
   <link rel="stylesheet" href="css/world-class.css?v=wc2">
+  <link rel="stylesheet" href="css/forecast.css?v=fc1">
+  <link rel="stylesheet" href="css/forecast-map.css?v=fc1">
 </head>
 <body>
   <div id="app">
@@ -88,28 +90,30 @@
   <script src="js/gdacs-status.js?v=e6c388f11e59"></script>
   <script src="js/global-feeds.js?v=orbit1"></script>
   <script src="js/hazard-markers.js?v=ja1"></script>
-  <script src="js/hazard-globe.js?v=ja1"></script>
+  <script src="js/hazard-globe.js?v=fc1"></script>
   <script src="js/hazard-monitor.js?v=ja1"></script>
   <script src="js/source-health.js?v=ja1"></script>
   <script src="js/archive-insights.js?v=ja1"></script>
   <script src="js/map-playback.js?v=ja1"></script>
-  <script src="js/global.js?v=ja1"></script>
+  <script src="js/forecast-core.js?v=fc1"></script>
+  <script src="js/forecast.js?v=fc1"></script>
+  <script src="js/global.js?v=fc1"></script>
   <script src="js/unit-help.js?v=20261114n"></script>
   <script src="js/directory-search.js?v=ja1"></script>
   <script src="js/disaster-list.js?v=wc1"></script>
   <script src="js/rescue.js?v=perf1"></script>
   <script src="js/source-guide.js?v=ja1"></script>
-  <script src="js/live-bulletins.js?v=ja1"></script>
+  <script src="js/live-bulletins.js?v=fc1"></script>
   <script src="js/home-monitors.js?v=ja1"></script>
   <script src="js/monitor-observations.js?v=verified-monitoring"></script>
   <script src="js/real-time-data.js?v=ja1"></script>
-  <script src="js/saved-places.js?v=ja1"></script>
+  <script src="js/saved-places.js?v=fc1"></script>
   <script src="js/analytics.js?v=ja1"></script>
   <script src="js/history-plots.js?v=rd2"></script>
   <script src="js/history-geography.js?v=ja1"></script>
   <script src="js/database-history.js?v=ja1"></script>
   <script src="js/offline.js?v=ja1"></script>
   <script src="js/ui-motion.js?v=rd2"></script>
-  <script src="js/app.js?v=ja1"></script>
+  <script src="js/app.js?v=fc1"></script>
 </body>
 </html>

@@ -1,0 +1,61 @@
+.fc,.fc-modal {
+  --fc-blue:#7dbff4; --fc-green:#7ae3c8; --fc-orange:#ffc78d; --fc-purple:#bba6ff;
+  min-width:0; max-width:100%; color:var(--text); background:var(--card-solid);
+  border:1px solid var(--border); border-radius:var(--radius); padding:clamp(12px,2vw,24px);
+  font-size:.93rem; line-height:1.5; overflow-wrap:anywhere;
+}
+.fc {margin-block:18px;container-type:inline-size}
+[data-theme=light] :is(.fc,.fc-modal) {
+  --fc-blue:#175c92;--fc-green:#086956;--fc-orange:#994e00;--fc-purple:#6341aa;
+}
+.fc :is(.fc-row,.fc-tabs,.fc-head,form,.fc-events,.fc-results) {display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.fc .fc-head {justify-content:space-between;gap:12px;margin-bottom:14px}
+.fc h2 {font-size:1.22rem;margin:0}
+.fc h3 {margin:16px 0 4px;font-size:1.13rem}
+.fc p {margin:8px 0;color:var(--text-mid)}
+.fc small {font-size:.8rem;font-weight:400;color:var(--text-mid)}
+.fc h3 small {display:inline-block;margin-inline-start:5px}
+.fc :is(button,select,input),.fc-modal>button {
+  background:var(--card-2);color:var(--text);font:inherit;min-height:44px;padding:7px 12px;
+  border:1px solid var(--border-strong);border-radius:var(--radius-sm);max-width:100%;min-width:0;
+}
+.fc :is(button,select,summary),.fc-modal>button {cursor:pointer}
+.fc :is(button:hover,button[aria-pressed=true]),.fc-modal>button:hover {
+  color:var(--fc-green);border-color:currentColor;background:var(--holo-soft);
+}
+.fc .fc-row select,.fc form input {flex:1 1 150px}
+.fc form {flex:2 1 290px;min-width:0}
+.fc :is(.fc-results,.fc-events):not(:empty) {margin-top:12px}
+.fc .fc-events b {padding:5px 10px;background:var(--holo-soft);border-radius:var(--radius-sm)}
+.fc :is(.fc-cards,.fc-leaders) {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.fc .fc-cards>div {background:var(--card-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px}
+.fc .fc-cards strong {display:block;font-size:clamp(1.1rem,3cqi,1.6rem);font-variant-numeric:tabular-nums}
+.fc .fc-cards svg {display:block;width:100%;height:48px;margin:6px 0}
+.fc .fc-leaders button {display:flex;gap:4px;justify-content:space-between;width:100%;font-size:.85rem;text-align:start;margin-top:6px}
+.fc summary {padding:10px 0;font-weight:600}
+.fc .fc-prob {border-top:1px solid var(--border);padding:10px 0}
+.fc .fc-table {overflow:auto;max-height:300px}
+.fc table {width:100%;font-size:.85rem;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.fc :is(td,th) {padding:7px;text-align:start;border-bottom:1px solid var(--border)}
+.fc th {position:sticky;top:0;background:var(--card-solid)}
+.fc meter {width:70px;max-width:100%}
+.fc-modal {width:min(94vw,880px);max-height:88dvh;margin:auto;overscroll-behavior:contain}
+.fc-modal::backdrop {background:#020a11c9}
+.fc-modal .fc {border:0;padding:0;margin-bottom:0}
+@container (max-width:690px) {
+  .fc :is(.fc-cards,.fc-leaders) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fc .fc-tabs {width:100%;display:grid;grid-template-columns:repeat(3,1fr)}
+  .fc input {font-size:16px}
+  .fc .fc-cards>div {padding:8px}
+  .fc h3 small {display:block;margin:0}
+}
+@media(prefers-reduced-motion:no-preference){
+  .fc .fc-cards svg {animation:fc-enter .28s ease-out}
+  @keyframes fc-enter {from {clip-path:inset(0 100% 0 0)} to {clip-path:inset(0)}}
+}
+.fc-mini {margin-block:12px}
+.fc-mini svg {display:block;width:100%;max-width:650px;margin:8px auto;overflow:hidden}
+.fc-mini i {display:inline-block;width:60px;height:9px;border-radius:4px;background:linear-gradient(90deg,hsl(185,95%,72%),hsl(278,95%,72%))}
+.fc-mini circle {cursor:pointer}
+.fc-mini circle:hover {stroke-width:3}
+.fc-mini select {margin:0 8px 6px 0}

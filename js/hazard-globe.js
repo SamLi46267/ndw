@@ -408,6 +408,12 @@
     motion.addEventListener('change', motionChange);
     updateSpin();
     const cities = (options.cities || []).map(toPoint);
+    let samples = (options.samples || []).map(toPoint), sampleHits = [];
+    function setSamples(rows) {
+      samples = rows.map(toPoint);
+      sampleHits = [];
+      schedule();
+    }
     function toPoint(marker) {
       // SphereGeometry places longitude zero on +X, east at −Z and north at +Y.
       const north = marker.lat * rad;
@@ -462,6 +468,11 @@
             ctx.fillText(city.name, city.x + 4, city.y);
           }
         });
+      }
+      if (samples.length) {
+        const visibleSamples = samples.filter(project);
+        options.drawSamples(ctx, visibleSamples);
+        sampleHits = visibleSamples.map(row => ({ x: row.x, y: row.y, rows: [row] }));
       }
       projected.clear();
       for (const marker of markers) {
@@ -528,7 +539,7 @@
       begin();
     }
     function hover(event) {
-      const group = symbols.hit(groups, event, canvas);
+      const group = symbols.hit(groups, event, canvas) || symbols.hit(sampleHits, event, canvas);
       canvas.toggleAttribute('data-hover', !!group);
       const hidden = tooltip.hidden;
       symbols.hover(tooltip, group, options.lang, width, height);
@@ -552,7 +563,9 @@
       if (pointers.size) begin();
       else if (!moved && event.type === 'pointerup') {
         const group = symbols.hit(groups, event, canvas);
-        if (group?.rows.length > 1) {
+        const sample = !group && symbols.hit(sampleHits, event, canvas);
+        if (sample) options.onSample?.(sample.rows[0]);
+        else if (group?.rows.length > 1) {
           symbols.picker(group.rows, options.lang, row => options.onSelect?.(row.key));
         } else if (group) options.onSelect?.(group.rows[0].key);
         else if (options.onCountry) {
@@ -613,7 +626,7 @@
       visible: key => projected.has(key),
       point: key => projected.get(key) || null,
       focus: (latitude, longitude) => move(latitude, longitude, zoom),
-      zoomBy, reset, setMarkers, pause,
+      zoomBy, reset, setMarkers, setSamples, pause,
       destroy() {
         if (destroyed) return;
         destroyed = true;

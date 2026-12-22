@@ -1,0 +1,26 @@
+.map-outlook, .map-outlook-key, .map-outlook-times, .outlook-scale {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.map-outlook {
+  padding: 10px 12px; margin-block: 10px; border: 1px solid var(--border);
+  border-radius: var(--radius); background: var(--card-2); font-size: .84rem;
+}
+.map-outlook :is(button,select) {
+  min-height: 42px; max-width: 100%; color: var(--text); background: var(--card-solid);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  padding: 7px 10px; font: inherit; cursor: pointer;
+}
+.map-outlook-times { gap: 4px; }
+.map-outlook [aria-pressed=true] {
+  background: var(--holo-soft); color: var(--holo-bright); border-color: var(--holo);
+}
+.map-outlook-key { width: 100%; }
+.map-outlook-key:empty { display: none; }
+.map-outlook-key small { color: var(--text-mid); font-size: .8rem; }
+.outlook-scale { font-variant-numeric: tabular-nums; }
+.outlook-scale i { width: 88px; height: 6px; border-radius: 6px; background: linear-gradient(90deg,#74f1fc,#7484fc,#ca74fc); }
+@media (max-width: 650px) {
+  .map-outlook-times { flex: 1 1 100%; }
+  .map-outlook-times button { flex: 1 1 auto; min-height: 44px; }
+  .map-outlook select { width: 100%; min-height: 44px; }
+}

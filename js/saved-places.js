@@ -771,7 +771,14 @@
 
     document.addEventListener('click', async event => {
       const forecast = event.target.closest('[data-outlook]');
-      if (forecast) return loadForecast(forecast.dataset.outlook);
+      if (forecast) {
+        const panel = document.getElementById('homeForecast');
+        if (!panel?.chooseSaved) return loadForecast(forecast.dataset.outlook);
+        panel.chooseSaved(forecast.dataset.outlook);
+        panel.scrollIntoView({block:'center'});
+        panel.querySelector('select')?.focus({preventScroll:true});
+        return;
+      }
       const picker = event.target.closest('[data-add-place]');
       if (picker) return openPlacePicker(picker.closest('[data-saved-panel]'));
       const hazardBtn = event.target.closest('[data-watch-hazard]');
@@ -833,7 +840,7 @@
 
     return { check, render, add, places, panel, markButton, resetSeen, mapPlaces, mapNav, savedLabel };
   }
-  const api = { start, deliver, distanceKm };
+  const api = { start, deliver, distanceKm, usPoints };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NDSavedPlaces = api;
 })(typeof window === 'object' ? window : globalThis);

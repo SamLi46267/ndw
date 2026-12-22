@@ -4,3 +4,8 @@ tools/_screens/
 
 # Generated from published content by prepare-site.mjs
 public-data/search-index*.json
+
+# Local forecast training inputs and unpublished prospective estimates
+forecasts/shadow.json
+forecasts/china-issued.json
+backend/__pycache__/

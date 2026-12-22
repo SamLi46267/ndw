@@ -1,0 +1,66 @@
+name: Collect forecast reference points
+
+on:
+  schedule:
+    - cron: '26 0,6,12,18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Keep forecast work separate from the Pages lock and the WeatherCN ledger.
+# Existing regular Pages builds pick up the saved public-data snapshot.
+concurrency:
+  group: collect-forecasts
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Collect, validate and archive reference forecasts
+        id: weather
+        run: |
+          node backend/forecast.mjs
+          git add public-data/forecasts.json public-data/forecast-replay.json 'forecasts/????-??-??/*.json.gz'
+      # Keep trial estimates off Pages and out of the source tree.
+      # Eviction restarts shadow validation. Never place secrets here.
+      - uses: actions/cache/restore@v4
+        if: hashFiles('backend/predict.py') != ''
+        with:
+          path: forecasts/shadow.json
+          key: forecast-shadow-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: forecast-shadow-
+      - name: Evaluate warning models
+        id: models
+        timeout-minutes: 10
+        if: hashFiles('backend/predict.py') != ''
+        env:
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          python3 -c 'import numpy, sklearn' || python3 -m pip install --only-binary=:all: numpy==2.3.5 scikit-learn==1.8.0
+          python3 backend/predict.py --write
+          git add public-data/forecast-skill.json
+      - name: Save validated snapshots even if model evaluation is unavailable
+        if: "!cancelled() && steps.weather.outcome == 'success'"
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Archive point forecasts [skip ci]"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - uses: actions/cache/save@v4
+        if: success() && steps.models.outcome == 'success'
+        with:
+          path: forecasts/shadow.json
+          key: forecast-shadow-${{ github.run_id }}-${{ github.run_attempt }}

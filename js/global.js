@@ -34,10 +34,146 @@
     flatResize?.disconnect();
     flatResize = null;
     flatVisible.clear();
-    flatGroups = flatRows = [];
+    flatGroups = flatRows = flatSamples = [];
     disposeMonitor?.();
     disposePlayback?.();
     disposeMonitor = disposePlayback = null;
+  }
+
+  // Forecast samples never join the alert arrays, country filters or counts.
+  const outlook = { hours: 0, field: 'rain', rows: [], pending: false, request: 0 };
+  let flatSamples = [], projectedOutlookRows = [];
+  const outlookText = {
+    title: ['天气预报', 'Weather outlook', 'Previsión', 'Prévisions', 'Previsioni', '気象予報'],
+    rain: ['累计降雨', 'Rain total', 'Lluvia acumulada', 'Cumul de pluie', 'Pioggia totale', '総雨量'],
+    gust: ['最大阵风', 'Peak gust', 'Racha máxima', 'Rafale maximale', 'Raffica massima', '最大瞬間風速'],
+    low: ['最低温度', 'Low temperature', 'Temperatura mínima', 'Température minimale', 'Temperatura minima', '最低気温'],
+    high: ['最高温度', 'High temperature', 'Temperatura máxima', 'Température maximale', 'Temperatura massima', '最高気温'],
+    places: ['查看预报点', 'Explore points', 'Explorar puntos', 'Explorer les points', 'Esplora punti', '地点を選択'],
+    note: ['菱形仅为各点的预报值，空白表示无数据。', 'Diamonds show point forecasts. Blank areas lack coverage.', 'Rombos de previsión puntual. Zonas vacías sin cobertura.', 'Losanges de prévisions locales. Zones vides sans données.', 'Rombi di previsione puntuale. Aree vuote senza dati.', 'ひし形は地点予報です。空白はデータなし。'],
+    checked: ['查询时间', 'Retrieved', 'Consulta', 'Collecte', 'Rilevato', '取得'],
+    retry: ['重试','Retry','Reintentar','Réessayer','Riprova','再試行']
+  };
+  const outlookUnits = { rain: 'mm', gust: 'km/h', low: '°C', high: '°C' };
+  function outlookLabel(key) {
+    const index = ['zh', 'en', 'es', 'fr', 'it', 'ja'].indexOf(lang());
+    return outlookText[key][index] || outlookText[key][1];
+  }
+  function outlookPeriod(hours) {
+    return hours ? '+' + hours + ' h' : web('live');
+  }
+  function outlookControls() {
+    if (state.mode !== 'live' || state.ctx.embedded || !window.NDForecast?.points) return '';
+    return '<section class="map-outlook"><b>' + outlookLabel('title') + '</b>' +
+      '<div class="map-outlook-times">' + [0,6,12,24,48,72,168].map(h =>
+        '<button type="button" data-g="outlook-time" data-v="' + h + '" aria-pressed="' +
+        (outlook.hours === h) + '">' + esc(outlookPeriod(h)) + '</button>').join('') + '</div>' +
+      '<select data-outlook-field aria-label="' + outlookLabel('title') + '">' +
+      Object.keys(outlookUnits).map(key => '<option value="' + key + '"' +
+        (outlook.field === key ? ' selected' : '') + '>' + outlookLabel(key) + ' · ' + outlookUnits[key] + '</option>').join('') +
+      '</select><div class="map-outlook-key" role="status"></div></section>';
+  }
+  function outlookRows() {
+    if (!outlook.hours || state.mode !== 'live' || state.ctx.embedded) return [];
+    const { field, hours } = outlook;
+    const rows = outlook.rows.filter(row => Number.isFinite(row[field]));
+    const values = rows.map(row => row[field]);
+    const min = Math.min(...values), max = Math.max(...values);
+    return rows.map(row => {
+      const value = row[field];
+      const t = max === min ? 0 : (value - min) / (max - min);
+      const text = value + ' ' + outlookUnits[field];
+      return {
+        ...row, source: 'Open-Meteo', text, tint: 'hsl(' + (185 + 93 * t) + ',95%,72%)',
+        label: row.name + ' · ' + outlookLabel(field) + ' ' + outlookPeriod(hours) + ' · ' + text
+      };
+    }).sort((a,b) => a[field] - b[field]);
+  }
+  function outlookKey(rows) {
+    const node = state.el.querySelector('.map-outlook-key');
+    if (!node) return;
+    if (!outlook.hours) { node.replaceChildren(); return; }
+    if (outlook.pending) { node.textContent = window.NDAlertTools.t('checking', lang()) + '…'; return; }
+    if (!rows.length) {
+      node.innerHTML = esc(web('dataUnavailable')) + ' <button type="button" data-g="outlook-time" data-v="' +
+        outlook.hours + '">' + outlookLabel('retry') + '</button>';
+      return;
+    }
+    const utc = time => new Date(time).toISOString().slice(0,16).replace('T',' ') + ' UTC';
+    const oldest = utc(Math.min(...rows.map(row => row.at)));
+    const range = rows[0].from && rows[0].to ? utc(rows[0].from) + ' → ' + utc(rows[0].to) + ' · ' : '';
+    node.innerHTML = '<span class="outlook-scale">' + esc(rows[0].text) + '<i></i>' +
+      esc(rows[rows.length-1].text) + '</span><select data-outlook-point aria-label="' + outlookLabel('places') +
+      '"><option value="">' + outlookLabel('places') + ' (' + rows.length + ')</option>' +
+      rows.map((row,i) => '<option value="' + i + '">' + esc(row.name + ' · ' + row.text) + '</option>').join('') +
+      '</select><small>' + range + outlookLabel('note') + ' <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · ' +
+      outlookLabel('checked') + ' ' + oldest + '</small>';
+  }
+  function drawOutlook(ctx, rows) {
+    // Do not interpolate isolated forecast points into region-wide hazard zones.
+    ctx.save();
+    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = '#07151a';
+    for (const {x, y, tint} of rows) {
+      ctx.fillStyle = tint;
+      ctx.globalAlpha = .24;
+      ctx.beginPath();
+      ctx.arc(x, y, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, y - 6);
+      ctx.lineTo(x + 6, y);
+      ctx.lineTo(x, y + 6);
+      ctx.lineTo(x - 6, y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function inspectSample(row) {
+    if (window.NDForecast.open) window.NDForecast.open(row.lat, row.lon, row.name, outlook.hours, row.id);
+    else if (globe) globe.focus(row.lat, row.lon);
+    else {
+      const point = proj(row.lon, row.lat);
+      const zoom = Math.max(4, state.zoom);
+      animateView(zoom, W / 2 - zoom * point.x, H / 2 - zoom * point.y);
+    }
+  }
+  function refreshOutlook() {
+    const bar = state.el.querySelector('.map-outlook');
+    if (!bar) return;
+    for (const button of bar.querySelectorAll('.map-outlook-times button')) {
+      button.setAttribute('aria-pressed', String(+button.dataset.v === outlook.hours));
+    }
+    const rows = projectedOutlookRows = outlookRows();
+    outlookKey(rows);
+    globe?.setSamples(rows);
+    const vp = state.el.querySelector('#gmapViewport');
+    if (vp) drawFlat(vp);
+  }
+  async function loadOutlook(hours) {
+    const request = ++outlook.request;
+    outlook.hours = hours;
+    outlook.rows = [];
+    outlook.pending = Boolean(hours);
+    refreshOutlook();
+    if (!hours) return;
+    try {
+      const data = await window.NDForecast.points(hours);
+      if (request !== outlook.request) return;
+      outlook.rows = data.filter(row => Number.isFinite(row?.lat) && Math.abs(row.lat) <= 90 &&
+        Number.isFinite(row.lon) && Math.abs(row.lon) <= 180 && Number.isFinite(row.at) &&
+        row.at > 0 && row.at <= Date.now() + 300000);
+    } catch (_) {
+      // The live controls and event layer remain usable even with no forecast.
+    } finally {
+      if (request === outlook.request) {
+        outlook.pending = false;
+        refreshOutlook();
+      }
+    }
   }
 
   function projectionControls() {
@@ -128,6 +264,7 @@
         globe = window.NDHazardGlobe.mount(host, {
           countries: cache.countries, selectedCountry: state.country, onCountry: selectCountry,
           ...globeView, lang: lang(), markers: globeMarkers(quakes, gdacs),
+          samples: outlookRows(), drawSamples: drawOutlook, onSample: inspectSample,
           cities: state.layers.cities ? cache.cities : [],
           plates: state.layers.plates ? cache.plates : null,
           onView(view, spinning) {
@@ -714,6 +851,14 @@
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, width, height);
     flatVisible.clear();
+    flatSamples = [];
+    for (const row of projectedOutlookRows) {
+      const p = proj(row.lon, row.lat);
+      const x = p.x * matrix.a + p.y * matrix.c + matrix.e - left;
+      const y = p.x * matrix.b + p.y * matrix.d + matrix.f - top;
+      if (x >= 0 && x <= width && y >= 0 && y <= height) flatSamples.push({ x, y, rows: [row] });
+    }
+    drawOutlook(ctx, flatSamples.map(({x,y,rows}) => ({ x, y, tint: rows[0].tint })));
     for (const row of flatRows) {
       const p = proj(row.lon, row.lat);
       row.x = p.x * matrix.a + p.y * matrix.c + matrix.e - left;
@@ -729,7 +874,11 @@
     const canvas = map?.parentElement?.querySelector('.flat-points');
     if (!canvas) return false;
     const group = symbols.hit(flatGroups, event, canvas);
-    if (!group) return false;
+    if (!group) {
+      const sample = symbols.hit(flatSamples, event, canvas);
+      if (sample) inspectSample(sample.rows[0]);
+      return Boolean(sample);
+    }
     const select = row => row.kind === 'quake' ? selectQuake(row.id) : selectGdacs(row.id);
     if (group.rows.length === 1) select(group.rows[0]);
     else symbols.picker(group.rows, lang(), select);
@@ -1009,12 +1158,12 @@
 
   function onPointerMove(e) {
     if (!gesture?.pointers.has(e.pointerId)) {
-      if (projection !== '2d' || e.pointerType !== 'mouse' || !flatRows.length) return;
+      if (projection !== '2d' || e.pointerType !== 'mouse' || (!flatRows.length && !flatSamples.length)) return;
       const label = state.el.querySelector('.flat-label');
       const map = e.target.closest?.('.gmap');
       if (!label || !map) { if (label) label.hidden = true; return; }
       const canvas = state.el.querySelector('.flat-points');
-      const group = symbols.hit(flatGroups, e, canvas);
+      const group = symbols.hit(flatGroups, e, canvas) || symbols.hit(flatSamples, e, canvas);
       map.toggleAttribute('data-hover', !!group);
       symbols.hover(label, group, lang(), canvas.clientWidth, canvas.clientHeight);
       return;
@@ -1312,7 +1461,7 @@
       overview.controls +
       '<div class="global-timing">' + overview.metadata + statusStrip + '</div>' +
       (window.ndwPlaces?.mapNav('global') || '') +
-      projectionControls() +
+      projectionControls() + outlookControls() +
       (days.length ? '<section class="map-playback"></section>' : '') +
       '<div class="global-layout' + (state.sideCollapsed ? ' is-side-collapsed' : '') + '"><div id="globalMapControls" data-map-control class="global-map-wrap' + (state.fullscreen ? ' gfull' : '') + '">' +
         (projection === '3d' ? '<div class="hazard-globe"></div>' :
@@ -1346,6 +1495,8 @@
         '<a href="https://earthdata.nasa.gov/gibs" target="_blank" rel="noopener noreferrer">NASA GIBS</a>' +
       '</p>' +
       '</div></section>';
+    projectedOutlookRows = outlookRows();
+    outlookKey(projectedOutlookRows);
     const host = el.querySelector('.hazard-globe');
     if (host && !mountEarth(host, quakes, currentGdacs())) return;
     if (!host && window.ResizeObserver) {
@@ -1407,6 +1558,7 @@
     var g = e.target.closest('[data-g]');
     if (g) {
       var k = g.getAttribute('data-g'), v = g.getAttribute('data-v');
+      if (k === 'outlook-time') { loadOutlook(+v); return; }
       if (k === 'list-source') {
         state.listSource = v;
         const side = g.closest('.global-side');
@@ -1511,6 +1663,7 @@
       if (k === 'mode' && v && (v !== state.mode || state.error)) {
         if (state.error && !cache.paths) return render(state.el, state.ctx);
         state.error = ''; playbackDate = null;
+        if (v !== state.mode) loadOutlook(0);
         state.mode = v; state.selected = null; state.country = null;
         if (v === 'history') { state.gdacsType = 'all'; state.gdacsAlert = 'all'; }
         if (v === 'history' && !state.history) {
@@ -1588,6 +1741,18 @@
   }
 
   function onChange(e) {
+    if (e.target.matches('[data-outlook-field]')) {
+      outlook.field = e.target.value;
+      if (outlook.hours) refreshOutlook();
+      else loadOutlook(24);
+      return;
+    }
+    if (e.target.matches('[data-outlook-point]')) {
+      const row = outlookRows()[e.target.value];
+      e.target.value = '';
+      if (row) inspectSample(row);
+      return;
+    }
     var s = e.target.closest('[data-g="country-select"]');
     if (s) { selectCountry(s.value, true); return; }
     if (e.target.matches('select[data-g]')) playbackDate = null;
@@ -1693,6 +1858,7 @@
     state.ctx = ctx;
     var requestedMode = new URLSearchParams((location.hash || '').split('?')[1] || '').get('mode');
     if ((requestedMode === 'live' || requestedMode === 'history') && requestedMode !== state.mode) {
+      loadOutlook(0);
       state.mode = requestedMode; state.selected = null; state.country = null; state.gdacsType = 'all'; state.gdacsAlert = 'all';
     }
     state.loading = !state.live || !cache.paths || (state.mode === 'history' && !state.history);
@@ -1726,6 +1892,10 @@
         if ((location.hash || '').split('?')[0] !== '#/global') {
           closeLiveDisasterDialog(false);
           disposeMap();
+          outlook.request++;
+          outlook.hours = 0;
+          outlook.pending = false;
+          projectedOutlookRows = outlook.rows = [];
           stopMapAnimation();
           gesture = null;
           paintAfterGesture = false;
@@ -1745,12 +1915,21 @@
         syncSideHeight();
         if (state.el) positionMapSummary();
       });
+      function checkOutlook() {
+        if (!document.hidden && globalPageVisible() && state.mode === 'live' && outlook.hours && !outlook.pending) {
+          loadOutlook(outlook.hours);
+        }
+      }
+      // Forecast windows roll at the top of each UTC hour.
+      window.setInterval(function () {
+        if (outlook.rows.length && outlook.rows[0].from !== Math.floor(Date.now()/3600000)*3600000) checkOutlook();
+      }, 60000);
       window.setInterval(function () {
         if (!state.el || !state.el.isConnected || document.hidden) { return; }
         refreshData();
       }, feeds.interval);
       document.addEventListener('visibilitychange', function () {
-        if (!document.hidden) { refreshData(); }
+        if (!document.hidden) { refreshData(); checkOutlook(); }
       });
       bound = true;
     }
