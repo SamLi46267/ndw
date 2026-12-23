@@ -1,10 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { assertSnapshotReady } from './publish-snapshot.mjs';
-import { checkSite } from './prepare-site.mjs';
+import { bundleSite, checkSite, minifyCss } from './prepare-site.mjs';
 
 function module(name) {
   const context = vm.createContext({ window: { __modules: {} }, wx: { getStorageSync: () => 'en' } });
@@ -279,4 +281,55 @@ test('warning validity respects the provider offset, original check time, cancel
   assert.equal(policy.warningValidity({ ...alert, endsAt: now }, now), 'expired');
   assert.equal(policy.warningValidity({ ...alert, title: '解除大风红色预警' }, now), 'cancelled');
   assert.equal(policy.warningValidity({ checkedAt: now }, now), 'unknown');
+});
+
+test('minifyCss preserves calc spacing, strings, urls, and descendant pseudo-class selectors', () => {
+  const input = '/* note */ .card :is(a, b) { width: calc(100% - 1rem); content: "a /* not */ b"; background: url("../assets/a b.webp"); color: red; }';
+  const out = minifyCss(input);
+  assert.ok(!out.includes('/* note */'));
+  assert.ok(out.includes('.card :is(a,b)'));
+  assert.ok(out.includes('calc(100% - 1rem)'));
+  assert.ok(out.includes('"a /* not */ b"'));
+  assert.ok(out.includes('url("../assets/a b.webp")'));
+  assert.ok(out.includes('color:red}'));
+});
+
+test('bundleSite builds valid hashed CSS/JS bundles and updates index.html and sw.js', () => {
+  const repoRoot = fileURLToPath(new URL('../', import.meta.url));
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ndw-bundle-test-'));
+  try {
+    for (const file of ['index.html', 'sw.js', 'favicon.svg']) {
+      fs.copyFileSync(path.join(repoRoot, file), path.join(tmpDir, file));
+    }
+    for (const dir of ['js', 'css']) {
+      fs.cpSync(path.join(repoRoot, dir), path.join(tmpDir, dir), { recursive: true });
+    }
+    fs.mkdirSync(path.join(tmpDir, 'public-data'), { recursive: true });
+    fs.copyFileSync(path.join(repoRoot, 'public-data/warnings.json'), path.join(tmpDir, 'public-data/warnings.json'));
+
+    const bundled = bundleSite(tmpDir);
+    assert.ok(bundled.cssCount >= 10 && bundled.jsCount >= 50);
+    const html = fs.readFileSync(path.join(tmpDir, 'index.html'), 'utf8');
+    const cssLinks = [...html.matchAll(/<link\s+rel="stylesheet"\s+href="([^"]+)"/g)].map(m => m[1]);
+    const scriptSrcs = [...html.matchAll(/<script\s+src="([^"]+)"/g)].map(m => m[1]);
+    assert.deepEqual(cssLinks, [bundled.cssBundle]);
+    assert.deepEqual(scriptSrcs, [bundled.themeBundle, bundled.jsBundle]);
+    assert.ok(html.includes('<script src="' + bundled.jsBundle + '" defer></script>'));
+    assert.ok(!html.includes('<script src="' + bundled.themeBundle + '" defer>'));
+
+    const jsBundleSource = fs.readFileSync(path.join(tmpDir, bundled.jsBundle), 'utf8');
+    new vm.Script(jsBundleSource, { filename: bundled.jsBundle });
+
+    const sw = fs.readFileSync(path.join(tmpDir, 'sw.js'), 'utf8');
+    assert.ok(sw.includes("'./" + bundled.cssBundle + "'"));
+    assert.ok(sw.includes("'./" + bundled.themeBundle + "'"));
+    assert.ok(sw.includes("'./" + bundled.jsBundle + "'"));
+    assert.ok(sw.includes("const LAZY_ASSETS = ["));
+    assert.ok(sw.includes("networkFirstPaths"));
+
+    const checked = checkSite(tmpDir, { requireFresh: false });
+    assert.equal(checked.version.length, 16);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

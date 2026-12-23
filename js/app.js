@@ -1118,10 +1118,18 @@
       return;
     }
     delete panel.dataset.crisisDeferred;
-    panel.dataset.started = 'true';
-    window.NDDatabaseHistory.mount(panel);
+    function mountNow() {
+      if (!panel.isConnected || panel.dataset.started) return;
+      panel.dataset.started = 'true';
+      window.NDDatabaseHistory.mount(panel);
+      if (parseQuery(location.hash.split('?')[1]).category === 'analytics') {
+        focusDetails('#mainHistory');
+      }
+    }
     if (parseQuery(location.hash.split('?')[1]).category === 'analytics') {
-      focusDetails('#mainHistory');
+      mountNow();
+    } else {
+      window.requestAnimationFrame(function () { setTimeout(mountNow, 0); });
     }
   }
 
@@ -3321,6 +3329,9 @@
       if (window.NDGames) { window.NDGames.stop(); }
       productsState.game = null;
     }
+    if (['/china', '/map', '/detail', '/database'].includes(path)) {
+      ensurePinyin();
+    }
     switch (path) {
       case '/home':
         if (!homeState.city) { initRegion(); }
@@ -3444,7 +3455,7 @@
       case 'toggle-drawer': toggleDrawer(el); break;
       case 'close-drawer': closeDrawer(); break;
       case 'alert-filter': homeFilter.level = d.value || 'all'; renderChinaData(); break;
-      case 'open-search': if (search) { search.open(); } break;
+      case 'open-search': ensurePinyin(); if (search) { search.open(); } break;
       case 'db-cat':
         dbState.category = d.v || 'earthquake';
         dbState.page = 1;
@@ -3921,7 +3932,20 @@
   window.addEventListener('hashchange', route);
   if (!location.hash) { location.hash = '#/home'; }
   route();
-  ensurePinyin();
+  var bootPath = (location.hash || '#/home').replace(/^#/, '').split('?')[0] || '/home';
+  if (['/china', '/map', '/detail', '/database'].includes(bootPath)) {
+    ensurePinyin();
+  } else {
+    var schedulePinyin = function () {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(ensurePinyin, { timeout: 3000 });
+      } else {
+        setTimeout(ensurePinyin, 1500);
+      }
+    };
+    if (document.readyState === 'complete') schedulePinyin();
+    else window.addEventListener('load', schedulePinyin, { once: true });
+  }
   migrateSavedNotifications(homeState.adcode || wx.getStorageSync(REGION_KEY)?.adcode);
   savedPlaces.check();
 })();

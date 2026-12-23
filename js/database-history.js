@@ -127,7 +127,7 @@
     signal?.addEventListener('abort',cancel,{once:true});
     const timer = setTimeout(cancel,45000);
     try {
-      const response = await fetch(path,{signal:request.signal});
+      const response = await fetch(path,{signal:request.signal,priority:'low'});
       if (!response.ok) throw Error('Archive unavailable');
       return await response.json();
     } finally {

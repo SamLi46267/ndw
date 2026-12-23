@@ -762,7 +762,7 @@
   function mapSvg(quakes) {
     var parts = [];
     parts.push('<g id="gmapViewport" transform="translate(' + state.panX + ' ' + state.panY + ') scale(' + state.zoom + ')">');
-    parts.push('<image id="gmapBase" href="assets/world-satellite.jpg" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="none"></image>');
+    parts.push('<image id="gmapBase" href="assets/world-satellite.webp" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="none"></image>');
     parts.push('<image id="gmapHi" href="" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="none" style="display:none"></image>');
     parts.push('<image id="gmapWms" href="" x="0" y="0" width="0" height="0" preserveAspectRatio="none" style="display:none"></image>');
     parts.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="transparent"></rect>');
@@ -904,7 +904,7 @@
     var hi = state.el.querySelector('#gmapHi');
     if (hi) {
       if (state.zoom >= 2) {
-        if (!hi.getAttribute('href')) { hi.setAttribute('href', 'assets/world-satellite-hi.jpg'); }
+        if (!hi.getAttribute('href')) { hi.setAttribute('href', 'assets/world-satellite-hi.webp'); }
         hi.style.display = '';
       } else {
         hi.style.display = 'none';

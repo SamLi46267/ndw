@@ -89,7 +89,7 @@
       '<clipPath id="chinaClip"><path d="' + nationalD + '"/></clipPath>' +
       '</defs>'
 
-      + '<image class="ch-nasa" href="assets/china-nasa.jpg" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="none" clip-path="url(#chinaClip)" pointer-events="none"/>'
+      + '<image class="ch-nasa" href="assets/china-nasa.webp" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="none" clip-path="url(#chinaClip)" pointer-events="none"/>'
       + '<rect class="ch-nasa-shade" x="0" y="0" width="' + W + '" height="' + H + '" fill="#020a10" opacity=".22" clip-path="url(#chinaClip)" pointer-events="none"/>'
       + '<path class="ch-national" d="' + nationalD + '" vector-effect="non-scaling-stroke"/>'
       + '<path class="ch-provinces" d="' + provinceD + '" vector-effect="non-scaling-stroke"/>'

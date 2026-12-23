@@ -727,7 +727,7 @@ body.gmap-lock .global-side { display: none; }
 .main-copy :is(.home-lang-btn, .theme-toggle) { font-size: .78rem; border-radius: 999px; }
 @font-face {
   font-family: "Orbitron";
-  src: url("../assets/orbitron-display.ttf") format("truetype");
+  src: url("../assets/orbitron-display.woff2") format("woff2"), url("../assets/orbitron-display.ttf") format("truetype");
   font-weight: 400 900;
   font-display: swap;
 }

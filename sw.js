@@ -1,11 +1,11 @@
 /* Cache safety knowledge and application assets, never live warning snapshots. */
-const CACHE = 'ndw-shell-outlook22';
+const CACHE = 'ndw-shell-perf2';
 const CORE_ASSETS = [
   './js/forecast-core.js', './js/forecast.js', './css/forecast.css', './css/forecast-map.css',
   './public-data/rescue-contacts.json',
   './css/hazard-globe.css', './css/hazard-monitor.css', './css/local-outlook.css', './css/source-health.css', './css/offline-guide.css', './css/archive-insights.css', './css/map-playback.css',
   './js/hazard-markers.js', './js/hazard-globe.js', './js/hazard-monitor.js', './js/source-health.js', './js/archive-insights.js', './js/map-playback.js',
-  './', './index.html', './favicon.svg', './manifest.webmanifest', './css/styles.css', './css/interface.css', './css/site-layout.css', './css/theme.css', './css/redesign.css', './css/world-class.css', './assets/orbitron-display.ttf',
+  './', './index.html', './favicon.svg', './manifest.webmanifest', './css/styles.css', './css/interface.css', './css/site-layout.css', './css/theme.css', './css/redesign.css', './css/world-class.css', './assets/orbitron-display.woff2',
   './js/theme-init.js', './js/shim.js', './js/config.js', './js/analytics.js', './js/data.js', './js/guide-en.js', './js/guide-locales.js',
   './js/cities.js', './js/districts.js', './js/china-geo.js', './js/ui-locales.js',
   './js/i18n.js',
@@ -14,7 +14,8 @@ const CORE_ASSETS = [
 ];
 const LAZY_ASSETS = [
   './js/pinyin-pro.js', './js/three.min.js', './js/games.js',
-  './assets/icon-192.png', './assets/icon-512.png', './assets/apple-touch-icon.png',
+  './assets/orbitron-display.ttf', './assets/icon-192.png', './assets/icon-512.png', './assets/apple-touch-icon.png',
+  './assets/world-satellite.webp', './assets/earth-clouds.webp', './assets/china-nasa.webp', './assets/world-satellite-hi.webp',
   './assets/world-satellite.jpg', './assets/earth-clouds.jpg', './assets/china-nasa.jpg', './assets/world-countries.geojson', './assets/tectonic-plates.geojson', './assets/database-regions.geojson', './assets/database-waters.geojson', './assets/world-cities.json', './assets/us-states-map.json', './assets/real-time-global.webp', './assets/real-time-china.webp', './assets/real-time-us.webp'
 ];
 const ASSETS = CORE_ASSETS.concat(LAZY_ASSETS);

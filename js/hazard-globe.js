@@ -309,10 +309,10 @@
         renderer.forceContextLoss();
       }
     };
-    image.src = 'assets/world-satellite.jpg';
+    image.src = 'assets/world-satellite.webp';
     if (clouds) {
       clouds.onload = () => updateBorders(null, null, true);
-      clouds.src = 'assets/earth-clouds.jpg';
+      clouds.src = 'assets/earth-clouds.webp';
     }
     return earth;
   }
