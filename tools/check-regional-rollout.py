@@ -20,6 +20,9 @@ with sync_playwright() as pw:
             page.set_default_timeout(15000)
             page.on('pageerror',lambda e:errors.append(str(e)))
             page.route('**/*',lambda r:r.continue_() if r.request.url.startswith((base+'/','blob:','data:')) else r.abort())
+            # Exercise the pre-rollout state independently of the latest checked-in data.
+            for key in portals:
+                page.route('**/public-data/'+key+'-alerts.json',lambda r:r.fulfill(json={'checkedAt':None,'alerts':[]}))
             page.add_init_script("localStorage.setItem('app_lang',JSON.stringify('ja'));localStorage.setItem('ndw-theme','"+('dark' if width<600 else 'light')+"')")
             page.goto(base+'/#/regional?region='+region)
             consent=page.locator('#analyticsPrompt[open] [data-value=decline]')

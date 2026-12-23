@@ -3,6 +3,7 @@
 (function (root) {
   'use strict';
 
+  const jma = root.NDJma || (typeof require === 'function' && require('./jma.js'));
   const LANGS = ['zh', 'en', 'es', 'fr', 'it', 'ja'];
   const MAX_FRESH_MS = 2 * 3600000;
   const portals = { europe: 'https://meteoalarm.org/', japan: 'https://www.jma.go.jp/' };
@@ -13,7 +14,29 @@
     europe: ['欧洲 MeteoAlarm', 'Europe · MeteoAlarm', 'Europa · MeteoAlarm', 'Europe · MeteoAlarm', 'Europa · MeteoAlarm', 'ヨーロッパ · MeteoAlarm'],
     japan: ['日本气象厅 JMA', 'Japan · JMA', 'Japón · JMA', 'Japon · JMA', 'Giappone · JMA', '日本 · 気象庁（JMA）'],
     europeSub: ['30+ 欧洲国家官方气象预警', 'Official warnings across 30+ European agencies', 'Avisos oficiales de más de 30 países europeos', 'Alertes officielles de plus de 30 pays européens', 'Allerte ufficiali di oltre 30 paesi europei', 'ヨーロッパ30か国以上の公式気象警報'],
-    japanSub: ['地震烈度与海啸官方信息', 'Official seismic & tsunami advisories', 'Avisos sísmicos y de tsunami oficiales', 'Bulletins sismiques et tsunamis officiels', 'Bollettini sismici e tsunami ufficiali', '地震情報・津波注意報などの公式情報'],
+    japanSub: ['地震报告与海啸信息', 'Earthquake reports and tsunami information', 'Informes sísmicos e información sobre tsunamis', 'Bulletins sismiques et informations sur les tsunamis', 'Rapporti sismici e informazioni sugli tsunami', '地震・津波情報'],
+    partial: ['数据不完整', 'Partial coverage', 'Cobertura parcial', 'Couverture partielle', 'Copertura parziale', '一部のデータのみ'],
+    confirmed: ['已确认生效的警报和注意报', 'Confirmed active warnings and advisories', 'Alertas y avisos vigentes confirmados', 'Alertes et avis en vigueur confirmés', 'Allerte e avvisi attivi confermati', '発表中と確認できた警報・注意報'],
+    scope: [
+      '仅涵盖地震和海啸信息。破折号表示无法确认当前警报情况，请查看日本气象厅官网。',
+      'Earthquakes and tsunamis only. A dash means we cannot confirm the current warning status. Check JMA for updates.',
+      'Solo sismos y tsunamis. Un guion indica que no podemos confirmar el estado de las alertas. Consulta la JMA.',
+      'Séismes et tsunamis uniquement. Un tiret indique que le statut des alertes reste à confirmer. Consultez la JMA.',
+      'Solo terremoti e tsunami. Un trattino indica che lo stato delle allerte non è confermato. Consulta la JMA.',
+      '地震・津波情報のみを掲載しています。「—」は警報・注意報の発表状況を確認できないことを示します。最新情報は気象庁でご確認ください。'
+    ],
+    observation: ['地震观测报告', 'Earthquake reports', 'Informes sísmicos', 'Bulletins sismiques', 'Rapporti sismici', '地震観測情報'],
+    forecast: ['海啸预报', 'Tsunami forecasts', 'Pronósticos de tsunami', 'Prévisions de tsunami', 'Previsioni di tsunami', '津波予報'],
+    unknown: ['状态未确认', 'Status unconfirmed', 'Estado sin confirmar', 'Statut à confirmer', 'Stato da confermare', '状況未確認'],
+    cancelled: ['已解除或撤销', 'Lifted or cancelled', 'Retirados o cancelados', 'Levés ou annulés', 'Revocati o annullati', '解除・取消'],
+    expired: ['已失效', 'Expired', 'Caducados', 'Expirés', 'Scaduti', '有効期限切れ'],
+    major: ['大海啸警报', 'Major tsunami warning', 'Alerta de gran tsunami', 'Alerte au tsunami majeur', 'Allerta per grande tsunami', '大津波警報'],
+    warning: ['海啸警报', 'Tsunami warning', 'Alerta de tsunami', 'Alerte au tsunami', 'Allerta tsunami', '津波警報'],
+    advisory: ['海啸注意报', 'Tsunami advisory', 'Aviso de tsunami', 'Avis de tsunami', 'Avviso di tsunami', '津波注意報'],
+    issued: ['发布', 'Issued', 'Emisión', 'Émission', 'Emissione', '発表'],
+    eventTime: ['发生时间', 'Event time', 'Hora del evento', 'Heure du séisme', 'Ora del sisma', '発生時刻'],
+    effective: ['生效', 'Effective', 'En vigor', 'En vigueur', 'In vigore', '発効'],
+    expires: ['到期', 'Expires', 'Vencimiento', 'Échéance', 'Scadenza', '有効期限'],
     awaiting: ['等待首次定时采集', 'Awaiting first scheduled check', 'Esperando la primera consulta', 'En attente du premier relevé', 'In attesa del primo controllo', '初回の定期取得待ち'],
     outdated: ['数据已延迟', 'Outdated', 'Desactualizado', 'Obsolète', 'Non aggiornato', '更新遅延'],
     current: ['已更新', 'Current', 'Actual', 'À jour', 'Aggiornato', '最新'],
@@ -68,8 +91,83 @@
         constructionSign(lang) +
         '<div class="regional-feed-card-top"><strong>' + esc(t('japan', lang)) + '</strong><span class="hm-status" data-reg-status="japan">' + esc(t('awaiting', lang)) + '</span></div>' +
         '<div class="regional-feed-card-meta">' + esc(t('japanSub', lang)) + ' · <span data-reg-count="japan">—</span></div>' +
+        '<div class="regional-feed-card-meta" data-jma-check hidden></div>' +
       '</a>' +
     '</section>';
+  }
+
+  // Reclassify the loaded snapshot locally on expiry or staleness. Never poll JMA.
+  function watchJapan(data, connected, update) {
+    let timer, signature;
+    function tick() {
+      clearTimeout(timer);
+      if (!connected()) {
+        document.removeEventListener('visibilitychange', tick);
+        return;
+      }
+      const now = Date.now();
+      const state = feedState(data, now);
+      const view = jma && (state === 'current' || state === 'outdated')
+        ? jma.view(data, now)
+        : { state: state === 'awaiting' ? state : 'unavailable', alerts: [], reports: [] };
+      const next = JSON.stringify([view.state, view.alerts.map(a => a.id), view.reports.map(a => [a.id, a.category])]);
+      if (signature !== next) {
+        update(view);
+        signature = next;
+      }
+      if (view.state === 'current' || view.state === 'partial') {
+        const nextCheck = Math.min(now + 30000, Date.parse(data.checkedAt) + MAX_FRESH_MS + 1);
+        const deadline = view.alerts.reduce((ms, alert) => Math.min(ms, Date.parse(alert.expires)), nextCheck);
+        timer = setTimeout(tick, Math.max(1, deadline - now));
+      } else {
+        document.removeEventListener('visibilitychange', tick);
+      }
+    }
+    document.addEventListener('visibilitychange', tick);
+    tick();
+  }
+
+  function jmaCard(a, active, lang) {
+    const intel = root.NDAlertIntel;
+    const url = jma.links[a.kind] || portals.japan;
+    const stamp = (label, value) => value ? '<span>' + esc(t(label, lang)) +
+      ' <time datetime="' + esc(value) + '">' + esc(fmt(value, lang)) + '</time></span>' : '';
+    return '<article class="regional-alert-card jma-card">' +
+      '<div class="regional-feed-card-top"><strong>' + esc(a.headline || a.event || a.area) + '</strong>' +
+        (active ? '<span class="cap-chip" data-cap-tone="' + (a.level === 'advisory' ? 'warn' : 'urgent') + '">' + esc(t(a.level, lang)) + '</span>' : '') +
+      '</div>' +
+      (a.area && !(a.headline || '').includes(a.area) ? '<span>' + esc(a.area) + '</span>' : '') +
+      '<div class="regional-feed-card-meta">' +
+        stamp('issued', a.issued) +
+        (a.issued === a.effective ? '' : stamp(a.kind === 'earthquake' ? 'eventTime' : a.issued ? 'effective' : 'issued', a.effective)) +
+        stamp('expires', a.expires) +
+      '</div>' +
+      (a.description ? '<p>' + esc(a.description) + '</p>' : '') +
+      (active && intel ? intel.actionBarHtml({
+        source:'JMA', title:a.headline || a.event, severity:t(a.level, lang), location:a.area,
+        issued:a.issued || a.effective, expires:a.expires, instruction:a.description, url
+      }, lang) + intel.localRescuePlaceholder('Japan', lang, '#/guide') : '') +
+      '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">JMA · ' + esc(t('officialSite', lang)) + ' ↗</a>' +
+    '</article>';
+  }
+
+  function renderJapan(data, view, meta, list, lang) {
+    const { state, alerts, reports } = view;
+    meta.textContent = t(state, lang) + ' · ' + t('lastCheck', lang) + ' · ' +
+      (state === 'unavailable' ? '—' : fmt(data?.checkedAt, lang));
+    if (state === 'awaiting') return;
+    const expanded = new Set(Array.from(list.querySelectorAll('details[open]'), d => d.dataset.jmaGroup));
+    list.innerHTML = '<section class="jma-active">' +
+      '<h2>' + esc(t('confirmed', lang)) + ' · ' + (alerts.length || '—') + '</h2>' +
+      '<p>' + esc(t('scope', lang)) + '</p>' +
+      alerts.map(a => jmaCard(a, true, lang)).join('') + '</section>' +
+      ['unknown', 'forecast', 'observation', 'cancelled', 'expired'].map(group => {
+        const rows = reports.filter(a => a.category === group);
+        if (!rows.length) return '';
+        return '<details data-jma-group="' + group + '"' + (expanded.has(group) ? ' open' : '') + '>' +
+          '<summary>' + esc(t(group, lang)) + ' · ' + rows.length + '</summary>' +
+          rows.map(a => jmaCard(a, false, lang)).join('') + '</details>';
+      }).join('');
   }
 
   function hydrateHome(lang = 'en') {
@@ -78,6 +176,17 @@
     for (const key of Object.keys(portals)) {
       loadJson('public-data/' + key + '-alerts.json').then(data => {
         if (!host.isConnected) return;
+        if (key === 'japan') {
+          watchJapan(data, () => host.isConnected, ({state, alerts}) => {
+            const checked = host.querySelector('[data-jma-check]');
+            checked.hidden = state === 'unavailable' || state === 'awaiting';
+            if (!checked.hidden) checked.textContent = t('lastCheck', lang) + ' · ' + fmt(data.checkedAt, lang);
+            host.querySelector('[data-reg-status="japan"]').textContent = t(state, lang);
+            host.querySelector('[data-reg-count="japan"]').textContent = alerts.length
+              ? t('confirmed', lang) + ' · ' + alerts.length : '—';
+          });
+          return;
+        }
         const st = feedState(data);
         host.querySelector('[data-reg-status="' + key + '"]').textContent = t(st, lang);
         host.querySelector('[data-reg-count="' + key + '"]').textContent =
@@ -117,6 +226,11 @@
       meta.textContent = '…';
       const data = await loadJson('public-data/' + key + '-alerts.json');
       if (!tabs.isConnected || request !== sequence) return;
+      if (key === 'japan') {
+        watchJapan(data, () => tabs.isConnected && request === sequence,
+          view => renderJapan(data, view, meta, listEl, lang));
+        return;
+      }
       const st = feedState(data);
       const checked = st === 'current' || st === 'outdated';
       const alerts = checked ? data.alerts : [];

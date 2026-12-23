@@ -1,4 +1,5 @@
 /* Generate static Atom 1.0 syndication feeds and a unified GeoJSON active-alerts feed. */
+import jma from '../js/jma.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -168,7 +169,7 @@ export function buildFeeds(rootDir) {
   // Optional Phase 4 regional feeds in unified GeoJSON when checkedAt exists
   for (const reg of [europeData, japanData]) {
     if (!reg?.checkedAt || !Array.isArray(reg.alerts)) continue;
-    for (const a of reg.alerts) {
+    for (const a of reg === japanData ? jma.view(reg).alerts : reg.alerts) {
       if (!Number.isFinite(a.lon) || !Number.isFinite(a.lat)) continue;
       geoFeatures.push({
         type: 'Feature',

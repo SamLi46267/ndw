@@ -139,6 +139,10 @@ test('static Atom 1.0 XML and unified GeoJSON feed builder escapes XML and emits
         geometry: { type: 'Polygon', coordinates: [[[-97, 32], [-96, 32], [-96, 33], [-97, 32]]] }
       }]
     }));
+    fs.writeFileSync(path.join(pd, 'japan-alerts.json'), JSON.stringify({
+      source: 'JMA', version: 1, checkedAt: new Date().toISOString(),
+      alerts: [{id: 'eq:old', kind: 'earthquake', event: 'Earthquake Information', lat: 35, lon: 140}]
+    }));
     const counts = buildFeeds(tmp);
     assert.equal(counts.globalCount, 1);
     assert.equal(counts.usCount, 1);
@@ -168,18 +172,18 @@ test('MeteoAlarm Atom parser rejects XXE, filters expired/non-Actual entries, an
   assert.equal(parsed.alerts[0].urgency, 'Immediate');
 });
 
-test('JMA normalizer parses quake coordinates, Shindo severity, and tsunami advisories', () => {
+test('JMA preserves earthquake coordinates and intensity without inventing active status', () => {
   const now = Date.parse('2026-12-20T12:00:00Z');
   const res = normalizeJmaFeeds(
     [{ eid: 'q1', en_ttl: 'Earthquake', en_anm: 'Off Chiba', mag: '5.8', maxi: '5+', cod: '+35.5+140.8-20000/', at: '2026-12-20T11:00:00Z' }],
     [{ eid: 't1', ttl: 'Tsunami Advisory', anm: 'Pacific Coast', rdt: '2026-12-20T11:02:00Z' }],
     now
   );
-  assert.equal(res.alerts.length, 2);
-  assert.equal(res.alerts[0].kind, 'tsunami');
-  assert.equal(res.alerts[1].severity, 'severe');
-  assert.equal(res.alerts[1].lat, 35.5);
-  assert.equal(res.alerts[1].lon, 140.8);
+  assert.equal(res.alerts.length, 0);
+  assert.equal(res.reports[1].category, 'unknown');
+  assert.match(res.reports[0].headline, /Shindo 5\+/);
+  assert.equal(res.reports[0].lat, 35.5);
+  assert.equal(res.reports[0].lon, 140.8);
 });
 
 test('regional-feeds state distinguishes awaiting, current, outdated, and unavailable honestly', () => {

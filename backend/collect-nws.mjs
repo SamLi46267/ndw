@@ -48,6 +48,7 @@ export async function collectNws(fetcher = fetch, now = Date.now) {
   const seen = new Set();
   let next = endpoint;
   let updated = null;
+  let matched = null;
   while (next) {
     const url = new URL(next, endpoint);
     if (url.origin !== 'https://api.weather.gov' || url.pathname !== '/alerts/active' ||
@@ -68,7 +69,16 @@ export async function collectNws(fetcher = fetch, now = Date.now) {
     if (page?.type !== 'FeatureCollection' || !Array.isArray(page.features)) {
       throw Error('Unexpected NWS active alerts response');
     }
+    // Check pagination metadata before flattening it out of the public file.
+    if ([page.count, page.numberReturned].some(n => n != null && n !== page.features.length) ||
+        (matched != null && page.numberMatched != null && matched !== page.numberMatched)) {
+      throw Error('Incomplete NWS page');
+    }
+    matched ??= page.numberMatched;
     if (seen.size === 1) updated = page.updated || null;
+    else if (updated && page.updated && Date.parse(updated) !== Date.parse(page.updated)) {
+      throw Error('NWS feed changed during pagination');
+    }
     for (const feature of page.features) {
       const source = feature?.properties;
       if (!source || typeof source !== 'object') throw Error('Invalid NWS alert properties');
@@ -78,6 +88,7 @@ export async function collectNws(fetcher = fetch, now = Date.now) {
     }
     next = page.pagination?.next;
   }
+  if (matched != null && matched !== features.length) throw Error('Incomplete NWS collection');
   const checked = now();
   const snapshot = { type: 'FeatureCollection', checkedAt: new Date(checked).toISOString(), updated, features };
   bulletins.readFeed(snapshot, checked);

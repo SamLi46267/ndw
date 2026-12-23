@@ -691,3 +691,14 @@ html.crisis-mode #mainHistory[data-crisis-deferred="true"] > :not(.crisis-histor
   .regional-tabs [data-reg-tab] {flex:1 1 auto}
   .regional-notice a {margin-inline-start:0;padding-block:.5rem}
 }
+
+/* JMA keeps confirmed warnings apart from archived information. */
+.jma-active {padding-block:.5rem}
+.jma-active h2 {font-size:1.1rem; margin:0 0 .45rem}
+.jma-active p, .jma-card p {margin:0; font-size:.9rem; line-height:1.55; color:var(--text-mid)}
+[data-jma-group] {border-top:1px solid var(--border); min-width:0}
+[data-jma-group] > summary {padding-block:.8rem; cursor:pointer; font-weight:600; min-height:44px}
+.jma-card {margin-top:.65rem; overflow-wrap:anywhere; font-size:.9rem}
+.jma-card .cap-chip {white-space:normal}
+.jma-card .regional-feed-card-meta {display:flex; flex-wrap:wrap; gap:.35rem 1.25rem}
+.jma-card > a {width:fit-content; display:inline-flex; align-items:center; min-height:44px}

@@ -68,10 +68,19 @@ async function fromUsgs() {
   });
   if (!res.ok) throw new Error(`USGS HTTP ${res.status}`);
   const body = await res.json();
-  const list = (body.features || []).map((f) => {
+  if (body?.type !== 'FeatureCollection' || !Array.isArray(body.features) ||
+      !body.features.length || body.metadata?.count !== body.features.length ||
+      !Number.isFinite(body.metadata.generated) || !iso(body.metadata.generated)) {
+    throw Error('Incomplete USGS collection');
+  }
+  const list = body.features.map((f) => {
     const p = f.properties || {};
     const c = (f.geometry && f.geometry.coordinates) || [];
-    const ts = Number(p.time);
+    if (!f.id || !Number.isSafeInteger(p.time) || !Number.isFinite(c[0]) ||
+        !Number.isFinite(c[1]) || Math.abs(c[0]) > 180 || Math.abs(c[1]) > 90) {
+      throw Error('Invalid USGS event');
+    }
+    const ts = p.time;
     return {
       id: f.id,
       magnitude: p.mag,
@@ -94,13 +103,14 @@ async function fromUsgs() {
       url: p.url || ''
     };
   }).filter((q) => Number.isFinite(q.magnitude) && Number.isFinite(q.longitude) && Number.isFinite(q.latitude));
+  if (!list.length) throw Error('No usable USGS events');
   list.sort((a, b) => b.timestamp - a.timestamp);
   return {
     source: 'USGS',
     sourceName: 'USGS Earthquake Hazards Program',
     sourceUrl: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/',
     period: 'day',
-    generatedAt: (body.metadata && body.metadata.generated) ? new Date(body.metadata.generated).toISOString() : new Date().toISOString(),
+    generatedAt: iso(body.metadata.generated),
     fetchedAt: new Date().toISOString(),
     summary: {
       count: list.length,

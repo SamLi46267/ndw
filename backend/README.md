@@ -160,8 +160,7 @@ A successful empty refresh does not delete previous alerts. Existing published
 alerts seed the archive; unobserved past alerts cannot be reconstructed reliably.
 Earthquake refreshes append to the persistent archive, and daily historical
 backfills no longer delete events older than 24 months. GDACS records remain
-retained by event/episode. All main-branch snapshot writers share the Pages
-concurrency group to avoid competing archive publications.
+retained by event/episode. The combined global and U.S. collector saves each validated feed against fresh main before entering the Pages queue.
 
 This is an archive of collected records, not a complete history of every disaster:
 China coverage is limited to configured cities and collection intervals, USGS
@@ -187,14 +186,16 @@ collection time and expires from Live after 30 minutes without another successfu
 check. Removed events remain in the archive. This supersedes the earlier strict
 start/end interval rule above; current listing is not on-site verification.
 
-Collection is scheduled every five minutes at minutes 2, 7, 12, …, 57 (UTC).
-China warning collection is offset so it does not enter the shared Pages queue
-at the same scheduled time as GDACS.
-GitHub schedules remain best-effort and may be delayed. Each collection workflow
-also publishes Pages directly because GITHUB_TOKEN pushes do not trigger another
-workflow. The browser refreshes published data every minute, and shows overdue
-updates explicitly. A strict real-time interval would need an external scheduler.
-
+The combined global and U.S. workflow requests collection every five minutes.
+The runner checks USGS, GDACS and NWS independently. A failed or incomplete
+response cannot replace a published snapshot. The save step takes a fresh
+checkout of main and checks both provider timestamps and collection times.
+It reapplies winning feeds and their archive changes on a concurrent write,
+up to four attempts. Partial failures surface on the run even when other
+feeds can publish. Only publication uses the shared Pages concurrency group.
+A replacement publish job reads the latest saved main. Check the run list,
+the individual collection and publication steps, and the published timestamps
+separately. Missing scheduled runs leave gaps even if all recorded jobs pass.
 
 ## Delayed GDACS updates (display policy)
 
@@ -229,7 +230,7 @@ configuration outside public-data; only published content belongs in the catalog
 Two additive regional collectors run via GitHub Actions with no API keys required:
 
 - **Europe (MeteoAlarm):** `backend/collect-meteoalarm.mjs` runs via `.github/workflows/collect-meteoalarm.yml` (scheduled every 30 minutes, plus manual dispatch) and updates `public-data/europe-alerts.json`. The CAP/Atom parser rejects DTD/XXE declarations and filters out expired or non-`Actual` entries.
-- **Japan (JMA):** `backend/collect-jma.mjs` runs via `.github/workflows/collect-jma.yml` (scheduled every 20 minutes, plus manual dispatch) and updates `public-data/japan-alerts.json` with seismic intensity (Shindo) and tsunami advisories.
+- **Japan (JMA):** `backend/collect-jma.mjs` runs via `.github/workflows/collect-jma.yml` (scheduled every 20 minutes, plus manual dispatch) and updates `public-data/japan-alerts.json` with separate reports and confirmed tsunami alert areas. Only matching JMA area classifications in the list and official production bulletin, with valid start and end times, can be active. Up to four recent candidate bulletins can be checked per run. Missing validity, unconfirmed advisories, earthquake observations and tsunami forecasts do not count as active. Historical records keep their original times. Failed components mark partial coverage. On total failure the file remains untouched. The UI rechecks expiry locally, including on return to the tab. The dash is not an all-clear.
 
 The frontend displays honest status states (`awaiting` when `checkedAt` is null, `current`, `outdated` after 2 hours, or `unavailable` on missing/future timestamps) and never implies an area is safe when uncollected or stale.
 
