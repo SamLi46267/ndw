@@ -158,11 +158,21 @@
       var scoresBtn = document.getElementById('gameScoresBtn');
       var scoresPanel = document.getElementById('gameHelpScores');
       var board = leaderboard(g, t);
-      side.append(board.element);
+      var siteInfo = g === 'aqua'
+        ? { url: 'https://aquasentry.cn', host: 'aquasentry.cn' }
+        : { url: 'https://pyroguard.tech', host: 'pyroguard.tech' };
+      var siteLink = document.createElement('a');
+      siteLink.className = 'product-site-link game-site-link';
+      siteLink.href = siteInfo.url;
+      siteLink.target = '_blank';
+      siteLink.rel = 'noopener noreferrer';
+      siteLink.innerHTML = esc(siteInfo.host) + ' <span aria-hidden="true">↗</span>';
+      side.append(board.element, siteLink);
       function setScoresOpen(open) {
         scoresBtn.setAttribute('aria-expanded', String(open));
         scoresPanel.hidden = !open;
-        (open ? scoresPanel : side).append(board.element);
+        if (open) scoresPanel.append(board.element);
+        else side.insertBefore(board.element, siteLink);
       }
       scoresBtn.addEventListener('click', function () { setScoresOpen(scoresPanel.hidden); });
       function setButtonIcon(button, icon, label) {
@@ -261,12 +271,16 @@
         {
           type: 'aqua',
           name: t.gameAquaName,
-          desc: t.gameAquaDesc
+          desc: t.gameAquaDesc,
+          url: 'https://aquasentry.cn',
+          host: 'aquasentry.cn'
         },
         {
           type: 'pyro',
           name: t.gamePyroName,
-          desc: t.gamePyroDesc
+          desc: t.gamePyroDesc,
+          url: 'https://pyroguard.tech',
+          host: 'pyroguard.tech'
         }
       ];
       var html =
@@ -278,12 +292,17 @@
           '<div class="product-grid">';
       cards.forEach(function (c) {
         html +=
-          '<a class="product-card detail-card-link" href="#/products?game=' + c.type + '">' +
-            '<img class="game-preview" src="assets/game-' + c.type + '.webp?v=cover2" width="960" height="540" decoding="async" alt="">' +
-            '<h3>' + esc(c.name) + '</h3>' +
-            '<p>' + esc(c.desc) + '</p>' +
-            '<span class="btn btn-green">' + esc(t.startDemo) + ' <span aria-hidden="true">→</span></span>' +
-          '</a>';
+          '<div class="product-item">' +
+            '<a class="product-card detail-card-link" href="#/products?game=' + c.type + '">' +
+              '<img class="game-preview" src="assets/game-' + c.type + '.webp?v=cover3" width="960" height="540" decoding="async" alt="">' +
+              '<h3>' + esc(c.name) + '</h3>' +
+              '<p>' + esc(c.desc) + '</p>' +
+              '<span class="btn btn-green">' + esc(t.startDemo) + ' <span aria-hidden="true">→</span></span>' +
+            '</a>' +
+            '<a class="product-site-link" href="' + esc(c.url) + '" target="_blank" rel="noopener noreferrer">' +
+              esc(c.host) + ' <span aria-hidden="true">↗</span>' +
+            '</a>' +
+          '</div>';
       });
       html += '</div></div></section>';
       ctx.viewEl.innerHTML = html;
