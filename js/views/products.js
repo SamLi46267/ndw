@@ -279,7 +279,7 @@
       cards.forEach(function (c) {
         html +=
           '<a class="product-card detail-card-link" href="#/products?game=' + c.type + '">' +
-            '<img class="game-preview" src="assets/game-' + c.type + '.webp" width="683" height="500" alt="">' +
+            '<img class="game-preview" src="assets/game-' + c.type + '.webp?v=cover2" width="960" height="540" decoding="async" alt="">' +
             '<h3>' + esc(c.name) + '</h3>' +
             '<p>' + esc(c.desc) + '</p>' +
             '<span class="btn btn-green">' + esc(t.startDemo) + ' <span aria-hidden="true">→</span></span>' +

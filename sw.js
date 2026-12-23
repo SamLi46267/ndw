@@ -1,5 +1,5 @@
 /* Cache safety knowledge and application assets, never live warning snapshots. */
-const CACHE = 'ndw-shell-perf2';
+const CACHE = 'ndw-shell-cover2';
 const CORE_ASSETS = [
   './js/forecast-core.js', './js/forecast.js', './css/forecast.css', './css/forecast-map.css',
   './public-data/rescue-contacts.json',
@@ -15,6 +15,7 @@ const CORE_ASSETS = [
 const LAZY_ASSETS = [
   './js/pinyin-pro.js', './js/three.min.js', './js/games.js',
   './assets/orbitron-display.ttf', './assets/icon-192.png', './assets/icon-512.png', './assets/apple-touch-icon.png',
+  './assets/game-aqua.webp', './assets/game-pyro.webp',
   './assets/world-satellite.webp', './assets/earth-clouds.webp', './assets/china-nasa.webp', './assets/world-satellite-hi.webp',
   './assets/world-satellite.jpg', './assets/earth-clouds.jpg', './assets/china-nasa.jpg', './assets/world-countries.geojson', './assets/tectonic-plates.geojson', './assets/database-regions.geojson', './assets/database-waters.geojson', './assets/world-cities.json', './assets/us-states-map.json', './assets/real-time-global.webp', './assets/real-time-china.webp', './assets/real-time-us.webp'
 ];
