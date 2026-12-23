@@ -8,8 +8,6 @@ on:
       - 'backend/alert-observations.mjs'
       - 'backend/archive-nws.py'
       - '.github/workflows/collect-nws.yml'
-  schedule:
-    - cron: '7,17,27,37,47,57 * * * *'
   workflow_dispatch:
 
 permissions:

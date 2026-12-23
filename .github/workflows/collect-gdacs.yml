@@ -9,8 +9,6 @@ on:
       - 'backend/parse-gdacs-feed.py'
       - 'js/gdacs-status.js'
       - '.github/workflows/collect-gdacs.yml'
-  schedule:
-    - cron: '2-59/5 * * * *'
   workflow_dispatch:
   issues:
     types: [opened]
@@ -36,7 +34,7 @@ jobs:
           ref: main
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       - name: Check recent global collections
         id: freshness
         if: github.event_name == 'issues'

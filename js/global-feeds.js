@@ -2,7 +2,7 @@
 (function (root) {
   'use strict';
 
-  const interval = 3 * 60000;
+  const interval = 2 * 60000;
   const usgsUrl = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson';
   const gdacsUrl = 'https://www.gdacs.org/xml/rss.xml';
   const gdacsTypes = ['WF', 'FL', 'TC', 'DR', 'VO', 'TS'];

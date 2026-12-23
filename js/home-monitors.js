@@ -126,12 +126,26 @@
     }
 
     paint();
+    if (!grid._watcher) {
+      const onVisible = () => {
+        if (!grid.isConnected) {
+          clearInterval(timer);
+          document.removeEventListener('visibilitychange', onVisible);
+          delete grid._watcher;
+          return;
+        }
+        if (!document.hidden && navigator.onLine !== false) refresh(grid, context, false);
+      };
+      const timer = setInterval(onVisible, feeds.interval);
+      document.addEventListener('visibilitychange', onVisible);
+      grid._watcher = { timer, onVisible };
+    }
     if (document.hidden || navigator.onLine === false) return;
     if (force) for (const key of Object.keys(due)) due[key] = 0;
     read('china', 0, () => api.loadSnapshot(), paint);
-    read('quakes', feeds.interval, () => feeds.quakes(published), paint);
+    read('quakes', feeds.interval, () => feeds.quakes(), paint);
     read('gdacs', feeds.interval, () => feeds.gdacs(published), paint);
-    read('us', 600000, () => nws.loadCurrentBulletins(new AbortController().signal, published), paint);
+    read('us', feeds.interval, () => nws.loadCurrentBulletins(new AbortController().signal), paint);
   }
 
   root.NDHomeMonitors = { refresh };

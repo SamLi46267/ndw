@@ -5,7 +5,7 @@
   const tools = typeof module === 'object' && module.exports ? require('./alert-tools.js') : root.NDAlertTools;
   const revisions = typeof module === 'object' && module.exports ? require('./alert-revisions.js') : root.NDAlertRevisions;
   const endpoint = 'https://api.weather.gov/alerts/active';
-  const pollInterval = 10 * 60000;
+  const pollInterval = 2 * 60000;
   const mapPath = 'assets/us-states-map.json?v=5ba72d7f1080';
   const pageSize = 40;
   const snapshotPath = 'public-data/nws-active-alerts.json';
@@ -42,7 +42,7 @@
       mapHighest: 'Highest reported severity', mapClear: 'No active alerts', mapSeverityUnknown: 'Severity unknown',
       mapPan: 'On a small screen, scroll the map sideways to see every state.', mapUnknown: 'Alert data unavailable',
       severity: { extreme: 'Extreme', severe: 'Severe', moderate: 'Moderate', minor: 'Minor' },
-      cadence: 'Checks every 10 minutes while this page is visible.'
+      cadence: 'Checks every 2 minutes while this page is visible.'
     },
     zh: {
       title: '美国天气预警', lead: '查阅美国国家气象局（NWS）针对其覆盖的陆地和海域发布的原始通报。通报按发布时间从新到旧排列。可按州或属地查看当地通报。',
@@ -57,7 +57,7 @@
       mapHighest: '最高预警等级', mapClear: '无有效预警', mapSeverityUnknown: '等级未知',
       mapPan: '在小屏幕上可横向滑动地图查看所有州。', mapUnknown: '预警数据不可用',
       severity: { extreme: '极重', severe: '严重', moderate: '中等', minor: '轻微' },
-      cadence: '页面可见时每 10 分钟查询一次。'
+      cadence: '页面可见时每 2 分钟查询一次。'
     },
     es: {
       title: 'Alertas meteorológicas de EE. UU.', lead: 'Consulta los boletines originales del Servicio Meteorológico Nacional (NWS) para las zonas terrestres y marítimas cubiertas. Los mensajes se ordenan del más reciente al más antiguo. Filtra por estado o territorio para consultar tu zona.',
@@ -72,7 +72,7 @@
       mapHighest: 'Gravedad máxima comunicada', mapClear: 'Sin alertas vigentes', mapSeverityUnknown: 'Gravedad desconocida',
       mapPan: 'En una pantalla pequeña, desplaza el mapa horizontalmente para ver todos los estados.', mapUnknown: 'Datos de alertas no disponibles',
       severity: { extreme: 'Extrema', severe: 'Grave', moderate: 'Moderada', minor: 'Leve' },
-      cadence: 'Se consulta cada 10 minutos mientras esta página está visible.'
+      cadence: 'Se consulta cada 2 minutos mientras esta página está visible.'
     },
     fr: {
       title: 'Alertes météo aux États-Unis', lead: 'Consultez les bulletins originaux du National Weather Service (NWS) pour les zones terrestres et maritimes couvertes. Les messages sont classés du plus récent au plus ancien. Filtrez par État ou territoire pour consulter les bulletins locaux.',
@@ -87,7 +87,7 @@
       mapHighest: 'Gravité maximale signalée', mapClear: 'Aucune alerte en vigueur', mapSeverityUnknown: 'Gravité inconnue',
       mapPan: 'Sur un petit écran, faites défiler la carte horizontalement pour voir tous les États.', mapUnknown: 'Données d’alerte indisponibles',
       severity: { extreme: 'Extrême', severe: 'Sévère', moderate: 'Modérée', minor: 'Mineure' },
-      cadence: 'Consultation toutes les 10 minutes lorsque cette page est visible.'
+      cadence: 'Consultation toutes les 2 minutes lorsque cette page est visible.'
     },
     it: {
       title: 'Allerte meteo degli Stati Uniti', lead: 'Consulta i bollettini originali del National Weather Service (NWS) per le aree terrestri e marine coperte. I messaggi sono ordinati dal più recente al meno recente. Filtra per stato o territorio per consultare i bollettini locali.',
@@ -102,7 +102,7 @@
       mapHighest: 'Gravità massima segnalata', mapClear: 'Nessuna allerta in vigore', mapSeverityUnknown: 'Gravità sconosciuta',
       mapPan: 'Su uno schermo piccolo, scorri la mappa in orizzontale per vedere tutti gli stati.', mapUnknown: 'Dati sulle allerte non disponibili',
       severity: { extreme: 'Estrema', severe: 'Grave', moderate: 'Moderata', minor: 'Lieve' },
-      cadence: 'Aggiornamento ogni 10 minuti mentre la pagina è visibile.'
+      cadence: 'Aggiornamento ogni 2 minuti mentre la pagina è visibile.'
     },
     ja: {
       title: '米国の気象警報', lead: '米国国立気象局（NWS）の対象陸上・海域向け公式情報を原文で表示します。新しい順に表示され、州または準州で絞り込めます。',
@@ -117,7 +117,7 @@
       mapHighest: '報告されている最高重大度', mapClear: '有効な警報なし', mapSeverityUnknown: '重大度不明',
       mapPan: '小さな画面では地図を横にスクロールして全州を確認できます。', mapUnknown: '警報データを利用できません',
       severity: { extreme: '極めて重大', severe: '重大', moderate: '中程度', minor: '軽微' },
-      cadence: 'ページ表示中は10分ごとに確認します。'
+      cadence: 'ページ表示中は2分ごとに確認します。'
     }
   };
 
