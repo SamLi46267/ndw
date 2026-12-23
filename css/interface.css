@@ -1391,26 +1391,6 @@ dialog.global-disaster-dialog::backdrop {
   border-radius: 12px 12px 0 0;
 }
 .product-card:focus-visible { outline: 3px solid var(--holo); outline-offset: 4px; }
-.product-item { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.product-item .product-card { flex: 1; }
-.product-site-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--card-solid);
-  color: var(--holo);
-  font-size: .88rem;
-  font-weight: 500;
-  text-decoration: none;
-  transition: border-color .2s, background .2s;
-}
-.product-site-link:hover { border-color: var(--holo-line, var(--border-strong)); background: var(--card-hover); }
-.product-site-link:focus-visible { outline: 3px solid var(--holo); outline-offset: 2px; }
-.game-site-link { margin-top: 12px; width: 100%; }
 
 .game-leaderboard {
   margin-top: 16px;
