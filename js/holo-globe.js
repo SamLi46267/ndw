@@ -42,8 +42,29 @@
     let visible = !root.IntersectionObserver;
     let elapsed = 0, scroll = 0, dirty = true, reduced = false;
     let waiting = false, failed = false;
-    const paused = () => reduced || manuallyPaused || hovering || picking;
+    const paused = () => reduced || manuallyPaused || hovering || picking || drag;
 
+    let drag, moved = false, turn = 0, zoom = 1;
+    const overlay = root.NDHeroOverlay.create(host,disc,sky,tooltip,lang,choose,frozen => {
+      hovering = frozen;
+      last = 0;
+      schedule();
+    });
+    const zoomControls = document.createElement('div');
+    zoomControls.className = 'orbit-zoom';
+    for (const direction of [-1,1]) {
+      const control = document.createElement('button');
+      control.type = 'button';
+      control.textContent = direction > 0 ? '+' : '−';
+      control.setAttribute('aria-label',root.NDCore.web(direction > 0 ? 'zoomIn' : 'zoomOut'));
+      control.onclick = () => {
+        zoom = Math.max(.8,Math.min(1.2,zoom + direction * .1));
+        overlay.hide();
+        schedule();
+      };
+      zoomControls.append(control);
+    }
+    host.append(zoomControls);
     function layout() {
       if (disposed || !host.clientWidth || !host.clientHeight) return;
       const w = host.clientWidth, h = host.clientHeight;
@@ -83,6 +104,7 @@
         ctx.stroke();
       }
       ctx.restore();
+      overlay.resize(w,h,centerX,centerY,radius,ratio,light,narrow.matches);
       if (!ready) drawFallback();
       updateScroll();
       schedule();
@@ -101,7 +123,7 @@
       c.fillStyle = fill;
       c.fillRect(0, 0, size, size);
       for (const [lon, lat] of (root.GLOBE_LAND || [])) {
-        const phi = lat * radians, delta = (lon - 108) * radians;
+        const phi = lat * radians, delta = (lon - 108 - turn) * radians;
         const y = Math.sin(phi), z = Math.cos(delta) * Math.cos(phi);
         if (y * Math.sin(tilt) + z * Math.cos(tilt) < 0) continue;
         const x = Math.cos(phi) * Math.sin(delta);
@@ -116,8 +138,8 @@
     function updateScroll() {
       if (!visible || !height) return;
       // Keep the sphere centered in the remaining visible banner while
-      // enlarging as the page scrolls down. Once 37% has scrolled away,
-      // ease the scale to its maximum size and let the whole scene scroll
+      // shrinking as the page scrolls down. Once 37% has scrolled away,
+      // ease the scale to its minimum size and let the whole scene scroll
       // out. Both position and speed join continuously, with no extra
       // animation after the gesture stops.
       const travel = reduced ? 0 : Math.min(.55, Math.max(0, root.scrollY / height));
@@ -143,6 +165,7 @@
       }
       ink.clearRect(0, 0, points.width / ratio, points.height / ratio);
       groups = symbols.group(visibleRows, narrow.matches ? 37 : 35);
+      overlay.draw(ink,groups,r,centerY+dy,scroll);
       symbols.draw(ink, groups, true);
     }
     function draw(time) {
@@ -157,7 +180,7 @@
         }
         // The static fallback and the satellite surface have the same tilt.
         const approach = reduced ? 0 : Math.exp(-elapsed / 700);
-        const lon = !ready || reduced ? 108 : 108 + 14 * approach + (elapsed * .0025) % 360;
+        const lon = 108 + turn + (!ready || reduced ? 0 : 14 * approach + (elapsed * .0025) % 360);
         if (ready && lon !== renderedLongitude) {
           earth.globe.rotation.set(tilt, -(lon + 90) * radians, 0);
           earth.renderer.render(earth.scene, earth.camera);
@@ -165,7 +188,7 @@
         }
         const dive = reduced ? 0 : scroll;
         const dy = dive * height * .5;
-        const scale = 1 + dive;
+        const scale = zoom * (1 - .64 * dive);
         disc.style.transform = 'translate3d(0,' + dy + 'px,0) scale(' + scale + ')';
         project(lon, scale, dy);
         dirty = false;
@@ -179,21 +202,35 @@
         frame = last = 0;
       } else if (!frame) frame = requestAnimationFrame(draw);
     }
-    function clearHover() {
-      if (!hovering) return;
-      tooltip.hidden = true;
-      hovering = false;
-      host.removeAttribute('data-hover');
+    function clearHover() { overlay.hide(); }
+    function startDrag(event) {
+      if (event.target.closest('button,.orbit-detail') || !event.isPrimary || event.button !== 0) return;
+      moved = false;
+      const box = disc.getBoundingClientRect();
+      if (Math.hypot(event.clientX-box.left-box.width/2,event.clientY-box.top-box.height/2) > box.width/2) return;
+      drag = { x:event.clientX, turn, id:event.pointerId };
+    }
+    function stopDrag(event) {
+      if (event.pointerId !== drag?.id) return;
+      drag = null;
       last = 0;
       schedule();
     }
     function hover(event) {
-      if (event.pointerType !== 'mouse' || picking) return;
+      if (event.pointerId === drag?.id) {
+        const dx = event.clientX-drag.x;
+        if (Math.abs(dx) < 6 && !moved) return;
+        moved = true;
+        host.setPointerCapture(event.pointerId);
+        turn = drag.turn - dx * 50 / radius;
+        if (!ready) drawFallback();
+        schedule();
+        return;
+      }
+      if (event.pointerType !== 'mouse' || picking || event.target.closest('.orbit-tag,.orbit-detail')) return;
       const group = !event.target.closest('button') && symbols.hit(groups, event, points);
-      if (!group) return clearHover();
-      hovering = true;
-      host.setAttribute('data-hover', '');
-      symbols.hover(tooltip, group, lang, points.clientWidth, points.clientHeight);
+      if (group) overlay.show(group);
+      else overlay.leave();
     }
     function choose(rows) {
       if (picking || !rows.length) return;
@@ -206,17 +243,24 @@
       });
     }
     function inspect(event) {
-      if (event.target.closest('button')) return;
+      if (event.target.closest('button,.orbit-detail') || moved) return;
       const group = symbols.hit(groups, event, points);
-      if (group) choose(group.rows);
+      if (!group) return;
+      if (group.rows.length > 1) choose(group.rows);
+      else overlay.show(group,true);
     }
     reports.addEventListener('click', () => choose(markers));
     host.addEventListener('pointermove', hover);
-    host.addEventListener('pointerleave', clearHover);
+    host.addEventListener('pointerleave', overlay.leave);
+    host.addEventListener('pointerdown', startDrag);
+    root.addEventListener('pointerup', stopDrag);
+    host.addEventListener('pointercancel', stopDrag);
+    host.addEventListener('lostpointercapture', stopDrag);
     host.addEventListener('click', inspect);
     function preference() {
       reduced = motion.matches || document.documentElement.classList.contains('reduce-motion') ||
         document.documentElement.classList.contains('crisis-mode');
+      overlay.motion(!reduced && !manuallyPaused && !root.navigator.connection?.saveData);
       button.hidden = reduced || !ready;
       button.setAttribute('aria-label', controls[manuallyPaused ? 1 : 0]);
       button.title = button.getAttribute('aria-label');
@@ -307,7 +351,12 @@
         disposed = true;
         cancelAnimationFrame(frame);
         host.removeEventListener('pointermove', hover);
-        host.removeEventListener('pointerleave', clearHover);
+        overlay.destroy();
+        host.removeEventListener('pointerleave', overlay.leave);
+        host.removeEventListener('pointerdown', startDrag);
+        root.removeEventListener('pointerup', stopDrag);
+        host.removeEventListener('pointercancel', stopDrag);
+        host.removeEventListener('lostpointercapture', stopDrag);
         host.removeEventListener('click', inspect);
         observer.disconnect();
         intersection?.disconnect();

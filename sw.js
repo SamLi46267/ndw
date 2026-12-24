@@ -1,5 +1,5 @@
 /* Cache safety knowledge and application assets, never live warning snapshots. */
-const CACHE = 'ndw-shell-regional2-jma';
+const CACHE = 'ndw-shell-sky1';
 const CORE_ASSETS = [
   './js/forecast-core.js', './js/forecast.js', './css/forecast.css', './css/forecast-map.css',
   './public-data/rescue-contacts.json',
@@ -9,7 +9,7 @@ const CORE_ASSETS = [
   './js/theme-init.js', './js/shim.js', './js/config.js', './js/analytics.js', './js/data.js', './js/guide-en.js', './js/guide-locales.js',
   './js/cities.js', './js/districts.js', './js/china-geo.js', './js/ui-locales.js',
   './js/i18n.js',
-  './js/reliability.js', './js/explanations.js', './js/risk.js', './js/api.js', './js/globe-land.js', './js/holo-globe.js', './js/china-holo.js',
+  './js/reliability.js', './js/explanations.js', './js/risk.js', './js/api.js', './js/globe-land.js', './js/hero-overlay.js', './js/holo-globe.js', './js/china-holo.js',
   './js/charts.js', './js/app-core.js', './js/alert-tools.js', './js/alert-revisions.js', './js/alert-audio.js', './js/alert-intelligence.js', './js/alert-inbox.js', './js/crisis-mode.js', './js/jma.js', './js/regional-feeds.js', './js/saved-places.js', './js/ui.js', './js/icons.js', './js/views/products.js', './js/search.js', './js/gdacs-status.js', './js/global-feeds.js', './js/global.js', './js/unit-help.js', './js/directory-search.js', './js/disaster-list.js', './js/rescue.js', './js/source-guide.js', './js/live-bulletins.js', './js/home-monitors.js', './js/monitor-observations.js', './js/real-time-data.js', './js/history-plots.js', './js/history-geography.js', './js/database-history.js', './js/ui-motion.js', './js/app.js', './js/offline.js'
 ];
 const LAZY_ASSETS = [

@@ -1352,3 +1352,102 @@ body.main-page .orbit-scene .bg-globe, [data-theme="light"] body.main-page .orbi
   .playing-game .game-title h1 span { display: none; }
   .playing-game .game-head h1 { font-size: clamp(.78rem, 3.9vw, 1.04rem); }
 }
+
+/* Home observation layer. Only the globe and its controls take gestures. */
+.orbit-field, .orbit-light {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+}
+.orbit-field {
+  background-image: linear-gradient(#57d8dc0a 1px, transparent 1px), linear-gradient(90deg,#57d8dc0a 1px,transparent 1px);
+  background-size: 88px 88px;
+  background-position: 28px 30px;
+  mask-image: linear-gradient(to top, black 2%, #0005 20%, black 65%);
+}
+.orbit-light {
+  width: 280px; height: 280px; opacity: 0;
+  background: radial-gradient(circle, #79fce874, #3bddc329 34%, transparent 70%);
+  mask-image: conic-gradient(from 90deg at 2px 2px, #000 90deg, transparent 0);
+  mask-size: 12px 12px;
+}
+[data-theme="light"] .orbit-light { background: radial-gradient(circle, #178f9966, transparent 70%); }
+.orbit-earth {
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  box-shadow: 0 0 0 1px #a8f8ff8c, var(--rim-x,-6px) var(--rim-y,-8px) 24px #70eaff56, 0 0 70px #178ac954;
+}
+.orbit-earth:active { cursor: grabbing; }
+.orbit-tag, .orbit-zoom, .orbit-detail {
+  --glass: #08222ef5; --edge: #539d9f; --accent: #8af3dc; --ink: #f1fffe;
+}
+[data-theme="light"] :is(.orbit-tag,.orbit-zoom,.orbit-detail) {
+  --glass: #fafffffa; --edge: #549191; --accent: #006659; --ink: #0b323d;
+}
+.orbit-tag {
+  position: absolute; top: 0; left: 0; z-index: 1; height: 42px;
+  color: var(--ink); cursor: pointer; border: 0; padding: 0 10px; background: transparent;
+  font: 600 .79rem/1.25 system-ui,sans-serif; font-variant-numeric: tabular-nums;
+}
+.orbit-tag:not([hidden]) { display: flex; align-items: center; gap: 8px; }
+.orbit-tag::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 6px;
+  background: var(--glass); border: 1px solid var(--edge); box-shadow: 0 4px 18px #00152348;
+}
+.orbit-tag span, .orbit-tag small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
+.orbit-tag small { margin-top: 1px; color: var(--accent); font-size: .93em; font-weight: 500; }
+.orbit-tag svg { color: var(--accent); flex: none; width: 17px; height: 17px; }
+.orbit-tag.is-urgent { --glass: #70162c; --ink: #fff; --accent: #fff; --edge: #ff9f99; }
+.orbit-tag:is(:hover,:focus-visible)::before { border-color: var(--accent); inset-block: -2px; }
+.orbit-zoom {
+  display: flex; position: absolute; right: max(24px,50% - 644px); top: 16px;
+  background: var(--glass); border: 1px solid var(--border-strong); border-radius: 9px;
+}
+.orbit-zoom button {
+  background: none; border: 0; color: var(--ink); width: 40px; height: 40px; cursor: pointer;
+  font-size: 1.25rem; padding: 0;
+}
+.orbit-zoom button + button { border-left: 1px solid var(--border-strong); }
+.orbit-zoom button:hover { color: var(--accent); }
+.orbit-scene .orbit-detail {
+  pointer-events: auto; white-space: normal; width: min(274px, 82%); max-width: none;
+  max-height: calc(100% - 12px); overflow: auto; padding: 14px; text-align: left;
+  border-radius: 10px; border: 1px solid var(--edge); box-shadow: 0 8px 32px #0005;
+  background: var(--glass); color: var(--ink); font-size: .86rem; line-height: 1.4;
+}
+.orbit-detail :is(strong,span,small) { display: block; overflow-wrap: anywhere; }
+.orbit-detail strong { color: var(--accent); padding-right: 28px; }
+.orbit-detail span { margin: 5px 20px 6px 0; }
+.orbit-detail small { font-size: .76rem; opacity: .85; }
+.orbit-detail button { border: none; background: none; color: var(--accent); font-weight: 650; cursor: pointer; }
+.orbit-dismiss { position: absolute; top: 0; right: 0; width: 40px; height: 40px; font-size: 20px; }
+.orbit-open { padding: 10px 0 0; min-height: 35px; }
+.orbit-open:hover { text-decoration: underline; }
+.home-monitors, #homeForecast, #mainHistory { scroll-margin-top: 76px; }
+.hero-jumps { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 0 16px; }
+.hero-jumps::before, .hero-jumps::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.hero-jumps button {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 6px 16px;
+  border: none; border-radius: 8px; background: transparent; color: var(--text-mid); cursor: pointer;
+  font-size: .87rem; font-weight: 600;
+}
+.hero-jumps svg { color: var(--holo); width: 17px; height: 17px; flex: none; }
+.hero-jumps button:is(:hover,:focus-visible) { background: var(--bg-alt); color: var(--holo); }
+.crisis-mode .hero-jumps [data-jump="#homeForecast"] { display: none; }
+@media (max-width: 760px) {
+  .orbit-scene { height: clamp(266px, 74vw, 340px); }
+  .orbit-zoom { right: 12px; top: 8px; }
+  .orbit-tag { font-size: .71rem; padding: 0 6px; }
+  .orbit-tag:not([hidden]) { gap: 5px; }
+  .orbit-tag svg { width: 14px; height: 14px; }
+  .hero-jumps { gap: 0; padding: 0 0 14px; }
+  .hero-jumps button { flex-direction: column; flex: 1; min-width: 0; overflow-wrap: anywhere; gap: 4px; font-size: .76rem; padding: 6px 2px; }
+  .hero-jumps::before, .hero-jumps::after { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduce-motion) .orbit-field, :root:not(.reduce-motion) .orbit-scene .bg-globe { transition: transform .42s ease-out; }
+  :root:not(.reduce-motion) .orbit-light { transition: transform .18s ease-out, opacity .35s; }
+  :root:not(.reduce-motion) .orbit-earth { transition: box-shadow .35s ease-out; }
+  :root:not(.reduce-motion) .orbit-tag::before { transition: inset .16s, border-color .16s; }
+  :root:not(.reduce-motion) .orbit-detail:not([hidden]) { animation: orbit-enter .16s ease-out; }
+  :root:not(.reduce-motion) .main-actions .btn svg { transition: transform .18s ease-out; }
+  .main-actions .btn:hover svg { transform: translateX(3px); }
+}

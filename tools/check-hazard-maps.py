@@ -194,8 +194,30 @@ def check_home(page, mobile, reference, fallback):
     selector.select_option('')
     page.keyboard.press('Escape')
     expect(page.locator('.hazard-choices')).to_have_count(0)
-    hit_group(page, 'orbit-points', mobile)
+    # Floating labels are optional when no unobstructed slot is available.
+    # Every one must refer to an actual report in the same snapshot.
+    tags = page.locator('.orbit-tag:visible')
+    assert set(tags.evaluate_all('tags=>tags.map(tag=>tag.group.rows[0].key)')) <= set(all_keys)
+    if tags.count():
+        tag = tags.first
+        detail = page.locator('.orbit-detail')
+        tag.tap() if mobile else tag.hover()
+        expect(detail).to_contain_text(tag.evaluate('el=>el.group.rows[0].source'))
+        expect(detail).to_contain_text(tag.evaluate('el=>el.group.rows[0].label'))
+        page.keyboard.press('Escape')
+        expect(detail).to_be_hidden()
+        tag.focus()
+        page.keyboard.press('Enter')
+        expect(detail.locator('.orbit-open')).to_be_focused()
+        page.keyboard.press('Escape')
+        expect(tag).to_be_focused()
     before = page.locator('.orbit-earth').bounding_box()['width']
+    zoom = page.locator('.orbit-zoom button')
+    zoom.last.click()
+    until(page, 'w=>document.querySelector(".orbit-earth").getBoundingClientRect().width>w+6', arg=before)
+    zoom.first.click()
+    until(page, 'w=>Math.abs(document.querySelector(".orbit-earth").getBoundingClientRect().width-w)<1', arg=before)
+    hit_group(page, 'orbit-points', mobile)
     y = page.locator('.home-monitors').bounding_box()['y']
     scene = page.locator('.orbit-scene')
     distance = round(scene.bounding_box()['height'] * .37)
@@ -203,20 +225,20 @@ def check_home(page, mobile, reference, fallback):
     page.wait_for_timeout(170)
     assert abs(before - page.locator('.orbit-earth').bounding_box()['width']) < 1
     page.emulate_media(reduced_motion='no-preference')
-    until(page, 'w=>document.querySelector(".orbit-earth").getBoundingClientRect().width>w+6', arg=before)
+    until(page, 'w=>document.querySelector(".orbit-earth").getBoundingClientRect().width<w-6', arg=before)
     if not fallback:
         page.locator('.orbit-toggle').evaluate('button => button.click()')
-    # Verify the enlarged globe stays clipped inside the hero scene with no
+    # Verify the shrinking globe stays clipped inside the hero scene with no
     # horizontal overflow or layout shift on the dashboard cards below.
     earth = page.locator('.orbit-earth').bounding_box()
-    assert earth['width'] > before + 6, (before, earth)
+    assert earth['width'] < before - 6, (before, earth)
     assert page.evaluate("getComputedStyle(document.querySelector('.orbit-scene')).overflow === 'hidden'")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     assert abs(page.locator('.home-monitors').bounding_box()['y'] + distance - y) < 1
     page.evaluate('window.scrollTo({top:200,behavior:"instant"})')
     page.wait_for_timeout(300)
     width = page.locator('.orbit-earth').bounding_box()['width']
-    assert width > before + 18, (before, width)
+    assert width < before - 18, (before, width)
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     assert abs(page.locator('.home-monitors').bounding_box()['y'] + 200 - y) < 1
     # Independently project the exact coordinates through the rendered
@@ -243,7 +265,7 @@ def check_home(page, mobile, reference, fallback):
     until(page, 'w=>Math.abs(document.querySelector(".orbit-earth").getBoundingClientRect().width-w)<1', arg=before)
     page.emulate_media(reduced_motion='reduce')
     print('PASS homepage', 'mobile' if mobile else 'desktop', 'fallback' if fallback else 'WebGL',
-          len(all_keys), 'positions, enlarge/reverse, reduced motion, layout and registration', round(error, 3))
+          len(all_keys), 'positions, shrink/reverse, reduced motion, layout and registration', round(error, 3))
     return {k for k in all_keys if not k.startswith('city:')}
 
 

@@ -251,7 +251,7 @@
     dialog.showModal();
   }
 
-  const api = { group, draw, prepare, hit, closest, symbol, title, hover, picker };
+  const api = { group, draw, prepare, hit, closest, symbol, title, describe, hover, picker };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NDHazardMarkers = api;
 })(typeof window === 'object' ? window : globalThis);

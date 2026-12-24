@@ -1155,6 +1155,11 @@
         '</div></div>' +
       '</section>' +
       '<div class="main-landing-inner">' +
+        '<nav class="hero-jumps" aria-label="' + esc(web('mainTab')) + '">' +
+          '<button type="button" data-jump=".home-monitors">' + SVG.iGlobe + esc(web('monitorNav')) + '</button>' +
+          '<button type="button" data-jump="#homeForecast">' + SVG.iWind + esc(window.NDHeroOverlay.forecast(l)) + '</button>' +
+          '<button type="button" data-jump="#mainHistory">' + SVG.iChart + esc(window.NDDatabaseHistory.title()) + '</button>' +
+        '</nav>' +
         '<section class="home-monitors" aria-label="' + esc(web('monitorNav')) + '"></section>' +
         (window.NDRegionalFeeds ? window.NDRegionalFeeds.homeRowHtml(l) : '') +
         '<div class="main-source-badges"><span class="eyebrow" data-main-source data-feed="weathercn">' + esc(mainSourceLabel()) + '</span>' +
@@ -1178,6 +1183,11 @@
       window.NDForecast?.performancePanel(document.getElementById('forecastSkill'), l);
     }
     setupMainHistory();
+    var jumps = viewEl.querySelector('.hero-jumps');
+    jumps.addEventListener('click', function (e) {
+      var item = e.target.closest('[data-jump]');
+      if (item) focusDetails(item.dataset.jump);
+    });
     window.NDRegionalFeeds?.hydrateHome?.(l);
     window.NDAlertInbox?.updateBadges?.();
     explainView();

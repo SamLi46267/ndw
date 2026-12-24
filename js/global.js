@@ -212,6 +212,7 @@
       typeLabel: quake ? window.NDCore.web('earthquakeType') : gdacsTypeLabel(event.type),
       lat: event.lat, lon: event.lon, selected: event.id === selected?.id && event.kind === selected?.kind,
       level, mag: event.mag, color: quake ? window.NDCore.magnitudeColor(event.mag) : null,
+      placeLabel: quake ? event.place : event.country,
       overdue: !!stale, source: quake ? event.source : 'GDACS',
       at: quake ? event.time : GdacsStatus.reportTime(event.status),
       label: (quake ? ['M' + event.mag.toFixed(1), event.place] :
