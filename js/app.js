@@ -1138,6 +1138,14 @@
     var title = web('mainTitle');
     var accent = { en: 'it arrives.', zh: '提前一步。', es: 'de que llegue.', fr: 'avant qu’il n’arrive.', it: 'prima che arrivi.', ja: 'いち早く把握。' }[l];
     var split = title.endsWith(accent) ? title.length - accent.length : title.length;
+    var overview = ({
+      en: ['Scroll to explore', 'Latest reports'],
+      zh: ['向下滚动查看更多', '最新通报'],
+      es: ['Desplázate para explorar', 'Últimos informes'],
+      fr: ['Défiler pour explorer', 'Derniers rapports'],
+      it: ['Scorri per esplorare', 'Ultimi rapporti'],
+      ja: ['スクロールして見る', '最新の情報']
+    })[l] || ['Scroll to explore', 'Latest reports'];
     var html = '<div class="main-landing">' +
       '<section class="main-hero">' +
         '<div class="orbit-scene"><canvas id="bgGlobe" class="bg-globe" aria-hidden="true"></canvas>' +
@@ -1153,13 +1161,17 @@
             '<a class="btn btn-outline" href="#/home?category=analytics">' + SVG.iChart + esc(window.NDDatabaseHistory.title()) + '&nbsp;↓</a>' +
           '</div>' +
         '</div></div>' +
+        '<button class="hero-scroll" type="button" aria-controls="homeOverview">' +
+          esc(overview[0]) + '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5l6 6 6-6M4 10l6 6 6-6"/></svg>' +
+        '</button>' +
       '</section>' +
       '<div class="main-landing-inner">' +
+        '<div class="home-intro"><h2 tabindex="-1" id="homeOverview">' + esc(overview[1]) + '</h2>' +
         '<nav class="hero-jumps" aria-label="' + esc(web('mainTab')) + '">' +
           '<button type="button" data-jump=".home-monitors">' + SVG.iGlobe + esc(web('monitorNav')) + '</button>' +
           '<button type="button" data-jump="#homeForecast">' + SVG.iWind + esc(window.NDHeroOverlay.forecast(l)) + '</button>' +
           '<button type="button" data-jump="#mainHistory">' + SVG.iChart + esc(window.NDDatabaseHistory.title()) + '</button>' +
-        '</nav>' +
+        '</nav></div>' +
         '<section class="home-monitors" aria-label="' + esc(web('monitorNav')) + '"></section>' +
         (window.NDRegionalFeeds ? window.NDRegionalFeeds.homeRowHtml(l) : '') +
         '<div class="main-source-badges"><span class="eyebrow" data-main-source data-feed="weathercn">' + esc(mainSourceLabel()) + '</span>' +
@@ -1183,6 +1195,12 @@
       window.NDForecast?.performancePanel(document.getElementById('forecastSkill'), l);
     }
     setupMainHistory();
+    viewEl.querySelector('.hero-scroll').onclick = function () {
+      var still = matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        document.documentElement.matches('.reduce-motion,.crisis-mode');
+      viewEl.querySelector('#homeOverview').focus({ preventScroll: true });
+      viewEl.querySelector('.home-intro').scrollIntoView({ block: 'start', behavior: still ? 'instant' : 'smooth' });
+    };
     var jumps = viewEl.querySelector('.hero-jumps');
     function highlightSection(e) {
       var item = e.target.closest('[data-jump]');

@@ -1501,3 +1501,71 @@ body.main-page #view .main-copy .main-actions .btn-outline:not(:hover) { backgro
   @keyframes trace-wave { from { stroke-dashoffset: 65; } to { stroke-dashoffset: 0; } }
   @keyframes terrain-in { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: 0; } }
 }
+
+/* The first screen is the globe. Let longer translations and zoom grow it. */
+.main-hero {
+  --opening: calc(100svh - var(--site-header-height) - var(--site-dock-height) - env(safe-area-inset-top) - 1px);
+  display: flex;
+  flex-direction: column;
+  min-height: var(--opening);
+}
+.main-hero > .main-landing-inner { width: 100%; flex: 1 0 auto; }
+.hero-scroll {
+  align-self: center; display: inline-flex; align-items: center; gap: 10px;
+  min-height: 44px; margin: 0 12px 16px; padding: 8px 16px;
+  background: color-mix(in srgb,var(--bg) 86%,transparent);
+  border: 1px solid var(--border-strong); border-radius: 24px;
+  font: 600 .84rem/1.25 system-ui,sans-serif; color: var(--text); cursor: pointer;
+}
+.hero-scroll svg { width: 18px; height: 18px; stroke: var(--holo); stroke-width: 1.8; fill: none; }
+.hero-scroll:is(:hover,:focus-visible) { border-color: var(--holo); }
+.home-intro {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; align-items: center;
+  padding: clamp(26px,4vw,60px) 0 24px;
+}
+.home-intro h2 {
+  margin: 0; font: 700 clamp(2rem,3.9vw,3.65rem)/1.08 system-ui,sans-serif;
+  letter-spacing: -.045em; color: var(--text); transform-origin: center bottom;
+}
+.home-intro .hero-jumps { margin: 0; }
+@media (max-width: 760px) {
+  .main-hero .orbit-scene { height: clamp(210px,min(86vw,100svh - 502px),390px); }
+  .main-hero .main-copy { padding: 10px 0 14px; }
+  .hero-scroll { margin-bottom: 8px; }
+  .home-intro { flex-direction: column; align-items: stretch; }
+}
+@media (max-width: 760px) and (max-height: 740px) {
+  .main-hero .main-copy { padding-block: 6px; }
+  .main-copy h1 { margin-block: 7px; }
+  .main-copy p { font-size: .9rem; line-height: 1.35; }
+  .main-copy .main-actions { margin-top: 10px; }
+  .hero-scroll { margin-bottom: 3px; }
+}
+@keyframes scroll-hint {
+  0%, 75%, 100% { transform: translateY(-2px); }
+  38% { transform: translateY(3px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.reduce-motion,.crisis-mode) .main-hero:not(.orbit-still) .hero-scroll svg {
+    animation: scroll-hint 1.8s ease-in-out infinite;
+  }
+  /* Move only the visual layers. Native scrolling owns navigation and focus. */
+  :root:not(.reduce-motion,.crisis-mode) .main-hero .main-copy {
+    transform: translateY(calc(var(--departure,0) * -7svh));
+    transition: transform .2s cubic-bezier(.16,.76,.32,1);
+  }
+  :root:not(.reduce-motion,.crisis-mode) .home-intro h2 {
+    transform: perspective(680px) translateY(calc(var(--arrival,0) * 52px)) rotateX(calc(var(--arrival,0) * -50deg));
+    opacity: calc(1 - var(--arrival,0) * .76);
+    filter: blur(calc(var(--arrival,0) * 4px));
+    transition: transform .24s ease-out, opacity .2s ease-out, filter .22s ease-out;
+  }
+  :root:not(.reduce-motion,.crisis-mode) .home-intro .hero-jumps {
+    translate: 0 calc(var(--arrival,0) * 74px);
+    transition: translate .28s ease-out;
+  }
+  :root:not(.reduce-motion,.crisis-mode) .home-monitors > * {
+    translate: 0 calc(var(--lift,0) * 42px);
+    transition: translate .3s ease-out, border-color .18s ease-out;
+  }
+}

@@ -48,13 +48,6 @@
     // A short trail of quantized light. Each cell fades at its own rate
     // after the pointer has passed. Only visit cells near recent samples.
     function cursor(time, surface, r, cy) {
-      // Opening a report freezes the projection. Do not leave the previous
-      // pointer trail suspended over the map while the reader inspects it.
-      if (host.hasAttribute('data-hover')) {
-        trail.length=0;
-        reset();
-        return;
-      }
       const dt = Math.max(0,time-previous);
       previous = time;
       if (target) {
@@ -251,12 +244,18 @@
     function show(group, pinned = false, trigger) {
       clearTimeout(timer);
       if (active && active.group.rows[0] === group.rows[0]) {
-        active.pinned ||= pinned;
+        if (pinned && !active.pinned) {
+          active.pinned = true;
+          active.trigger = trigger;
+          freeze(true);
+        }
         return;
       }
       if (!pinned && active?.pinned) return;
       active = {group,pinned,trigger};
-      freeze(true);
+      // Only an explicit selection holds the Earth still. A hover card
+      // keeps its own report and screen position as the surface turns.
+      if (pinned) freeze(true);
       host.setAttribute('data-hover','');
       const row = group.rows[0];
       heading.textContent = row.typeLabel;
@@ -267,14 +266,19 @@
       action.textContent = (group.rows.length > 1 ? symbols.title(lang) + ' · ' + group.rows.length : details) + ' →';
       tooltip.hidden = false;
       const tw = tooltip.offsetWidth, th = tooltip.offsetHeight;
-      const left = Math.min(width-tw-8,Math.max(small ? 8 : width * .54,group.x-tw/2));
-      const top = group.y > th+21 ? group.y-th-16 : group.y+16;
+      // Open next to a label, never beneath the pointer that opened it.
+      // Markers without a label still anchor to the projected coordinates.
+      const x = trigger?.cx ?? group.x;
+      const y = trigger?.cy ?? group.y;
+      const gap = trigger ? trigger.offsetHeight / 2 + 8 : 16;
+      const left = Math.min(width-tw-8,Math.max(small ? 8 : width * .54,x-tw/2));
+      const top = y > th+gap+6 ? y-th-gap : y+gap;
       tooltip.style.left = left + 'px';
       const clampedTop = Math.max(6,Math.min(height-th-6,top));
       tooltip.style.top = clampedTop + 'px';
       // Expand from the selected report rather than a fixed screen corner.
-      const anchorX = Math.max(0,Math.min(tw,group.x-left));
-      const anchorY = Math.max(0,Math.min(th,group.y-clampedTop));
+      const anchorX = Math.max(0,Math.min(tw,x-left));
+      const anchorY = Math.max(0,Math.min(th,y-clampedTop));
       tooltip.style.transformOrigin = anchorX+'px '+anchorY+'px';
     }
     function closePanel() {
@@ -376,6 +380,8 @@
           tag.setAttribute('aria-label',row.label+' · '+symbols.describe(row,lang));
           tag.classList.toggle('is-urgent',!row.overdue && row.level==='red');
         }
+        tag.cx = x + tagWidth / 2;
+        tag.cy = y;
         const transform='translate3d('+Math.round(x)+'px,'+Math.round(y-21)+'px,0)';
         if (tag.position!==transform) tag.position=tag.style.transform=transform;
         if (tag.size!==tagWidth) { tag.size=tagWidth; tag.style.width=tagWidth+'px'; }

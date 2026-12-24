@@ -379,7 +379,7 @@
         spin.setAttribute('aria-label', label);
         spin.setAttribute('data-rotating', String(enabled));
       }
-      spinning = enabled && visible && !document.hidden && tooltip.hidden && !pointers.size && !destroyed && !failed;
+      spinning = enabled && visible && !document.hidden && !pointers.size && !destroyed && !failed;
       if (spinning && !spinFrame) {
         lastTick = 0;
         spinFrame = requestAnimationFrame(rotate);
@@ -541,9 +541,7 @@
     function hover(event) {
       const group = symbols.hit(groups, event, canvas) || symbols.hit(sampleHits, event, canvas);
       canvas.toggleAttribute('data-hover', !!group);
-      const hidden = tooltip.hidden;
       symbols.hover(tooltip, group, options.lang, width, height);
-      if (hidden !== tooltip.hidden) updateSpin();
     }
     function drag(event) {
       if (!pointers.has(event.pointerId)) {

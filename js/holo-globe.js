@@ -5,6 +5,11 @@
   let manuallyPaused = false;
 
   function create(host, lang) {
+    const hero = host.closest('.main-hero');
+    const intro = hero.nextElementSibling.querySelector('.home-intro');
+    const cards = intro.nextElementSibling;
+    const copy = hero.querySelector('.main-copy');
+    let openingHeight = 0, reveal, targetScroll = 0, scrollTime = 0;
     const sky = host.querySelector('#bgGlobe');
     const ctx = sky.getContext('2d');
     if (!ctx) return null;
@@ -37,16 +42,17 @@
     const controls = globe.rotateLabels[lang] || globe.rotateLabels.en;
     let earth, ready = false, disposed = false, frame = 0, last = 0;
     let radius, ratio, centerX, centerY, light, height;
-    let markers = [], groups = [], hovering = false, picking = false;
+    let markers = [], groups = [], holding = false, picking = false;
     let renderedLongitude = null;
     let visible = !root.IntersectionObserver;
     let elapsed = 0, scroll = 0, dirty = true, reduced = false;
     let waiting = false, failed = false;
-    const paused = () => reduced || manuallyPaused || hovering || picking || drag;
+    const paused = () => reduced || manuallyPaused || holding || picking || drag;
 
     let drag, moved = false, turn = 0, zoom = 1, targetZoom = 1, zoomTime = 0;
     const overlay = root.NDHeroOverlay.create(host,disc,sky,tooltip,lang,choose,frozen => {
-      hovering = frozen;
+      if (holding === frozen) return;
+      holding = frozen;
       last = 0;
       schedule();
     });
@@ -73,7 +79,7 @@
       height = h;
       renderedLongitude = null;
       ratio = Math.min(root.devicePixelRatio || 1, 2, Math.sqrt(2800000 / (w * h)));
-      const size = Math.round(2 * Math.min(h * .425, w * (narrow.matches ? .32 : .215)));
+      const size = Math.round(2 * Math.min(h * .425, narrow.matches ? w * .32 : Math.min(w, 1360) * .215));
       radius = size / 2;
       points.width = Math.round(w * ratio);
       points.height = Math.round(h * ratio);
@@ -137,17 +143,27 @@
     // ResizeObserver, read scrollY once, and apply disc and marker updates in
     // the same frame. No layout properties are changed by the animation.
     function updateScroll() {
+      // On phones the globe leaves the viewport before the copy. Keep
+      // the handoff tied to the full opening even after WebGL goes idle.
+      const y = Math.max(0, root.scrollY);
+      const progressY = !openingHeight ? 0 : Math.min(1, y / openingHeight);
+      if (progressY !== reveal) {
+        reveal = progressY;
+        copy.style.setProperty('--departure', reveal);
+        intro.style.setProperty('--arrival', Math.max(0, 1 - reveal / .35));
+        cards.style.setProperty('--lift', Math.max(0, 1 - reveal / .54));
+      }
       if (!visible || !height) return;
       // Keep the sphere centered in the remaining visible banner while
       // shrinking as the page scrolls down. Once 37% has scrolled away,
       // ease the scale to its minimum size and let the whole scene scroll
-      // out. Both position and speed join continuously, with no extra
-      // animation after the gesture stops.
-      const travel = reduced ? 0 : Math.min(.55, Math.max(0, root.scrollY / height));
+      // out. Ease only the presentation, never the actual scroll offset.
+      const travel = reduced ? 0 : Math.min(.55, y / height);
       const tail = Math.max(0, travel - .37);
       const progress = travel - tail * tail / .36;
-      if (progress !== scroll) {
-        scroll = progress;
+      if (progress !== targetScroll) {
+        if (scroll === targetScroll) scrollTime = performance.now();
+        targetScroll = progress;
         clearHover();
         schedule();
       }
@@ -174,7 +190,15 @@
       if (disposed || !radius || !visible || document.hidden) return;
       const moving = ready && !paused();
       const spin = moving && (!last || time - last >= 1000 / 24 - 1);
-      if (dirty || spin || zoom !== targetZoom) {
+      if (dirty || spin || zoom !== targetZoom || scroll !== targetScroll) {
+        // One shared transform for the surface, projected points and labels.
+        // Smooth wheel steps with a short, frame-rate-independent tail.
+        if (scroll !== targetScroll) {
+          const dt = Math.max(0, time - scrollTime);
+          scrollTime = time;
+          scroll += (targetScroll - scroll) * (1 - Math.exp(-dt / 70));
+          if (reduced || Math.abs(targetScroll - scroll) < .0006) scroll = targetScroll;
+        }
         if (zoom !== targetZoom) {
           const dt = Math.max(0,time-zoomTime);
           zoomTime = time;
@@ -200,7 +224,7 @@
         project(lon, scale, dy);
         dirty = false;
       }
-      if (moving || zoom !== targetZoom) frame = requestAnimationFrame(draw);
+      if (moving || zoom !== targetZoom || scroll !== targetScroll) frame = requestAnimationFrame(draw);
     }
     function schedule() {
       dirty = true;
@@ -329,7 +353,12 @@
       manuallyPaused = !manuallyPaused;
       preference();
     });
-    const observer = new ResizeObserver(() => { layout(); load(); });
+    const observer = new ResizeObserver(() => {
+      openingHeight = hero.offsetHeight;
+      layout();
+      load();
+    });
+    observer.observe(hero);
     observer.observe(host);
     const intersection = root.IntersectionObserver && new IntersectionObserver(entries => {
       visible = entries[entries.length - 1].isIntersecting;

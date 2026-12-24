@@ -1,6 +1,6 @@
 """Offline Playwright checks against the staged site or a local checkout.
 
-Uses the repository's own publications at the time of the earthquake snapshot,
+Uses the repository's own publications at the later of the China and quake snapshots,
 not a hardcoded count. The optional second server is a clean pre-redesign copy
 of the same data. Run with Python, Chromium and Playwright. Set NDW_WEBKIT=1
 for touch and tablet checks with Playwright WebKit.
@@ -18,10 +18,16 @@ BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:4418").rstrip("/
 REFERENCE = sys.argv[2].rstrip("/") if len(sys.argv) > 2 else None
 with urlopen(BASE + "/public-data/global-earthquakes.json") as response:
     published = json.load(response)
-AS_OF = datetime.fromisoformat(published["fetchedAt"].replace('Z', '+00:00')).astimezone(timezone.utc)
+QUAKE_FETCH = datetime.fromisoformat(published["fetchedAt"].replace('Z', '+00:00')).astimezone(timezone.utc)
+# The two collectors publish independently. Never date a China observation
+# in the future relative to the browser. Stale quake counts retain their
+# original 24-hour window, while fresh ones roll forward with the clock.
+with urlopen(BASE + "/public-data/warnings.json") as response:
+    AS_OF = max(QUAKE_FETCH, datetime.fromtimestamp(json.load(response)['generatedAt'] / 1000, timezone.utc))
+QUAKE_END = AS_OF if (AS_OF - QUAKE_FETCH).total_seconds() < 3600 else QUAKE_FETCH
 VALID = {str(q['id']) for q in published['earthquakes']
          if q.get('event_type') in (None, 'earthquake', '地震', '')
-         and 0 <= AS_OF.timestamp() * 1000 - q['timestamp'] <= 86400000}
+         and 0 <= QUAKE_END.timestamp() * 1000 - q['timestamp'] <= 86400000}
 
 # Observe the real drawing calls. No test hooks are included in the product.
 TRACE = """() => {
@@ -130,7 +136,7 @@ def keys(page, surface):
     return set(result)
 
 
-def hit_group(page, surface, mobile):
+def group_target(page, surface):
     wait_map(page, surface)
     page.locator('.' + surface).evaluate("e => e.scrollIntoView({block:'center',behavior:'instant'})")
     point = page.evaluate("""surface => {
@@ -145,7 +151,11 @@ def hit_group(page, surface, mobile):
         }
     }""", surface)
     assert point, ('no grouped target', surface)
-    x, y, group = point
+    return point
+
+
+def hit_group(page, surface, mobile):
+    x, y, group = group_target(page, surface)
     if mobile:
         page.touchscreen.tap(x, y)
     else:
@@ -166,6 +176,38 @@ def hit_group(page, surface, mobile):
     expect(page.locator('.hazard-choices')).to_have_count(0)
 
 
+def check_hover_motion(browser):
+    page, errors = open_page(browser, 1280, 820, BASE)
+    expect(page.locator('.orbit-scene')).to_have_class(re.compile('earth-ready'))
+    page.emulate_media(reduced_motion='no-preference')
+    expect(page.locator('.main-hero')).not_to_have_class(re.compile('orbit-still'))
+    for surface in ('orbit-points', 'hazard-points'):
+        if surface == 'hazard-points':
+            page.goto(BASE + '/#/global', wait_until='domcontentloaded')
+            expect(page.locator('[data-rotating="true"]')).to_be_visible()
+        # Sample after rotation starts, since enabling motion changes longitude.
+        until(page, 's=>maps[s]?.trace > 4', surface)
+        x, y, _ = group_target(page, surface)
+        page.mouse.move(x, y)
+        card = page.locator('.hazard-globe-label:visible')
+        expect(card).to_contain_text('UTC')
+        # Check the projected longitude of a real point, not only the toggle.
+        sample = page.evaluate("""s => {
+            const {groups,trace} = maps[s];
+            const center = maps[s].canvas.clientWidth / 2;
+            const {key,x} = groups.flatMap(g=>g.rows).filter(r=>Math.abs(r.lat)<70)
+                .sort((a,b)=>Math.abs(a.x-center)-Math.abs(b.x-center))[0];
+            return {s,key,x,trace};
+        }""", surface)
+        until(page, """({s,key,x,trace}) => maps[s].trace > trace+2 &&
+            maps[s].groups.some(g=>g.rows.some(r=>r.key===key && Math.abs(r.x-x)>.05))""", sample)
+        expect(card).to_be_visible()
+        page.mouse.move(1, 1)
+    assert not errors, errors
+    page.close()
+    print('PASS hover keeps both globes turning')
+
+
 def check_home(page, mobile, reference, fallback):
     if not fallback:
         expect(page.locator('.orbit-scene')).to_have_class(re.compile('earth-ready'))
@@ -175,6 +217,13 @@ def check_home(page, mobile, reference, fallback):
     field = page.locator('.orbit-field')
     expect(field).to_have_attribute('aria-hidden', 'true')
     assert field.evaluate('el=>el.getAnimations().length') == 0
+    cue = page.locator('.hero-scroll')
+    expect(cue).to_be_in_viewport(ratio=1)
+    cue.tap() if mobile else cue.click()
+    expect(page.locator('#homeOverview')).to_be_focused()
+    expect(page.locator('.home-intro')).to_be_in_viewport(ratio=1)
+    page.evaluate('scrollTo({top:0,behavior:"instant"})')
+    expect(cue).to_be_in_viewport(ratio=1)
     expect(page.locator('[data-monitor=global] time')).to_have_count(2)
     expect(page.locator('[data-monitor=china] time')).to_have_count(1)
     page.locator('.orbit-reports').click()
@@ -389,4 +438,6 @@ if __name__ == '__main__':
             check_maps(page, webkit or width < 600, current, fallback)
             assert not errors, errors
             page.close()
+        if not webkit:
+            check_hover_motion(browser)
         browser.close()
