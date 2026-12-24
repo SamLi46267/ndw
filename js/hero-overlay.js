@@ -55,25 +55,25 @@
     hero.addEventListener('pointerleave',()=>reset(false),{signal});
     hero.addEventListener('pointercancel',()=>reset(false),{signal});
 
-    // High-FPS sparse pixel-cloud cursor light with smooth follow and settle on leave.
+    // High-FPS sparse pixel-cloud cursor light with subtle follow and brief trail.
     function cursor(now, surface, r, cy) {
       const dt = previous ? Math.min(50, Math.max(0, now-previous)) : 16.67;
       previous = now;
       if (target) {
-        const follow = 1-Math.exp(-dt/45);
+        const follow = 1-Math.exp(-dt/14);
         px += (target.x-px)*follow;
         py += (target.y-py)*follow;
       }
       const bTarget = target ? 1 : 0;
-      const bEase = 1-Math.exp(-dt/(target ? 75 : 150));
+      const bEase = 1-Math.exp(-dt/(target ? 45 : 95));
       bloomAlpha += (bTarget-bloomAlpha)*bEase;
       if (Math.abs(bTarget-bloomAlpha)<0.004) bloomAlpha = bTarget;
 
       const tPanX = target ? (px/width-.5) : 0;
       const tPanY = target ? (py/height-.5) : 0;
-      const tRimX = target ? Math.max(-16,Math.min(16,(px-cx)*.08)) : -6;
-      const tRimY = target ? (py/height-.5)*36 : -8;
-      const pEase = 1-Math.exp(-dt/85);
+      const tRimX = target ? Math.max(-12,Math.min(12,(px-cx)*.06)) : -6;
+      const tRimY = target ? (py/height-.5)*24 : -8;
+      const pEase = 1-Math.exp(-dt/60);
       panX += (tPanX-panX)*pEase;
       panY += (tPanY-panY)*pEase;
       rimX += (tRimX-rimX)*pEase;
@@ -87,32 +87,32 @@
         disc.style.removeProperty('--rim-x');
         disc.style.removeProperty('--rim-y');
       } else {
-        sky.style.transform = 'translate3d('+(panX*16).toFixed(2)+'px,'+(panY*12).toFixed(2)+'px,0)';
+        sky.style.transform = 'translate3d('+(panX*8).toFixed(2)+'px,'+(panY*6).toFixed(2)+'px,0)';
         disc.style.setProperty('--rim-x', rimX.toFixed(2)+'px');
         disc.style.setProperty('--rim-y', rimY.toFixed(2)+'px');
       }
 
-      const maxAge = 500;
+      const maxAge = 200;
       if (target) {
         const last = trail[trail.length-1];
-        if (!last || Math.hypot(px-last.x, py-last.y)>=4 || now-last.t>=32) {
+        if (!last || Math.hypot(px-last.x, py-last.y)>=6 || now-last.t>=24) {
           trail.push({x:px,y:py,t:now});
         }
       }
-      while (trail.length && (trail.length>32 || now-trail[0].t>maxAge)) trail.shift();
+      while (trail.length && (trail.length>10 || now-trail[0].t>maxAge)) trail.shift();
       if (!trail.length && bloomAlpha<=0.004) return;
 
       const ink=day?'#00858a':'#6affdc';
       const step=stepSize();
       surface.save();
 
-      // Sparse quantized pixel cloud around the pointer and recent trail.
+      // Sparse quantized pixel cloud around the pointer and brief recent trail.
       if (trail.length) {
         let used=0;
         let lastSx=-1e9, lastSy=-1e9;
         for (let k=trail.length-1; k>=0; k--) {
           const p=trail[k];
-          if (k<trail.length-1 && Math.hypot(p.x-lastSx, p.y-lastSy)<step*.55) continue;
+          if (k<trail.length-1 && Math.hypot(p.x-lastSx, p.y-lastSy)<step*.6) continue;
           lastSx=p.x; lastSy=p.y;
           const age=Math.max(0,now-p.t);
           const life=(1-age/maxAge)**2;
@@ -163,7 +163,7 @@
       const depth=fullDepth*waveSpan;
       const base=height-(small?4:8)*(1-waveSpan*.4);
       const scan=(t*.108%1.52)-.26;
-      const drift=panX*24;
+      const drift=panX*10;
       const activeRows=1+6*waveSpan;
       const rowCount=Math.ceil(activeRows);
       const gapScale=.22+.78*waveSpan;
