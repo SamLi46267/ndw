@@ -9,7 +9,15 @@
     const intro = hero.nextElementSibling.querySelector('.home-intro');
     const cards = intro.nextElementSibling;
     const copy = hero.querySelector('.main-copy');
-    let openingHeight = 0, reveal, targetScroll = 0, scrollTime = 0;
+    let openingHeight = 0, targetReveal = 0, smoothReveal = 0, revealTime = 0, targetScroll = 0, scrollTime = 0;
+    const smoothstep = v => { const x = Math.max(0, Math.min(1, v)); return x * x * (3 - 2 * x); };
+    function applyReveal(r) {
+      const dep = smoothstep(r);
+      hero.style.setProperty('--departure', dep.toFixed(4));
+      copy.style.setProperty('--departure', dep.toFixed(4));
+      intro.style.setProperty('--arrival', (1 - smoothstep(r / .44)).toFixed(4));
+      cards.style.setProperty('--lift', (1 - smoothstep(r / .6)).toFixed(4));
+    }
     const sky = host.querySelector('#bgGlobe');
     const ctx = sky.getContext('2d');
     if (!ctx) return null;
@@ -55,7 +63,7 @@
       holding = frozen;
       last = 0;
       schedule();
-    });
+    },schedule);
     const zoomControls = document.createElement('div');
     zoomControls.className = 'orbit-zoom';
     for (const direction of [-1,1]) {
@@ -147,11 +155,15 @@
       // the handoff tied to the full opening even after WebGL goes idle.
       const y = Math.max(0, root.scrollY);
       const progressY = !openingHeight ? 0 : Math.min(1, y / openingHeight);
-      if (progressY !== reveal) {
-        reveal = progressY;
-        copy.style.setProperty('--departure', reveal);
-        intro.style.setProperty('--arrival', Math.max(0, 1 - reveal / .35));
-        cards.style.setProperty('--lift', Math.max(0, 1 - reveal / .54));
+      if (progressY !== targetReveal) {
+        if (reduced || !openingHeight) {
+          targetReveal = smoothReveal = progressY;
+          applyReveal(smoothReveal);
+        } else {
+          if (smoothReveal === targetReveal) revealTime = performance.now();
+          targetReveal = progressY;
+          if (!disposed && !document.hidden && !frame) frame = requestAnimationFrame(draw);
+        }
       }
       if (!visible || !height) return;
       // Keep the sphere centered in the remaining visible banner while
@@ -168,7 +180,7 @@
         schedule();
       }
     }
-    function project(lon, scale, dy) {
+    function project(lon, scale, dy, rafTime, waveFade) {
       if (!ink) return;
       const r = radius * scale, sin = Math.sin(tilt), cos = Math.cos(tilt);
       const visibleRows = [];
@@ -182,15 +194,30 @@
       }
       ink.clearRect(0, 0, points.width / ratio, points.height / ratio);
       groups = symbols.group(visibleRows, narrow.matches ? 37 : 35);
-      overlay.draw(ink,groups,r,centerY+dy,scroll,elapsed);
+      overlay.draw(ink,groups,r,centerY+dy,scroll,elapsed,rafTime,waveFade);
       symbols.draw(ink, groups, true);
     }
     function draw(time) {
       frame = 0;
-      if (disposed || !radius || !visible || document.hidden) return;
+      if (disposed || document.hidden) return;
+      let revealChanged = false;
+      if (smoothReveal !== targetReveal) {
+        const dt = Math.max(0, time - revealTime);
+        revealTime = time;
+        smoothReveal += (targetReveal - smoothReveal) * (1 - Math.exp(-dt / 75));
+        if (reduced || Math.abs(targetReveal - smoothReveal) < .0005) smoothReveal = targetReveal;
+        applyReveal(smoothReveal);
+        revealChanged = true;
+      }
+      if (!radius || !visible) {
+        if (smoothReveal !== targetReveal && !disposed && !document.hidden) frame = requestAnimationFrame(draw);
+        return;
+      }
       const moving = ready && !paused();
-      const spin = moving && (!last || time - last >= 1000 / 24 - 1);
-      if (dirty || spin || zoom !== targetZoom || scroll !== targetScroll) {
+      const minStep = narrow.matches ? 1000 / 30 - 1 : 0;
+      const spin = moving && (!last || time - last >= minStep);
+      const cursorActive = overlay.active();
+      if (dirty || spin || cursorActive || zoom !== targetZoom || scroll !== targetScroll || revealChanged) {
         // One shared transform for the surface, projected points and labels.
         // Smooth wheel steps with a short, frame-rate-independent tail.
         if (scroll !== targetScroll) {
@@ -220,15 +247,18 @@
         const dive = reduced ? 0 : scroll;
         const dy = dive * height * .5;
         const scale = zoom * (1 - .64 * dive);
+        const waveFade = reduced ? 1 : (1 - smoothstep(smoothReveal / .54));
         disc.style.transform = 'translate3d(0,' + dy + 'px,0) scale(' + scale + ')';
-        project(lon, scale, dy);
+        project(lon, scale, dy, time, waveFade);
         dirty = false;
       }
-      if (moving || zoom !== targetZoom || scroll !== targetScroll) frame = requestAnimationFrame(draw);
+      if (moving || cursorActive || zoom !== targetZoom || scroll !== targetScroll || smoothReveal !== targetReveal) {
+        frame = requestAnimationFrame(draw);
+      }
     }
     function schedule() {
       dirty = true;
-      if (disposed || !visible || document.hidden) {
+      if (disposed || document.hidden || (!visible && smoothReveal === targetReveal)) {
         cancelAnimationFrame(frame);
         frame = last = 0;
       } else if (!frame) frame = requestAnimationFrame(draw);
@@ -291,6 +321,10 @@
     function preference() {
       reduced = motion.matches || document.documentElement.classList.contains('reduce-motion') ||
         document.documentElement.classList.contains('crisis-mode');
+      if (reduced) {
+        smoothReveal = targetReveal;
+        applyReveal(smoothReveal);
+      }
       overlay.motion(!reduced && !manuallyPaused && !failed && !root.navigator.connection?.saveData);
       button.hidden = reduced || !ready;
       button.setAttribute('aria-label', controls[manuallyPaused ? 1 : 0]);

@@ -298,11 +298,11 @@ body:not(.playing-game) #view :is(.btn-outline, .map-scan-btn, .district-pill, .
 .main-hero {
   position: relative;
   isolation: isolate;
-  background: radial-gradient(ellipse 46% 88% at 76% 46%, #15365c 0%, #0a1b34 55%, var(--bg));
+  background: linear-gradient(to bottom, transparent 58%, color-mix(in srgb, var(--bg) 56%, transparent) 83%, var(--bg) 100%), radial-gradient(ellipse 46% 88% at 76% 46%, #15365c 0%, #0a1b34 55%, var(--bg));
   overflow: clip;
 }
 [data-theme="light"] .main-hero {
-  background: radial-gradient(ellipse 46% 88% at 76% 46%, #a8d8ed, #dceef9 60%, var(--bg));
+  background: linear-gradient(to bottom, transparent 60%, color-mix(in srgb, var(--bg) 56%, transparent) 84%, var(--bg) 100%), radial-gradient(ellipse 46% 88% at 76% 46%, #a8d8ed, #dceef9 60%, var(--bg));
 }
 .main-hero > .main-landing-inner {
   pointer-events: none;
@@ -313,7 +313,10 @@ body:not(.playing-game) #view :is(.btn-outline, .map-scan-btn, .district-pill, .
 .orbit-scene { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
 body.main-page .orbit-scene .bg-globe, [data-theme="light"] body.main-page .orbit-scene .bg-globe {
   position: absolute; inset: 0; width: 100%; height: 100%; opacity: .84;
-  mask-image: linear-gradient(to right, transparent 12%, #000 68%);
+  mask-image: linear-gradient(to right, transparent 12%, #000 68%), linear-gradient(to top, transparent 0%, #000 22%);
+  mask-composite: intersect;
+  -webkit-mask-image: linear-gradient(to right, transparent 12%, #000 68%), linear-gradient(to top, transparent 0%, #000 22%);
+  -webkit-mask-composite: source-in;
 }
 .orbit-earth {
   position: absolute;
@@ -1361,7 +1364,8 @@ body.main-page .orbit-scene .bg-globe, [data-theme="light"] body.main-page .orbi
   background-image: linear-gradient(#57d8dc0a 1px, transparent 1px), linear-gradient(90deg,#57d8dc0a 1px,transparent 1px);
   background-size: 88px 88px;
   background-position: 28px 30px;
-  mask-image: linear-gradient(to top,#000 0%, #000c 12%, #0006 21%, black 56%);
+  mask-image: linear-gradient(to top, transparent 0%, rgba(0, 0, 0, .28) 4%, rgba(0, 0, 0, .86) 11%, #000 18%, rgba(0, 0, 0, .42) 27%, #000 58%);
+  -webkit-mask-image: linear-gradient(to top, transparent 0%, rgba(0, 0, 0, .28) 4%, rgba(0, 0, 0, .86) 11%, #000 18%, rgba(0, 0, 0, .42) 27%, #000 58%);
 }
 .orbit-earth {
   touch-action: pan-y pinch-zoom;
@@ -1466,8 +1470,6 @@ body.main-page #view .main-copy .main-actions .btn-outline:not(:hover) { backgro
 }
 @media (prefers-reduced-motion: no-preference) {
   :root:not(.reduce-motion,.crisis-mode) .main-hero:not(.orbit-still) {
-    .orbit-scene .bg-globe { transition: transform .36s ease-out; }
-    .orbit-earth { transition: box-shadow .35s ease-out; }
     .orbit-tag::before { transition: inset .16s, border-color .16s; }
     .orbit-tag:not([hidden]) { animation: report-unfold .32s cubic-bezier(.2,.84,.2,1) calc(.07s * var(--index)) backwards; }
     .orbit-tag:focus-visible { animation: none; }
@@ -1551,21 +1553,28 @@ body.main-page #view .main-copy .main-actions .btn-outline:not(:hover) { backgro
   }
   /* Move only the visual layers. Native scrolling owns navigation and focus. */
   :root:not(.reduce-motion,.crisis-mode) .main-hero .main-copy {
-    transform: translateY(calc(var(--departure,0) * -7svh));
-    transition: transform .2s cubic-bezier(.16,.76,.32,1);
+    transform: translate3d(0, calc(var(--departure, 0) * -5svh), 0);
+    opacity: calc(1 - var(--departure, 0) * .35);
+    will-change: transform, opacity;
+  }
+  :root:not(.reduce-motion,.crisis-mode) .main-hero .hero-scroll {
+    transform: translate3d(0, calc(var(--departure, 0) * 14px), 0);
+    opacity: max(0, calc(1 - var(--departure, 0) * 2.8));
+    transition: border-color .2s ease-out;
   }
   :root:not(.reduce-motion,.crisis-mode) .home-intro h2 {
-    transform: perspective(680px) translateY(calc(var(--arrival,0) * 52px)) rotateX(calc(var(--arrival,0) * -50deg));
-    opacity: calc(1 - var(--arrival,0) * .76);
-    filter: blur(calc(var(--arrival,0) * 4px));
-    transition: transform .24s ease-out, opacity .2s ease-out, filter .22s ease-out;
+    transform: translate3d(0, calc(var(--arrival, 0) * 32px), 0) scale(calc(1 - var(--arrival, 0) * .03));
+    opacity: calc(1 - var(--arrival, 0) * .72);
+    will-change: transform, opacity;
   }
   :root:not(.reduce-motion,.crisis-mode) .home-intro .hero-jumps {
-    translate: 0 calc(var(--arrival,0) * 74px);
-    transition: translate .28s ease-out;
+    transform: translate3d(0, calc(var(--arrival, 0) * 36px), 0);
+    opacity: calc(1 - var(--arrival, 0) * .55);
+    will-change: transform, opacity;
   }
   :root:not(.reduce-motion,.crisis-mode) .home-monitors > * {
-    translate: 0 calc(var(--lift,0) * 42px);
-    transition: translate .3s ease-out, border-color .18s ease-out;
+    transform: translate3d(0, calc(var(--lift, 0) * 28px), 0);
+    opacity: calc(1 - var(--lift, 0) * .45);
+    transition: border-color .18s ease-out;
   }
 }

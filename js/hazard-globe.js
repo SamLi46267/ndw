@@ -364,7 +364,8 @@
       if (!spinning || destroyed || failed) return;
       if (!lastTick) lastTick = time;
       const elapsed = time - lastTick;
-      if (elapsed >= 1000 / 30 - 1 && !frame) {
+      const minStep = width > 760 ? 0 : 1000 / 30 - 1;
+      if (elapsed >= minStep && !frame) {
         lon = ((lon - Math.min(elapsed, 120) * .004 + 540) % 360) - 180;
         lastTick = time;
         draw(true);
