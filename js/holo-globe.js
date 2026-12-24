@@ -44,7 +44,7 @@
     let waiting = false, failed = false;
     const paused = () => reduced || manuallyPaused || hovering || picking || drag;
 
-    let drag, moved = false, turn = 0, zoom = 1;
+    let drag, moved = false, turn = 0, zoom = 1, targetZoom = 1, zoomTime = 0;
     const overlay = root.NDHeroOverlay.create(host,disc,sky,tooltip,lang,choose,frozen => {
       hovering = frozen;
       last = 0;
@@ -58,7 +58,8 @@
       control.textContent = direction > 0 ? '+' : '−';
       control.setAttribute('aria-label',root.NDCore.web(direction > 0 ? 'zoomIn' : 'zoomOut'));
       control.onclick = () => {
-        zoom = Math.max(.8,Math.min(1.2,zoom + direction * .1));
+        targetZoom = Math.max(.8,Math.min(1.2,targetZoom + direction * .1));
+        zoomTime = performance.now();
         overlay.hide();
         schedule();
       };
@@ -165,7 +166,7 @@
       }
       ink.clearRect(0, 0, points.width / ratio, points.height / ratio);
       groups = symbols.group(visibleRows, narrow.matches ? 37 : 35);
-      overlay.draw(ink,groups,r,centerY+dy,scroll);
+      overlay.draw(ink,groups,r,centerY+dy,scroll,elapsed);
       symbols.draw(ink, groups, true);
     }
     function draw(time) {
@@ -173,7 +174,13 @@
       if (disposed || !radius || !visible || document.hidden) return;
       const moving = ready && !paused();
       const spin = moving && (!last || time - last >= 1000 / 24 - 1);
-      if (dirty || spin) {
+      if (dirty || spin || zoom !== targetZoom) {
+        if (zoom !== targetZoom) {
+          const dt = Math.max(0,time-zoomTime);
+          zoomTime = time;
+          zoom += (targetZoom-zoom)*(1-Math.exp(-dt/75));
+          if (paused() || !ready || Math.abs(targetZoom-zoom)<.001) zoom=targetZoom;
+        }
         if (spin) {
           if (last) elapsed += Math.min(100, time - last);
           last = time;
@@ -193,7 +200,7 @@
         project(lon, scale, dy);
         dirty = false;
       }
-      if (moving) frame = requestAnimationFrame(draw);
+      if (moving || zoom !== targetZoom) frame = requestAnimationFrame(draw);
     }
     function schedule() {
       dirty = true;
@@ -260,7 +267,7 @@
     function preference() {
       reduced = motion.matches || document.documentElement.classList.contains('reduce-motion') ||
         document.documentElement.classList.contains('crisis-mode');
-      overlay.motion(!reduced && !manuallyPaused && !root.navigator.connection?.saveData);
+      overlay.motion(!reduced && !manuallyPaused && !failed && !root.navigator.connection?.saveData);
       button.hidden = reduced || !ready;
       button.setAttribute('aria-label', controls[manuallyPaused ? 1 : 0]);
       button.title = button.getAttribute('aria-label');
@@ -278,6 +285,7 @@
     }
     function fallbackOnly() {
       failed = true;
+      overlay.motion(false);
       ready = false;
       release();
       fallback.hidden = false;

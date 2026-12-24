@@ -1184,6 +1184,14 @@
     }
     setupMainHistory();
     var jumps = viewEl.querySelector('.hero-jumps');
+    function highlightSection(e) {
+      var item = e.target.closest('[data-jump]');
+      if (!item) return;
+      jumps.style.setProperty('--dock-left',item.offsetLeft+'px');
+      jumps.style.setProperty('--dock-width',item.offsetWidth+'px');
+    }
+    jumps.addEventListener('pointerover', highlightSection);
+    jumps.addEventListener('focusin', highlightSection);
     jumps.addEventListener('click', function (e) {
       var item = e.target.closest('[data-jump]');
       if (item) focusDetails(item.dataset.jump);

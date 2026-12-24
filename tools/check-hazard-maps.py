@@ -170,6 +170,11 @@ def check_home(page, mobile, reference, fallback):
     if not fallback:
         expect(page.locator('.orbit-scene')).to_have_class(re.compile('earth-ready'))
     wait_map(page, 'orbit-points')
+    # Reduced motion keeps the reporting surface and controls, with no sky animation.
+    expect(page.locator('.main-hero')).to_have_class(re.compile('orbit-still'))
+    field = page.locator('.orbit-field')
+    expect(field).to_have_attribute('aria-hidden', 'true')
+    assert field.evaluate('el=>el.getAnimations().length') == 0
     expect(page.locator('[data-monitor=global] time')).to_have_count(2)
     expect(page.locator('[data-monitor=china] time')).to_have_count(1)
     page.locator('.orbit-reports').click()
@@ -204,6 +209,13 @@ def check_home(page, mobile, reference, fallback):
         tag.tap() if mobile else tag.hover()
         expect(detail).to_contain_text(tag.evaluate('el=>el.group.rows[0].source'))
         expect(detail).to_contain_text(tag.evaluate('el=>el.group.rows[0].label'))
+        lat, lon = tag.evaluate('el=>[el.group.rows[0].lat,el.group.rows[0].lon]')
+        coords = detail.locator('.orbit-coords').inner_text()
+        matches = re.fullmatch(r'([0-9.]+)° ([NS]) / ([0-9.]+)° ([WE])', ' '.join(coords.split()))
+        assert matches, coords
+        assert abs(float(matches[1]) * (-1 if matches[2] == 'S' else 1) - lat) <= .00501
+        assert abs(float(matches[3]) * (-1 if matches[4] == 'W' else 1) - lon) <= .00501
+        expect(detail).to_contain_text('UTC')
         page.keyboard.press('Escape')
         expect(detail).to_be_hidden()
         tag.focus()
@@ -227,7 +239,9 @@ def check_home(page, mobile, reference, fallback):
     page.emulate_media(reduced_motion='no-preference')
     until(page, 'w=>document.querySelector(".orbit-earth").getBoundingClientRect().width<w-6', arg=before)
     if not fallback:
+        expect(page.locator('.main-hero')).not_to_have_class(re.compile('orbit-still'))
         page.locator('.orbit-toggle').evaluate('button => button.click()')
+    expect(page.locator('.main-hero')).to_have_class(re.compile('orbit-still'))
     # Verify the shrinking globe stays clipped inside the hero scene with no
     # horizontal overflow or layout shift on the dashboard cards below.
     earth = page.locator('.orbit-earth').bounding_box()
