@@ -1364,8 +1364,8 @@ body.main-page .orbit-scene .bg-globe, [data-theme="light"] body.main-page .orbi
   background-image: linear-gradient(#57d8dc0a 1px, transparent 1px), linear-gradient(90deg,#57d8dc0a 1px,transparent 1px);
   background-size: 88px 88px;
   background-position: 28px 30px;
-  mask-image: linear-gradient(to top, transparent 0%, rgba(0, 0, 0, .28) 4%, rgba(0, 0, 0, .86) 11%, #000 18%, rgba(0, 0, 0, .42) 27%, #000 58%);
-  -webkit-mask-image: linear-gradient(to top, transparent 0%, rgba(0, 0, 0, .28) 4%, rgba(0, 0, 0, .86) 11%, #000 18%, rgba(0, 0, 0, .42) 27%, #000 58%);
+  mask-image: linear-gradient(to top, transparent 0%, rgba(0, 0, 0, .72) 1.2%, #000 3%, #000c 12%, #0006 21%, #000 56%);
+  -webkit-mask-image: linear-gradient(to top, transparent 0%, rgba(0, 0, 0, .72) 1.2%, #000 3%, #000c 12%, #0006 21%, #000 56%);
 }
 .orbit-earth {
   touch-action: pan-y pinch-zoom;

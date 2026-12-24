@@ -180,7 +180,7 @@
         schedule();
       }
     }
-    function project(lon, scale, dy, rafTime, waveFade) {
+    function project(lon, scale, dy, rafTime, waveSpan) {
       if (!ink) return;
       const r = radius * scale, sin = Math.sin(tilt), cos = Math.cos(tilt);
       const visibleRows = [];
@@ -194,7 +194,7 @@
       }
       ink.clearRect(0, 0, points.width / ratio, points.height / ratio);
       groups = symbols.group(visibleRows, narrow.matches ? 37 : 35);
-      overlay.draw(ink,groups,r,centerY+dy,scroll,elapsed,rafTime,waveFade);
+      overlay.draw(ink,groups,r,centerY+dy,scroll,elapsed,rafTime,waveSpan);
       symbols.draw(ink, groups, true);
     }
     function draw(time) {
@@ -247,9 +247,9 @@
         const dive = reduced ? 0 : scroll;
         const dy = dive * height * .5;
         const scale = zoom * (1 - .64 * dive);
-        const waveFade = reduced ? 1 : (1 - smoothstep(smoothReveal / .54));
+        const waveSpan = reduced ? 1 : (1 - smoothstep(smoothReveal / .84));
         disc.style.transform = 'translate3d(0,' + dy + 'px,0) scale(' + scale + ')';
-        project(lon, scale, dy, time, waveFade);
+        project(lon, scale, dy, time, waveSpan);
         dirty = false;
       }
       if (moving || cursorActive || zoom !== targetZoom || scroll !== targetScroll || smoothReveal !== targetReveal) {

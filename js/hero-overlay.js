@@ -55,18 +55,17 @@
     hero.addEventListener('pointerleave',()=>reset(false),{signal});
     hero.addEventListener('pointercancel',()=>reset(false),{signal});
 
-    // High-FPS cursor light with smooth follow, feathered radial wake,
-    // smoothstep telemetry shimmer cells, and gradual settle on leave.
+    // High-FPS sparse pixel-cloud cursor light with smooth follow and settle on leave.
     function cursor(now, surface, r, cy) {
       const dt = previous ? Math.min(50, Math.max(0, now-previous)) : 16.67;
       previous = now;
       if (target) {
-        const follow = 1-Math.exp(-dt/32);
+        const follow = 1-Math.exp(-dt/45);
         px += (target.x-px)*follow;
         py += (target.y-py)*follow;
       }
       const bTarget = target ? 1 : 0;
-      const bEase = 1-Math.exp(-dt/(target ? 65 : 140));
+      const bEase = 1-Math.exp(-dt/(target ? 75 : 150));
       bloomAlpha += (bTarget-bloomAlpha)*bEase;
       if (Math.abs(bTarget-bloomAlpha)<0.004) bloomAlpha = bTarget;
 
@@ -74,7 +73,7 @@
       const tPanY = target ? (py/height-.5) : 0;
       const tRimX = target ? Math.max(-16,Math.min(16,(px-cx)*.08)) : -6;
       const tRimY = target ? (py/height-.5)*36 : -8;
-      const pEase = 1-Math.exp(-dt/90);
+      const pEase = 1-Math.exp(-dt/85);
       panX += (tPanX-panX)*pEase;
       panY += (tPanY-panY)*pEase;
       rimX += (tRimX-rimX)*pEase;
@@ -93,55 +92,35 @@
         disc.style.setProperty('--rim-y', rimY.toFixed(2)+'px');
       }
 
-      const maxAge = 460;
+      const maxAge = 500;
       if (target) {
         const last = trail[trail.length-1];
-        if (!last || Math.hypot(px-last.x, py-last.y)>=2 || now-last.t>=16) {
+        if (!last || Math.hypot(px-last.x, py-last.y)>=4 || now-last.t>=32) {
           trail.push({x:px,y:py,t:now});
         }
       }
-      while (trail.length && (trail.length>64 || now-trail[0].t>maxAge)) trail.shift();
+      while (trail.length && (trail.length>32 || now-trail[0].t>maxAge)) trail.shift();
       if (!trail.length && bloomAlpha<=0.004) return;
 
       const ink=day?'#00858a':'#6affdc';
       const step=stepSize();
       surface.save();
 
-      // Continuous luminous wake along the trail.
-      if (trail.length>1) {
-        surface.lineCap='round';
-        surface.lineJoin='round';
-        surface.strokeStyle=ink;
-        for (let k=1; k<trail.length; k++) {
-          const p0=trail[k-1], p1=trail[k];
-          const age=Math.max(0,now-p1.t);
-          if (age>=maxAge) continue;
-          const life=(1-age/maxAge)**2;
-          const onEarth=(p1.x-cx)**2+(p1.y-cy)**2<r*r;
-          surface.globalAlpha=life*(onEarth ? .14 : day ? .18 : .28);
-          surface.lineWidth=step*(.65+1.4*life);
-          surface.beginPath();
-          surface.moveTo(p0.x,p0.y);
-          surface.lineTo(p1.x,p1.y);
-          surface.stroke();
-        }
-      }
-
-      // Spatially thinned telemetry shimmer cells with smoothstep fade.
+      // Sparse quantized pixel cloud around the pointer and recent trail.
       if (trail.length) {
         let used=0;
         let lastSx=-1e9, lastSy=-1e9;
         for (let k=trail.length-1; k>=0; k--) {
           const p=trail[k];
-          if (k<trail.length-1 && Math.hypot(p.x-lastSx, p.y-lastSy)<step*.6) continue;
+          if (k<trail.length-1 && Math.hypot(p.x-lastSx, p.y-lastSy)<step*.55) continue;
           lastSx=p.x; lastSy=p.y;
           const age=Math.max(0,now-p.t);
           const life=(1-age/maxAge)**2;
           if (life<=0) continue;
           const ix=Math.floor(p.x/step), iy=Math.floor(p.y/step);
-          for (let j=iy-5; j<=iy+5; j++) for (let i=ix-5; i<=ix+5; i++) {
+          for (let j=iy-6; j<=iy+6; j++) for (let i=ix-6; i<=ix+6; i++) {
             const dx=i+.5-p.x/step, dy=j+.5-p.y/step;
-            const weight=life*(1-(dx*dx+dy*dy)/32);
+            const weight=life*(1-(dx*dx+dy*dy)/42);
             if (weight<=0 || i<0 || i>=columns || j<0 || j*step>=height) continue;
             const key=j*columns+i;
             if (!weights[key]) cells[used++]=key;
@@ -154,37 +133,43 @@
           const weight=weights[key];
           weights[key]=0;
           const n=Math.abs(Math.sin(i*39.13+j*11.77)*193.41)%1;
-          const thresh=n*.48;
+          const thresh=n*.6;
           if (weight<=thresh) continue;
-          const soft=(weight-thresh)/(1-thresh);
-          const smooth=soft*soft*(3-2*soft);
+          const edge=Math.min(1,(weight-thresh)/.14);
+          const smooth=edge*edge*(3-2*edge);
           const onEarth=(i*step-cx)**2+(j*step-cy)**2<r*r;
-          surface.globalAlpha=smooth*weight*(.12+n*.36)*(onEarth ? .38 : day ? .58 : .95);
+          surface.globalAlpha=smooth*weight*(.1+n*.4)*(onEarth ? .38 : day ? .6 : 1);
           surface.fillRect(i*step,j*step,step-1,step-1);
         }
       }
 
       if (bloomAlpha>0.004) {
-        const radius=step*9.5;
+        const radius=step*9;
         const bloom=surface.createRadialGradient(px,py,0,px,py,radius);
-        bloom.addColorStop(0,ink+'52');
-        bloom.addColorStop(.42,ink+'20');
+        bloom.addColorStop(0,ink+'44');
         bloom.addColorStop(1,ink+'00');
-        surface.globalAlpha=bloomAlpha*(Math.hypot(px-cx,py-cy)<r ? .42 : .82);
+        surface.globalAlpha=bloomAlpha*(Math.hypot(px-cx,py-cy)<r ? .38 : .75);
         surface.fillStyle=bloom;
         surface.fillRect(px-radius,py-radius,radius*2,radius*2);
       }
       surface.restore();
     }
 
-    // Layered contour lines with a traveling crest. Dim and settle smoothly on scroll.
-    function terrain(t, scroll, waveFade = 1) {
-      if (waveFade <= 0.003) return;
+    // Layered contour lines with a traveling crest. Thin smoothly on scroll without dimming.
+    function terrain(t, scroll, waveSpan = 1) {
+      if (waveSpan <= 0.008) return;
       const step=small?Math.max(7,Math.ceil(width/220)):Math.max(6,Math.ceil(width/260));
-      const depth=(small?height*.22:Math.min(150,height*.28))*(.72+.28*waveFade);
-      const base=height+scroll*depth*.58;
+      const fullDepth=small?height*.22:Math.min(150,height*.28);
+      const depth=fullDepth*waveSpan;
+      const base=height-(small?4:8)*(1-waveSpan*.4);
       const scan=(t*.108%1.52)-.26;
       const drift=panX*24;
+      const activeRows=1+6*waveSpan;
+      const rowCount=Math.ceil(activeRows);
+      const gapScale=.22+.78*waveSpan;
+      const activeShimmer=8*waveSpan;
+      const maxJ=Math.ceil(activeShimmer);
+      const rowStep=Math.max(2,step*(.3+.7*waveSpan));
       for (let layer=0; layer<3; layer++) {
         const phase=t*(.24+layer*.13)+layer*2.8;
         const offset=drift*(layer+1)*.32;
@@ -193,25 +178,25 @@
           return base-depth*(.68-.21*layer+.16*Math.sin(u*12+phase)
             +.085*Math.cos(u*24-phase*1.3)+.04*Math.sin(u*64+phase));
         };
-        c.lineWidth=1;
         c.strokeStyle=day?'#147987':layer===1?'#51ffe3':'#4ba6d8';
-        for (let row=0; row<7; row++) {
-          c.globalAlpha=(row===0 ? .66 : .24-row*.027)*(small ? .58 : 1)*waveFade;
+        for (let row=0; row<rowCount; row++) {
+          const rowWeight=row===0 ? 1 : Math.min(1,activeRows-row);
+          c.lineWidth=row===0 ? Math.max(.35,.28+.72*waveSpan) : Math.max(.22,rowWeight*(.28+.72*waveSpan));
+          c.globalAlpha=(row===0 ? .66 : .24-row*.027)*(small ? .58 : 1);
           c.beginPath();
           for (let x=-step; x<=width+step; x+=step) {
             const rel=x/width;
-            const y=ridge(x)+row*(4+layer*1.4+2*Math.sin(rel*18-phase));
+            const y=ridge(x)+row*(4+layer*1.4+2*Math.sin(rel*18-phase))*gapScale;
             c.lineTo(x,y);
           }
           c.stroke();
           if (!row) {
-            // Wash below each contour, fading before the next section.
-            c.lineTo(width,base);
-            c.lineTo(0,base);
-            const haze=c.createLinearGradient(0,base-depth,0,base);
+            // Wash below each contour, thinning vertically with the wave.
+            c.lineTo(width,base+4);
+            c.lineTo(0,base+4);
+            const haze=c.createLinearGradient(0,base-depth,0,base+4);
             haze.addColorStop(0,c.strokeStyle+'5c');
             haze.addColorStop(1,c.strokeStyle+'00');
-            c.globalAlpha=waveFade;
             c.fillStyle=haze;
             c.fill();
           }
@@ -219,28 +204,35 @@
         c.fillStyle=c.strokeStyle;
         for (let x=0; x<width; x+=step) {
           const wave=Math.max(0,1-Math.abs(x/width-scan)/.16);
-          const start=Math.floor(ridge(x)/step);
-          for (let j=0; j<8; j++) {
+          const topY=ridge(x);
+          const start=Math.floor(topY/step);
+          for (let j=0; j<maxJ; j++) {
             const noise = Math.abs(Math.sin(x*1.31+(start+j)*17.29)*169.13)%1;
             if (noise<.44+j*.041) continue;
-            c.globalAlpha=(.21+.42*wave)*noise*(1-j/9)*(small ? .6 : 1)*waveFade;
-            const size=noise>.82 ? step-1 : step*.45;
-            c.fillRect(x,(start+j)*step,size,size);
+            const rowWeight=Math.min(1,activeShimmer-j);
+            c.globalAlpha=(.21+.42*wave)*noise*(1-j/9)*(small ? .6 : 1);
+            const baseSize=noise>.82 ? step-1 : step*.45;
+            const w=Math.max(1,baseSize*(.45+.55*waveSpan));
+            const h=Math.max(1,baseSize*rowWeight*(.25+.75*waveSpan));
+            const py=topY+j*rowStep;
+            if (py<height-2) c.fillRect(x,py,w,h);
           }
         }
       }
-      // Feather the bottom strip of the wave so no hard seam meets the next section.
-      const edgeH=small?24:Math.min(84,height*.12);
-      c.save();
-      c.globalCompositeOperation='destination-out';
-      c.globalAlpha=1;
-      const mask=c.createLinearGradient(0,height-edgeH,0,height);
-      mask.addColorStop(0,'rgba(0,0,0,0)');
-      mask.addColorStop(.55,'rgba(0,0,0,.48)');
-      mask.addColorStop(1,'rgba(0,0,0,1)');
-      c.fillStyle=mask;
-      c.fillRect(0,height-edgeH,width,edgeH+2);
-      c.restore();
+      // Feather only the very bottom edge proportionally to wave depth.
+      const edgeH=small?Math.min(14,depth*.22):Math.min(34,depth*.24);
+      if (edgeH>=2) {
+        c.save();
+        c.globalCompositeOperation='destination-out';
+        c.globalAlpha=1;
+        const mask=c.createLinearGradient(0,height-edgeH,0,height);
+        mask.addColorStop(0,'rgba(0,0,0,0)');
+        mask.addColorStop(.6,'rgba(0,0,0,.45)');
+        mask.addColorStop(1,'rgba(0,0,0,1)');
+        c.fillStyle=mask;
+        c.fillRect(0,height-edgeH,width,edgeH+2);
+        c.restore();
+      }
     }
     function orbit(r,cy,t) {
       c.save();
@@ -290,11 +282,11 @@
         reset(true);
         trail.length=0;
       },
-      paint(r,cy,scroll,elapsed,surface,rafTime,waveFade=1) {
+      paint(r,cy,scroll,elapsed,surface,rafTime,waveSpan=1) {
         if (!c) return;
         c.clearRect(0,0,width,height);
         c.save();
-        terrain(elapsed/1000,scroll,waveFade);
+        terrain(elapsed/1000,scroll,waveSpan);
         orbit(r,cy,elapsed/1000);
         if (enabled) cursor(rafTime ?? performance.now(),surface,r,cy);
         c.restore();
@@ -418,8 +410,8 @@
       tags.push(tag);
     }
 
-    function draw(c, groups, r, cy, scroll, elapsed, rafTime, waveFade = 1) {
-      art.paint(r,cy,scroll,elapsed,c,rafTime,waveFade);
+    function draw(c, groups, r, cy, scroll, elapsed, rafTime, waveSpan = 1) {
+      art.paint(r,cy,scroll,elapsed,c,rafTime,waveSpan);
       const max = small ? 2 : width < 1100 ? 3 : 4;
       const used = new Set();
       const pad = small ? 9 : Math.max(20,(width - 1360)/2);
