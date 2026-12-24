@@ -87,7 +87,7 @@
       height = h;
       renderedLongitude = null;
       ratio = Math.min(root.devicePixelRatio || 1, 2, Math.sqrt(2800000 / (w * h)));
-      const size = Math.round(2 * Math.min(h * .425, narrow.matches ? w * .32 : Math.min(w, 1360) * .215));
+      const size = Math.round(2 * Math.min(h * .465, narrow.matches ? w * .38 : Math.min(w, 1360) * .258));
       radius = size / 2;
       points.width = Math.round(w * ratio);
       points.height = Math.round(h * ratio);
